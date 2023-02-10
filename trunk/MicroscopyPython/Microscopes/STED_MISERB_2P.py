@@ -1069,7 +1069,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		if laser.lower() == "sted":
 			self.stedLaser.setLaserCurrent(value)
 		elif laser.lower() == "ex":
-			self.excLaser.setLaserCurrent(value)
+			self.excLaser.setLaserPower(value)
 		#self.updateControlWindow('Laser')	
 	
 	def setLaserLineExclusive(self, laser, blockBySLM=True):

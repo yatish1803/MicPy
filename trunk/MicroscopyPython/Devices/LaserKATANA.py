@@ -39,7 +39,7 @@ class KATANARS232(object):
 		
 		#self.alarm		= 0 # ...
 		
-		self.timeout 	= 3 # timeout to wait for an answer from the laser (s)
+		self.timeout 	= 2 # timeout to wait for an answer from the laser (s)
 		
 		#controlWindow and GUI handling
 		self.controlWindow = None
@@ -97,7 +97,7 @@ class KATANARS232(object):
 		Take this into account when timing is critical!
 		"""
 		ret = self.writeAndReadAnswer('le=1')
-		if ret=='':
+		if ret != None:
 			self.state = 1 #laser gives empty string ('') as answer. If no
 							#Exception raised assume everything is ok
 		else:
@@ -136,8 +136,8 @@ class KATANARS232(object):
 		  and therefore does NOT store the correct actual Current level in self.current
 		"""	
 		ret = self.writeAndReadAnswer('le=0')
-		self.printToLog('response:' + str(ret))
-		if ret==None:
+#		self.printToLog('setLaserOff_response:' + str(ret))
+		if ret != None:
 			self.state = 0 #laser gives empty string ('') as answer. If no
 							#Exception raised assume everything is ok
 		else:
@@ -158,7 +158,8 @@ class KATANARS232(object):
 		@type timeout: float 
 		"""		
 		ret = self.writeAndReadAnswer('le=0')
-		if ret=='':
+#		self.printToLog('response:' + str(ret))
+		if ret != None:
 			#wait until emission or timeout is reached
 			emission_reached = False
 			startTime = time.time()
@@ -207,7 +208,8 @@ class KATANARS232(object):
 		Set operation mode of the laser to ACC (analog current control mode)
 		"""
 		ret = self.writeAndReadAnswer('lip=1')
-		if ret=='':
+#		self.printToLog('setOperationModeACC_response:' + str(ret))
+		if ret != None:
 			self.mode = 1 	#laser gives empty string ('') as answer. If no
 							#Exception raised assume everything is ok
 		else:
@@ -243,7 +245,9 @@ class KATANARS232(object):
 			raise ValueError, 'Laser Current to be set is out of range -> abort operation.'
 		
 		ret = self.writeAndReadAnswer('li=' + str(currentSet)) 
-		if ret=='':
+#		self.printToLog('setLaserCurrent_response:' + str(ret))
+#		output = 'li=' + str("{:.3f}".format(currentSet))
+		if ret != None:
 			#wait until desired Current level is or timeout is reached
 			emission_reached = self.waitForCurrentReached(timeout)
 			if emission_reached:
@@ -264,8 +268,9 @@ class KATANARS232(object):
 			return self.current
 		
 		ret = self.writeAndReadAnswer('li?')
-		if ret:
-			self.currentSet = float(ret) 
+#		self.printToLog('getLaserCurrentSet_response:' + str(ret))
+		if ret != None:
+			self.currentSet = float(ret[3:]) 
 			return self.currentSet #if the returned value cannot be converted to
 								#float an exception is raised automatically
 		else:
@@ -281,8 +286,9 @@ class KATANARS232(object):
 			return self.current
 		
 		ret = self.writeAndReadAnswer('lia?')
-		if ret:
-			self.current = float(ret)
+#		self.printToLog('getLaserCurrent_response:' + str(ret))
+		if ret != None:
+			self.current = float(ret[4:])
 			self.updateControlWindow('Laser')
 			return self.current
 		else:
@@ -310,7 +316,7 @@ class KATANARS232(object):
 
 		return emission_reached 
 	
-	def checkCurrentReached(self, tol=0.05):
+	def checkCurrentReached(self, tol=0.3):
 		"""
 		Check if the actual Current corresponds to the Current that should have been set
 		Returns true if yes, else false
@@ -324,7 +330,7 @@ class KATANARS232(object):
 		#get current setpoint and actual Current level
 		self.getLaserCurrentSet()
 		self.getLaserCurrent()
-		return self.current > (1-tol)*self.currentSet and self.current < (1+tol)*self.currentSet  
+		return self.current < self.currentSet + tol 
 		
 		
 	def writeAndReadAnswer(self, command):
@@ -345,13 +351,19 @@ class KATANARS232(object):
 		
 		if self.serOpen:
 #			self.ser.write(command + '\r')	#add carriage return to command
-			self.ser.write(command.encode())
-			response = self.ser.readline().strip().decode()
+			self.ser.write(command + '\n')
+			response=''
+			time.sleep(1)
+			while self.ser.inWaiting() > 0:
+				char = self.ser.read(1)
+				if char == '\n':
+					break
+				response += char
 			
-			if response != command:
-				self.printToLog('Katana Invalid Command, answer:' + str(response))
+			if response != None:
+				return response.strip()
 			else:
-				return response
+				self.printToLog('Katana Invalid Command, answer:' + str(response))
 			
 		else:
 			raise EnvironmentError, 'Serial port not open!'
@@ -430,7 +442,8 @@ class setLaserOnWaitForCurrentThread(thr.Thread):
 	def run(self):
 		
 		ret = self.laser.writeAndReadAnswer('le=1')
-		if ret=='':
+#		print('laser is turned on')
+		if ret != None:
 			#wait until emission or timeout is reached
 			emission_reached = self.laser.waitForCurrentReached(self.timeout)
 			if emission_reached:
