@@ -1,0 +1,13 @@
+\chapter{User interface}
+The most simple way of presenting information to the user is to print a message on the screen. In Python, this is usually done with the \texttt{print} statement. However, depending on \emph{where} in the program \texttt{print} is called, the message will appear at different positions. Therefor, it is possible to create a \texttt{LogWindow} and the \texttt{GUI.log(message)} method is provided. If there is no \texttt{LogWindow} available, this method will just write the message to standard output with the same problems that \texttt{print} has. If a \texttt{LogWindow} is provided, this window will be used for printing.
+
+\section{Running scripts}
+\label{sec_runningScripts}
+There are several possibilities to run a script, which usually has the extensioin \verb|.pys|.
+
+Using Scite:
+
+SciteUserProperties:
+\verb|command.go.*.pys=pythonw path\to\MicroscopyPython\executeFile.py "$(FilePath)"|
+python properties:
+\verb|file.patterns.py=*.py;*.pyw;*.pys|

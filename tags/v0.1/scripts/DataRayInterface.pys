@@ -1,0 +1,21 @@
+from MicroscopyPython import Definitions, Display
+from MicroscopyPython.HardwareManagers.CameraManagers import CameraManager
+from MicroscopyPython.Cameras.ScreenshotCamera import ScreenshotCamera
+from MicroscopyPython.wxGlade.CameraControlWindow import CameraControlWindow
+
+dataRayCamera = ScreenshotCamera()
+gui.dataRayCameraWindow = Display.VTK2dWindow(pos = (1280, 0), \
+	size = (100, 100), name = 'DataRay', statusBar = True)
+dataRayManager = CameraManager(dataRayCamera, gui.dataRayCameraWindow)
+
+gui.dataRayControlWindow = CameraControlWindow(dataRayManager, \
+	pos = (1280, 656))
+
+dataRayManager.setRegion( \
+	Definitions.Cameras.ScreenshotCamera.DataRayRegion, \
+	waitForSuccess = False)
+
+dataRayManager.start()
+M.getShell().todoOnClose.extend([ \
+	lambda : dataRayManager.setState('stop', updateGUI = False), \
+	gui.dataRayCameraWindow.Close])

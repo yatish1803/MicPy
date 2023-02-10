@@ -1,0 +1,31 @@
+
+## Converts igor waves to LightWave readable bin's.
+
+## The scipt might be buggy and is more or less a work around.
+
+
+# 		!!!	READ ME !!!
+
+
+# The complete file conversion path is the following:
+# Igor 3D wave -> Igor 1D wave -> HDF5 file -> Bin file.
+
+# The first three parts can be done in Igor by using
+# 'LightwaveDataToHDF5 Export.ipf' from the Igor respository.
+# The last part is done with this script here.
+
+# Choose working directory of pyshell as where the h5 file
+# is located and enter the filename below.
+
+filename = 'a' ## filename without ending
+
+file = tables.openFile(filename+'.h5')
+
+data = file.root.data.read()
+data.resize((1, data.shape[0]))
+wave = M.DataStructures.Wave(data, ('x'), 0, 1, ('x'))
+
+outFile = MicroscopyPython.getApp().openCheckOverwrite(filename + '.bin', 'wb')
+outData = wave.data.astype(N.float32)
+outData.tofile(outFile)
+outFile.close()

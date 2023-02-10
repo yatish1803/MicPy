@@ -1,0 +1,4 @@
+cam = M.ScreenshotCamera(gui)
+
+cam.acquireFrame()
+P.imshow(cam.frame)

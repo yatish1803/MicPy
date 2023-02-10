@@ -1,0 +1,70 @@
+# ***** parameters *****
+
+basename = 'scanA5'
+fluctuationsName = 'beadA'
+channels = [0,1,5]
+scannerDisplacementTime = 1e-3
+laserRiseTime = 0.5e-3
+probeRadius = 101e-9
+contourLevel = 100.5
+
+# ***** code *****
+
+#~ # calibration
+fluctuations = M.waveFrom1dStreamSelectedChannels(fluctuationsName, channels)
+gamma = M.stokesDrag(M.Constants['eta_aq'], probeRadius)
+cal = M.langevinCalibration(fluctuations, range(len(channels)), 2**13, gamma, 294, 40, 2, maxFrequency = 5e3)
+
+# load and sort scan with bead
+scan = M.load(basename)
+stream = M.waveFrom1dStreamSelectedChannels(basename + 'Stream', channels)
+sorted, ref = M.sortStreamWave(stream, range(len(channels)), scan)
+del stream
+sorted = M.waveSlice(sorted, 3, start = scannerDisplacementTime)
+
+#~ # load and sort empty scan
+scan = M.load(basename + 'e')
+stream = M.waveFrom1dStreamSelectedChannels(basename + 'eStream', channels)
+empty, ref = M.sortStreamWave(stream, range(len(channels)), scan)
+del stream
+
+#~ # cut away parking time and apply mean to empty scan
+info = scan.fastLaserScanInformation
+start = max([scannerDisplacementTime, info['darkTimes'][1] + laserRiseTime])
+stop = (1 - info['parkingRatio']) * info['stepTime']
+stop -= info['darkTimes'][0]
+empty = M.waveSlice(empty, 3, start = start, stop = stop)
+empty = M.waveApplyReduction(empty, N.mean, 3)
+
+# take difference of bead scan and empty scan and find bead positions
+disp = M.processScans(sorted, range(3), empty, range(3), cal['sensitivity'])
+disp.data[0] *= -1
+meanDisp = M.waveApplyReduction(disp, N.mean, 3)
+abs = M.waveRelativeToAbsolute(disp, range(3), empty)
+del sorted, disp
+
+#~ # make a 3d histogram of bead positions
+points = M.waveMake1D(abs, range(3), 3)
+del abs
+M.importMicPyC()
+hist = M.waveEquallySpacedHistogram(points, range(3), 10e-9, extent = probeRadius)
+del points
+M.store(hist, basename + '_hist')
+
+# convolve bead centers with probe geometry
+conv = M.probeConvolutionFFT(hist, 0, probeRadius)
+del hist
+M.store(conv, basename + '_conv')
+
+# find border of occupation volume
+cont = M.waveContour(conv, contourLevel, 2)
+del conv
+
+# find height of unoccupied space
+height = M.waveCenterOfMass(cont, 2)
+s = M.waveConvertToPositiveDx(scan)
+corner1 = (s.x0 + s.dx)[[0,1]]
+corner2 = (s.x0 + ((N.array(s.shape) - 2) * s.dx))[[0,1]]
+height = M.waveSlice(height, 0, corner1[0], corner2[0])
+height = M.waveSlice(height, 1, corner1[1], corner2[1])
+M.store(height, basename + '_height')

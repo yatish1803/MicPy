@@ -1,0 +1,32 @@
+frequencies = N.logspace(1, N.log10(3500.0) , 200)
+response = N.zeros((2, len(frequencies)))
+time = N.linspace(0, 2*N.pi, 10000)
+amp0 = 0.0
+amp1 = 0.5
+from time import sleep
+
+scopeManager.index = 0
+
+def saveData():
+	response[:, scopeManager.index] = scopeManager.data[0:2].std(1)*N.sqrt(2)
+	scopeManager.index += 1
+	if scopeManager.index >= len(frequencies):
+		ch0 = 5 * N.ones_like(time)
+		ch1 = ch0.copy()
+		data = N.vstack((ch0,ch1))
+		outTask.setData(data)
+		scopeManager.switchOnTodoItems(['save', 'output'], False)
+
+def output():
+	ch0 = 5 + amp0 * N.sin(frequencies[scopeManager.index] * time)
+	ch1 = 5 + amp1 * N.sin(frequencies[scopeManager.index] * time)
+	data = N.vstack((ch0, ch1))
+	outTask.setData(data)
+	sleep(0.1)
+	
+
+scopeManager.setTodoItemFunction('save', saveData)
+scopeManager.setTodoItemFunction('output', output)
+
+scopeManager.switchOnTodoItems(['save', 'output'], True)
+

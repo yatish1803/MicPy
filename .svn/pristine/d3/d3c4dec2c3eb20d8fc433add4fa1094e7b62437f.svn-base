@@ -1,0 +1,150 @@
+def recordStackLite(saveImages=True, saveHolograms=False):
+    #def recordStackLite(self, saveImages=True, saveHolograms=False):
+    """ Function to record stack
+    uses OperateMiserb
+    .cameraTriggerVoltages - must have dimensions (samples,)
+    .piezoPositionVoltages - must have dimensions (positions, samples)
+    .galvoPositionVoltages - must have dimensions (num(holograms), samples)
+    .laserPowerVoltages - must have dimensions (num(holograms), samples)
+    .holograms - must have dimensions (num(holograms),dim(hologram))
+    samples with 
+    .samplingRate
+    """
+    
+    self=Miserb        
+    
+    piezoPositionVoltages = self.piezoPositionVoltages
+    galvoPositionVoltages = self.galvoPositionVoltages
+    laserPowerVoltages = self.laserPowerVoltages
+    cameraTriggerVoltages = self.cameraTriggerVoltages
+    
+    assert piezoPositionVoltages.shape[1]==int(self.sampleNum)
+    assert galvoPositionVoltages.shape[0]==int(self.sampleNum)
+    assert laserPowerVoltages.shape[0]==int(self.sampleNum)
+
+    numHolograms = self.holograms.shape[0]
+    
+    log=M.Utilities.log
+    P.figure(num=10)
+    P.clf()
+    
+    self._switchOffStuff(False,True,True)
+    #~ self.piezoPositionerInitialState = self.piezoPositioner.state
+    #~ if self.piezoPositioner.opened:
+        #~ self.piezoPositioner.close()
+    #~ self.galvoPositionerInitialState = self.galvoPositioner.state
+    #~ if self.galvoPositioner.opened:
+        #~ self.galvoPositioner.close()
+    
+    #set Camera to external Trigger-Mode        
+    cam.setTrigger(waitForTrigger=True, polarity=True)
+    
+    #calculate the Voltages for the Piezo
+    numLayers = piezoPositionVoltages.size
+    log('piezoPositions'+N.str(piezoPositionVoltages))
+    
+    #camera Trigger Signal Voltages
+    P.plot(self.cameraTriggerVoltages)
+    
+    #~ #galvo position Signal Voltages
+    P.plot(self.galvoPositionVoltages)
+    
+    #aotf-Transmission Voltages
+    P.plot(laserPowerVoltages)
+    
+    log('*************** starting measurement ***************')
+    log('Time:' + N.str(T.strftime("%H-%M-%S",T.gmtime())))
+    log('Piezo Positions: ' + N.str(piezoPositionVoltages))
+    log('Holograms: ' + N.str(range(numHolograms)))
+    
+    self.imageInformation = N.zeros([piezoPositionVoltages.size,numHolograms,3])
+    imgIndex=0
+    posIndex=0
+    for i in range(piezoPositionVoltages.shape[0]):
+        holoIndex=0
+        pV=piezoPositionVoltages[i]
+        log('Position no.' +str(i) + ' piezoV : ' + str(pV[0]))
+        for j in range(numHolograms):
+            log('showing hologram no.' + str(j) + ':')
+            self.hologram.dataArray = holograms[j]
+            self.hologram.show()
+            gV=galvoPositionVoltages        #[j] hologram dependence
+            lpV=laserPowerVoltages          #[j] hologram dependence
+            self.data=N.array([pV,lpV, gV, cameraTriggerVoltages])
+            self.anaOut.setData(self.data)
+            self.cam.acquireFrame()
+            T.sleep(self.sampleNum/self.samplingRate)
+            img = self.cam.getData()
+            if saveImages==True:
+                imgFileName = 'img_h'+N.str(j)+"_yPos"+N.str(pV[0])+"um_"+T.strftime("%H-%M-%S",T.gmtime())
+                log('store data:'+imgFileName)
+                M.store(img, imgFileName, 'TIFF')
+            self.imageInformation[posIndex,holoIndex,0]=img.min()
+            self.imageInformation[posIndex,holoIndex,1]=img.max()
+            self.imageInformation[posIndex,holoIndex,2]=img.sum()/img.size
+            wx.Yield()
+            holoIndex+=1
+            imgIndex+=1
+        posIndex+=1
+    
+    if saveHolograms==True:
+        for i in range(numHolograms):
+            M.store(holograms[i], "h"+N.str(i), 'TIFF')    
+    
+    log('stopping output Task')
+    self.anaOut.stop()
+    self.anaOut.taskControl(M.Definitions.NIDAQ.DAQmx_Val_Task_Unreserve)
+    self.anaOutActive = False 
+    T.sleep(0.1)
+    
+    log('unsetting camera trigger')
+    camUnTrigger()
+    
+    self._switchOnStuff(False,True,True)
+    
+#~ def AOTFVoltageFromRelTrans(relTrans):
+    #~ x = relTrans * 30.
+    #~ c0 = 0.54 
+    #~ c1 = 0.40
+    #~ c2 = -0.020
+    #~ c3 = 0.00047
+    #~ aotfVoltages = c0 + c1 * x + c2 * x**2 + c3 * x**3
+    #~ return aotfVoltages
+
+#~ sR = Miserb.samplingRate
+#~ sN = int(sR * (Miserb.cam.expTime + 0.1))
+#~ sNcam = int(sR * Miserb.cam.expTime)
+#~ numStripes=20
+#~ stripePeriod = numStripes / float(sNcam)
+#~ stripePhase1 = 0
+#~ stripePhase2 = stripePeriod / 3.
+#~ stripePhase2 = stripePeriod * 2. / 3.
+#~ stripeAmp = 4.
+#~ stripeOffset = 4.
+#~ laserInt = genModulation(sN, sNcam, stripePeriod, stripePhase1, stripeAmp, stripeOffset)
+#~ AOTFVoltages = AOTFVoltageFromRelTrans(laserInt)
+#~ mirrorAmp = 0.25
+#~ mirrorOffset = 0.0
+#~ mirror = genRampSmoothReturn(sN, sNcam, mirrorAmp, mirrorOffset)
+#~ piezoPos = 5.0
+#~ piezo = N.ones([1,sN]) * piezoPos
+
+#~ camTrigVoltage = 2.5
+#~ trig=genTrigger(sN, sNcam, camTrigVoltage)
+
+#~ P.figure(33)
+#~ P.clf()
+#~ P.plot(laserInt)
+#~ P.plot(piezo[0])
+#~ P.plot(mirror)
+#~ P.plot(trig)
+
+#~ Miserb.cameraTriggerVoltages = trig
+#~ Miserb.piezoPositionVoltages = piezo
+#~ Miserb.galvoPositionVoltages = mirror
+#~ Miserb.laserPowerVoltages = laserInt
+#~ Miserb.holograms = holograms[0:2]
+
+#~ Miserb.recordStackLite(True, False)
+#~ recordStackLite(True, False)
+

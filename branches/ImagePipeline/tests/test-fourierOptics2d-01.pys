@@ -1,0 +1,26 @@
+data = N.zeros((2, 101, 221), dtype = float)
+
+field = M.Wave(data, ['E1', 'E2'], [-50, -50], [1, 0.5], ['x', 'y'])
+
+r = 15
+(x, y) =M.waveGetCoordinates(field)
+field.data[0] = N.where(x ** 2 + y ** 2 < r ** 2, 1, 0)
+field.data[1] = N.sin(0.5 * y)
+
+spectrum = M.waveFourier2d(field, dtype = N.complex64)
+back = M.waveFourier2d(spectrum, inverse = True, dtype = N.complex64)
+
+P.figure(1)
+P.clf()
+P.subplot(2,3,1)
+M.waveImagePlot(field, 'E1')
+P.subplot(2,3,2)
+M.waveImagePlot(M.waveApply(spectrum, N.abs), 'E1')
+P.subplot(2,3,3)
+M.waveImagePlot(M.waveApply(back, N.abs), 'E1')
+P.subplot(2,3,4)
+M.waveImagePlot(field, 'E2')
+P.subplot(2,3,5)
+M.waveImagePlot(M.waveApply(spectrum, N.abs), 'E2')
+P.subplot(2,3,6)
+M.waveImagePlot(M.waveApply(back, N.real), 'E2')

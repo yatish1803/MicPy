@@ -1,0 +1,145 @@
+from MicroscopyPython.DataStructures import Wave
+from MicroscopyPython.Displays.Chaco import Wave1dPlotWindow
+
+def linescansOff(cameraManager):  
+    
+    l=("front","back","center","axial_center","axial_high","axial_low")
+    for i in l:
+        k=1
+        try:
+            cameraManager.removeLinescan(i)
+        except:
+            pass
+        try:
+            j=cameraManager.controlWindow.listBoxLinescans.GetItems().index(i)
+        except:
+            k=0
+        if k==1:
+            cameraManager.controlWindow.listBoxLinescans.Delete(j)
+
+
+def linescansOn(cam,cameraManager,displayLineScan=True,showWindow=True):  
+    width = cam.region[3]-cam.region[2]
+    height = cam.region[1]-cam.region[0]
+    border = 0.05
+    scale = cam.magnification[0] * 1e6
+    top = -(height/2)*(1-border)*scale
+    bottom = +(height/2)*(1-border)*scale
+    left = +(width/2)*(1-border)*scale
+    right = -(width/2)*(1-border)*scale
+
+    name = "front"
+    start = N.array([top,left])
+    stop = N.array([bottom,left])
+    step = N.abs(cameraManager.camera.magnification)
+
+    region = Wave.generateWaveStartStop(1e-6 * start, 1e-6 * stop, \
+                step, iterationMode = 'straight')
+
+    nameWindow = 'linescanWindow_' + name
+    linescanWindow =  Wave1dPlotWindow((2860,0),(500,349), \
+        nameWindow)
+
+    cameraManager.linescan(name, region, showLine = displayLineScan)
+    cameraManager._computeLinescans()
+    cameraManager.setLinescanWindow(name, linescanWindow)
+    if not showWindow:
+        linescanWindow.Hide()
+
+    name = "center"
+    start = N.array([top,0.])
+    stop = N.array([bottom,0.])
+    step = N.abs(cameraManager.camera.magnification)
+
+    region = Wave.generateWaveStartStop(1e-6 * start, 1e-6 * stop, \
+                step, iterationMode = 'straight')
+
+    nameWindow = 'linescanWindow_' + name
+    linescanWindow =  Wave1dPlotWindow((2860,350),(500,349), \
+        nameWindow)
+
+    cameraManager.linescan(name, region, showLine = displayLineScan)
+    cameraManager._computeLinescans()
+    cameraManager.setLinescanWindow(name, linescanWindow)
+    if not showWindow:
+        linescanWindow.Hide()
+
+    name = "back"
+    start = N.array([top,right])
+    stop = N.array([bottom,right])
+    step = N.abs(cameraManager.camera.magnification)
+
+    region = Wave.generateWaveStartStop(1e-6 * start, 1e-6 * stop, \
+                step, iterationMode = 'straight')
+
+    nameWindow = 'linescanWindow_' + name
+    linescanWindow =  Wave1dPlotWindow((2860,699),(500,349), \
+        nameWindow)
+
+    cameraManager.linescan(name, region, showLine = displayLineScan)
+    cameraManager._computeLinescans()
+    cameraManager.setLinescanWindow(name, linescanWindow)
+    if not showWindow:
+        linescanWindow.Hide()
+
+    name = "axial_center"
+    start = N.array([0., left])
+    stop = N.array([0., right])
+    step = N.abs(cameraManager.camera.magnification)
+
+    region = Wave.generateWaveStartStop(1e-6 * start, 1e-6 * stop, \
+                step, iterationMode = 'straight')
+
+    nameWindow = 'linescanWindow_' + name
+    linescanWindow =  Wave1dPlotWindow((1681,0),(1178,349), \
+        nameWindow)
+
+    cameraManager.linescan(name, region, showLine = displayLineScan)
+    cameraManager._computeLinescans()
+    cameraManager.setLinescanWindow(name, linescanWindow)
+    if not showWindow:
+        linescanWindow.Hide()
+
+   
+    name = "axial_high"
+    start = N.array([bottom, left])
+    stop = N.array([bottom, right])
+    step = N.abs(cameraManager.camera.magnification)
+
+    region = Wave.generateWaveStartStop(1e-6 * start, 1e-6 * stop, \
+                step, iterationMode = 'straight')
+
+    nameWindow = 'linescanWindow_' + name
+    linescanWindow =  Wave1dPlotWindow((1681,0),(1178,349), \
+        nameWindow)
+
+    cameraManager.linescan(name, region, showLine = displayLineScan)
+    cameraManager._computeLinescans()
+    cameraManager.setLinescanWindow(name, linescanWindow)
+    if not showWindow:
+        linescanWindow.Hide()
+
+    
+    name = "axial_low"
+    start = N.array([top, left])
+    stop = N.array([top, right])
+    step = N.abs(cameraManager.camera.magnification)
+
+    region = Wave.generateWaveStartStop(1e-6 * start, 1e-6 * stop, \
+                step, iterationMode = 'straight')
+
+    nameWindow = 'linescanWindow_' + name
+    linescanWindow =  Wave1dPlotWindow((1681,0),(1178,349), \
+        nameWindow)
+
+    cameraManager.linescan(name, region, showLine = displayLineScan)
+    cameraManager._computeLinescans()
+    cameraManager.setLinescanWindow(name, linescanWindow)
+    if not showWindow:
+        linescanWindow.Hide()
+
+    # change position...
+    #(cameraManager.linescanSetups['front']['window']).SetPosition((2700,0))
+    
+    cameraManager.switchOnTodoItems(['computeLinescans', \
+        'displayLinescans'])

@@ -1,0 +1,148 @@
+\chapter{Installation}
+\label{ch_installation}
+Running MicroscopyPython requires two steps. The first step is to
+provide a working Python installation with the necessary libraries. The
+second step is retrieving MicroscopyPython and setting it up for use.
+Figure~\ref{fig_codeStructure1} on page~\pageref{fig_codeStructure1}
+shows the two parts of the Python installation in its lower part.
+
+\section{Prerequesites}
+MicroscopyPython needs a working installation of Python and some
+libraries. The current version in use is Python 2.5.
+
+In addition to the standard Python libraries, MicroscopyPython needs
+the following libraries.
+\begin{description}
+ \item Numpy\\
+This library makes it possible to use Python very similar to Matlab.
+Multidimensional arrays can be processed quickly. Numpy stands for
+Numerical Python.
+ \item Pylab / Matplotlib\\
+This library adds plotting tools very similar to Matlab. One can create
+a plot from the Python shell and zoom or scroll interactively. The
+library also contains some useful algorithms like power spectral
+density.
+ \item wxPython\\
+This library is used to create elements of the graphical user interface
+(GUI) like windows, buttons, sliders, text boxes etc.
+ \item VTK\\
+The Visualisation Toolkit (VTK) is a library for fast data display. It
+is more cumbersome to use than Matplotlib but is much more powerful and
+faster.
+ \item openCV\\
+This is an image processing library used for automatic pattern
+recognition.
+ \item Scipy\\
+Scipy stands for Scientific Python and is a collection of scientific
+algorithms for Python.
+\item PIL\\
+This is the \emph{Python image library} that is used for
+\texttt{.tif}-export.
+\item pyserial\\
+This library is used to control the serial port.
+\item enthought.mayavi and enthought.tvtk\\
+TVTK is a special wrapper for VTK that makes its usage much easier.
+Mayavi is a data exploration tool that uses TVTK. Both libraries are
+used for three dimensional display of data. These libraries can be
+considered as optional, since only very special functions depend on
+them.
+\end{description}
+
+All these libraries are open source, and in principle it is possible to
+compile them from source code. However, this process is not simple and
+also requires a special C compiler to be used. For this reason,
+compiled binaries of the libraries can be downloaded and installed.
+This simplifies the installation process tremendously.
+
+There is a software distribution available that combines Python with
+all necessary libraries and additional tools. This distribution is
+called \emph{python(x,y)} and it is strongly recommended to use it for
+MicroscopyPython. To install it, download the ``Python(x,y)-2.1.12''
+full edition from \url{www.pythonxy.com}. Either add wxPython,
+pyserial, and ETS to the default installation selection or choose the
+full install option.
+
+\section{Retrieving MicroscopyPython}
+Retrieving an initial version, updating to new versions, and applying
+your own changes is all done using the Subversion revision control
+system. This system consists of a Subversion \emph{sever} and several
+Subversion \emph{clients}. The server hosts the source code and takes
+care of all changes applied to it. Each client can get the source code
+from the server and place changes to the source code on the server, so
+that the other clients can also take advantage of these changes. An
+example for a Subversion client with a nice graphical user interface is
+RapidSVN.
+
+The current address of the server repository is
+\begin{equation*}
+\mbox{svn://132.230.182.71/micpy-repos/MicroscopyPython/trunk}.
+\end{equation*}
+To access this repository every user needs an account.
+
+It is necessary to have the source code placed in a local directory
+with the name \verb|MicroscopyPython|. This directory can be at any
+place, but it makes sense to have it inside a project folder named
+\verb|MicPy|. After placing MicroscopyPython in a local directory it is
+necessary to add the directory \emph{above} the MicroscopyPython
+directory to the system environment variable \texttt{PYTHONPATH}. For
+example, if your local copy of the code is in
+\verb|C:\myFiles\MicPy\MicroscopyPython|, you should add
+\verb|C:\myFiles\MicPy| to your \texttt{PYTHONPATH}. This is necessary
+to make the statement \texttt{import MicroscopyPython} work.
+
+\emph{If you want to use eclipse to edit your source code, read the
+next section before downloading the code from the Subversion server.}
+
+\section{Editors}
+If you want to modify or extend the code of MicroscopyPython to suit
+your own needs, you will need a text editor to edit the .py files. It
+is strongly recommended to use the eclipse software for this. The
+configuration process is explained in the next subsection.
+
+Eclipse is a very big software and sometimes a small text editor can
+be helpful as a complementary tool. For this \emph{scite}
+is recommended. It supports syntax highlighting and code folding
+for Python.
+
+Both, eclipse and scite, are included in python(x,y). There are other
+Python editors resp.\ IDEs like \emph{Stani's Python Editor},
+\emph{eric}, and \emph{Boa Constructor} available.
+
+Python uses the wxPython library to generate GUI elements. It is
+possible to do this by coding text files, but it is much more
+comfortable to do it by placing the elements with the mouse. To do this
+\emph{wxGlade} is recommended. The MicroscopyPython repository contains
+a .wxg file that can be opened with this program. There is another
+program called \emph{wxFormBuilder} that might be an interesting
+alternative.
+
+\subsection{Eclipse}
+Eclipse is originally designed to develop Java programs, but since it
+is extensible by plugins, it is also very well suited to develop
+Python programs, utilising the \emph{pydev}-plugin. Both tools are
+part of the python(x,y) distribution.
+
+\begin{itemize}
+  \item Start Eclipse and check if your local Python executable
+  (presumably \verb|C:\python25\python.exe|) is set as the Python
+  interpreter at Window $\rightarrow$ Preferences $\rightarrow$ Pydev
+  $\rightarrow$ Interpreter-Python.
+  \item Make sure ``replace tabs with spaces'' in Window $\rightarrow$
+  Preferences $\rightarrow$ Pydev $\rightarrow$ Editor is disabled.
+  \item Menu Window $\rightarrow$ Preferences $\rightarrow$ General
+$\rightarrow$ Editors $\rightarrow$ Text Editors $\rightarrow$ ``Print
+margin column: 70''.
+  \item File $\rightarrow$ New project $\rightarrow$ Pydev Project.
+  Call it ``MicPy'', choose Python 2.5, disable the default ``src
+ ''-folder
+ \item Use Windows Explorer to make a new directory
+ ``MicroscopyPython'' inside the MicPy folder that was created by
+ eclipse.
+ \item Use RapidSVN to checkout the source code to this directory.
+ \item Press F5 in the eclipse Pydev Package Explorer to update the
+ display.
+ \item Make sure that the MicPy directory is in the Python path of
+ your project. (Project $\rightarrow$ Properties $\rightarrow$ Pydev
+ PYTHONPATH $\rightarrow$ Project source folders)
+ \item Test Ecplise by running a setup file (F9).
+\end{itemize}

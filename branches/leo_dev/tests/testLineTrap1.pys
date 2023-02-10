@@ -1,0 +1,20 @@
+center = [1e-6, 2e-6]
+length = 5e-6
+phi = N.pi / 10
+frequency = 100.0
+sampleRate = 10e3
+LaserPowerMax = 100e-6
+GaussianWidth = 2e-6
+
+t = M.generateLine(center, length, phi, frequency, sampleRate, \
+	LaserPowerMax, 'gaussian', GaussianWidth)
+
+P.figure(1)
+P.clf()
+for i in range(3):
+	P.subplot(3,1,1+i)
+	M.wave1dPlot(t, i, '.-')
+
+P.figure(2)
+P.clf()
+M.wavePlotXY(t, 0, 1, '.-')

@@ -1,0 +1,25 @@
+import time
+import wx
+from MicroscopyPython import Utilities
+
+def timeStr():
+	return time.strftime('%H-%M-%S', time.localtime())
+
+def savetif():
+	region = gui.cameraControlWindow.getAcquisitionRegion()
+	name = timeStr()+'_AutoImage'
+	cameraManager.acquireRegion(region, name)
+	Utilities.waveToTIFFStack(cameraManager.images[name], 0, name)
+	del cameraManager.images[name]
+	
+def OnLeftUp(event):
+	savetif()
+
+def OnKeyDown(event):
+	keycode = event.GetKeyCode()
+	if keycode == wx.WXK_SPACE:
+		savetif()
+	event.Skip()
+
+#gui.cameraWindow.win.OnLeftUp = OnLeftUp
+gui.cameraWindow.win.Bind(wx.EVT_CHAR, OnKeyDown)

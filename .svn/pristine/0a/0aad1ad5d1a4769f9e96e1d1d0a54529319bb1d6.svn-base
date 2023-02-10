@@ -1,0 +1,111 @@
+#===============================================================================
+# ***** Laser.py *****
+#===============================================================================
+
+from MicroscopyPython import NIDAQmx
+import numpy as N
+
+
+class Laser:
+	def __init__(self, settings, controlWindow=None):
+		"""Constructor.
+
+		@param settings: Object with the following members:
+		
+			outputDevice: The NIDAQ device to use for voltage output.
+			nonnegative Integer
+			
+			outputChannel: The channel of the NIDAQ device to
+			use for voltage output. nonnegative Integer
+			
+			calibration: The power in the focus per volt at the
+			reference diode. Float
+			
+			maxPower: The maximum power the laser can create
+			in the focus, in Watts. Float
+		
+		@param controlWindow: An optional control window class. If not None, 
+			an instance of this class is created and used for control."""
+		
+		self.controlWindow = None
+		
+		self.calibration = settings.calibration
+		self.minPower = settings.minPower
+		self.maxPower = settings.maxPower
+		self.voltageOffset = settings.voltageOffset
+		self.outputChannel = settings.outputChannel
+		
+		range = [p / self.calibration + self.voltageOffset for p in \
+			[self.minPower, self.maxPower]]
+		range.sort()
+		range[1] = max(0, range[1])
+		self.output = NIDAQmx.NIDAQmxImmediateSingleOutputTask( \
+			"powerTask", settings.outputDevice, \
+			[self.outputChannel], [range])
+		
+		self.setState('off')
+		self.setPower(0)
+		
+		if controlWindow:
+			controlWindow(self)
+
+	def setState(self, state):
+		"""Switches the Laser on or off
+		
+		off --> sets the laser.outputVoltage to 0 but keeps the value of
+		laser.Power
+		on --> Laser is on
+		
+		@param state: 'on' or 'off'
+		@type state: string"""
+		
+		self.state = state
+		if state == "off":
+			self.outputVoltage = 0
+			self.output.setData(N.ones((1,1)) * self.outputVoltage)
+		elif state == "on":
+			self.setPower(self.power)
+		else:
+			raise NotImplementedError
+		
+		self.updateControlWindow('setState')
+	
+		
+	def setPower(self, power):
+		"""Set the output power of the laser.
+
+		This method uses a L{NIDAQmx.NIDAQmxImmediateSingleOutputTask} to
+		output a voltage (laser.outputVoltage) that corresponds to the
+		given power.
+
+		@param power: The power in Watts
+		@type power: Float
+		"""
+		
+		self.power = N.clip(power, self.minPower, self.maxPower)
+		if self.state == "on":
+			self.outputVoltage = self.power / self.calibration + \
+				self.voltageOffset
+			self.output.setData(N.ones((1,1)) * self.outputVoltage)
+		
+		self.updateControlWindow('setPower')
+	
+	def getPower(self, transmittance=1.0, lambdaHalfAngle=0.0, \
+		lambdaHalfOffset=0.0):
+		"""Returns the laser power in Watts considering losses in the beam 
+		path.
+		
+		@param transmittance: Constant factor which is usually determined by 
+		the total transmittance of the laser beam path.
+		@type transmittance: float
+		@param lambdaHalfAngle: Radial position of an optional lambda half wave 
+		plate which selects a ratio of cos(angle) of the laser power to be taken 
+		out of the beam path. Angle in degrees.
+		@param lambdaHalfOffset: Angle in degrees.
+		"""
+		angle = N.pi / 90 * (lambdaHalfAngle + lambdaHalfOffset)
+		return self.power * N.cos(angle) * transmittance
+		
+	def updateControlWindow(self, *args):
+		if self.controlWindow:
+			self.controlWindow.update(*args)

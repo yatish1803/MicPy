@@ -1,0 +1,60 @@
+\chapter{Hardware}
+
+\begin{figure}[tbh]
+ \centering
+ \includegraphics[angle = 90, height = \textheight]{pictures/inheritance-composition-1}
+ \caption{Inheritance and composition diagram for the \texttt{CameraManager} and \texttt{ScopeManager} classes}
+ \label{fig_inheritance-collaboration-1}
+\end{figure}
+
+\section{CameraManager}
+
+\section{ScopeManager}
+
+data flow
+
+single measurement
+
+finite continuous
+
+concept of channel numbers
+
+concept of scope windows
+
+\section{Data acquisition}
+
+The general concept for data acquisition is the same for cameras and other data acquisition devices. The acquisition is started with the appropriate method call. The method will return immediately even if the data acquisition takes some time. The data acquisition object provides a method to check if the acquisition is done. As an example, the acquisition of a frame from a camera can be done as follows.
+
+\begin{verbatim}
+# this starts the acquisition but returns immediately:
+camera.acquireFrame() 
+
+# now use the checkAcquisitionReady-method to wait
+# for successful acquisition:
+while not camera.checkAcquisitionReady():
+   sleep(standardSleepTime)
+
+# now the contents of camera.frame are valid
+frame = camera.frame.copy()
+\end{verbatim}
+
+This concept makes it possible to use the acquisition time to do other jobs in the meantime, as illustrated in the following example.
+
+\begin{verbatim}
+camera.acquireFrame()
+
+# do some computations here
+
+while not camera.checkAcquisitionReady():
+   sleep(standardSleepTime()
+
+frame = camera.frame.copy()
+\end{verbatim}
+
+A common mistake related to this concept is starting the acquisition and not polling for the acquisition completion. This will work if the acquisition time is very short or if the user is working step by step in a console. But if the following is executed in a script, the data retrieved from the camera will be invalid (zeros or old data or a mixture of old and new data).
+
+\begin{verbatim}
+camera.acquireFrame()
+
+frame = camera.frame.copy()
+\end{verbatim}

@@ -1,0 +1,21 @@
+from MicroscopyPython import DataStructures, Utilities, Display, Theory
+
+sel = 'A3'
+
+fluctuations = Utilities.load(sel + 'bead')
+gamma = Theory.stokesDrag(Theory.Constants['eta_aq'], 190e-9/2)
+cal = Theory.langevinCalibration(fluctuations, [2], 2**15, \
+	gamma, 294, 40, 0, maxFrequency = 5e3)
+scan = Utilities.load(sel + 'surfaceApproach')
+data = Utilities.load(sel + 'surfaceApproachStream')
+approach = Theory.sortSurfaceApproach(scan, data)
+approachAnalysis = Theory.analyzeSurfaceApproach(approach, 2, p = 0.05)
+
+M.Display.plotApproachEvaluation(cal, approachAnalysis)
+
+r=approachAnalysis['quantileSensitivity'] / cal['sensitivity'][0]
+gammaRatio = N.sqrt(r)
+
+text = 'bead: ' + sel + ', gamma ratio: %.3f' % gammaRatio
+
+P.text(0.1, 0.05, text, transform = P.gcf().transFigure)

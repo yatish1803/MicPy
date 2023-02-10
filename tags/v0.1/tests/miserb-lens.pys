@@ -1,0 +1,11 @@
+pp=19*10**-6
+R=0.2
+wl=633*10**-9
+lensHolo = (hologram.r * pp)**2 / R / wl
+#lensHolo += abs(lensHolo.min())
+lensHolo = 255. * N.mod(lensHolo,1)
+rMax=R*wl/6/pp**2 # in Pixel
+#~ rMax=2*R*wl/6/pp**2 # in Pixel
+hologram.dataArray=lensHolo
+hologram.genCircApertureWGrating(rMax)
+hologram.show()

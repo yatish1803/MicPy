@@ -1,0 +1,16 @@
+w = M.generateCube(1.2, 0.2)
+
+P.figure(1)
+P.clf()
+names = w.dataLabels
+col = ['r', 'g', 'b']
+for i in range(len(names)):
+	M.wave1dPlot(w, names[i], params = col[i])
+	M.wave1dPlot(w, names[i], params = col[i] + '.')
+
+import matplotlib.axes3d as p3
+
+f2 = P.figure(2)
+P.clf()
+ax = p3.Axes3D(f2)
+ax.plot3d(w.data[0], w.data[1], w.data[2], '.')

@@ -1,0 +1,29 @@
+from enthought.tvtk.tools import ivtk
+from enthought.tvtk.api import tvtk
+
+import enthought.mayavi
+from enthought.mayavi.modules.scalar_cut_plane import ScalarCutPlane
+
+data = N.arange(0, 1000)
+
+data = data.reshape(1, 10,10,10)
+wave = M.Wave(data, ['data'], x0=[1,2,3], dx = [1, 4, 10], coordinateLabels = ['x', 'y', 'z'])
+
+src = M.waveToArraySource(wave, 'data', False)
+
+o = tvtk.OutlineFilter(input = src.outputs[0])
+map = tvtk.PolyDataMapper(input = o.output)
+actor = tvtk.Actor(mapper = map)
+
+mm = enthought.mayavi.core.module_manager.ModuleManager()
+mm.source = src
+scp = ScalarCutPlane()
+scp.module_manager = mm
+mm.add_child(scp)
+
+v = ivtk.IVTKWithCrustAndBrowser(size = (400, 400))
+v.open()
+mm.scene = v.scene
+
+v.scene.add_actors([actor])
+mm.start()

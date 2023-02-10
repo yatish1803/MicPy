@@ -1,0 +1,10 @@
+eclipse.preferences.version=1
+encoding//branches/leo_dev/MicroscopyPython/Displays/VTKWindows.py=latin1
+encoding//trunk/MicroscopyPython/Displays/VTKWindows.py=latin1
+encoding//trunk/MicroscopyPython/FormBuilder/_Sted2PMiserbControlWindow.py=utf-8
+encoding//trunk/MicroscopyPython/FormBuilder/_StedMiserbControlWindow.py=utf-8
+encoding//trunk/MicroscopyPython/FormBuilder/_rotatorControlWindow.py=utf-8
+encoding//trunk/MicroscopyPython/HardwareManagers/CallBackManagerII.py=utf-8
+encoding//trunk/MicroscopyPython/wxGlade/_CameraControlWindow.py=iso-8859-1
+encoding//trunk/MicroscopyPython/wxGlade/_MicroscopeControlWindow.py=iso-8859-1
+encoding//trunk/MicroscopyPython/wxGlade/_PositionerControlWindow.py=iso-8859-1

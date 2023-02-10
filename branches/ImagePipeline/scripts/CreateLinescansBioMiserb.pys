@@ -1,0 +1,12 @@
+cam1 = mi._cams[0]
+cam2 = mi._cams[1]
+camMgr1 = mi._cm[0]
+camMgr2 = mi._cm[1]
+
+cam = cam1
+cameraManager = camMgr1
+linescansOn()
+
+#cam = cam2
+#cameraManager = camMgr2
+#linescansOn()

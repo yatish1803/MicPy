@@ -1,0 +1,36 @@
+#_______ Feedback with Piezostage _______
+#----------------------------------------
+
+#------ initialize feedback matrix with zeros ------
+pfm.feedbackParameters['gainP']=N.matrix(N.zeros((3,12)))
+pfm.feedbackParameters['gainI']=N.matrix(N.zeros((3,12)))
+
+#------ setting potential gain factor ------
+pfm.feedbackParameters['gainP'][0,0] = 0.2
+pfm.feedbackParameters['gainP'][2,2] = -0.2
+pfm.feedbackParameters['gainP'][1,1] = -0.2
+
+#------ setting integral gain factor ------
+pfm.feedbackParameters['gainI'][0,0] = 0.05
+pfm.feedbackParameters['gainI'][1,1] = -0.05
+pfm.feedbackParameters['gainI'][2,2] = -0.05
+
+#------ the last .... Samples are used for feedback ------
+pfm.feedbackParameters['numberOfSamples']=1000
+
+#------ treshold (minimal offset before doing something)-----
+pfm.feedbackParameters['treshold']=N.array([20e-9,20e-9,40e-9])
+
+#------ maximum piezo step (clipping) ------
+pfm.feedbackParameters['clip']=N.array([100e-9,100e-9,100e-9])
+
+#------ initalize setpoint with zero ------
+pfm.feedbackParameters['setpoint']=N.zeros(12)
+
+#------- setting z channel to current value -----
+pfm.feedbackParameters['setpoint'][2]=scopeManager.data[2].mean()/pfm.sensitivity[2]
+
+
+#------- swiching on (off) feedback
+pfm.switchOnFeedback()
+#pfm.switchOnFeedback(on=False)

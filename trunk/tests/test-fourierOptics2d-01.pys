@@ -1,0 +1,30 @@
+from MicroscopyPython.DataStructures import Wave
+from Theory import ImagingSimulation as S
+from MicroscopyPython.Displays.Matplotlib import waveImagePlot
+
+data = N.zeros((2, 101, 221), dtype = float)
+
+field = Wave.Wave(data, ['E1', 'E2'], [-50, -50], [1, 0.5], ['x', 'y'])
+
+r = 15
+(x, y) =Wave.waveGetCoordinates(field)
+field.data[0] = N.where(x ** 2 + y ** 2 < r ** 2, 1, 0)
+field.data[1] = N.sin(0.5 * y)
+
+spectrum = S.waveFourier2d(field, dtype = N.complex64)
+back = S.waveFourier2d(spectrum, inverse = True, dtype = N.complex64)
+
+P.figure(1)
+P.clf()
+P.subplot(2,3,1)
+waveImagePlot(field, 'E1')
+P.subplot(2,3,2)
+waveImagePlot(Wave.waveApply(spectrum, N.abs), 'E1')
+P.subplot(2,3,3)
+waveImagePlot(Wave.waveApply(back, N.abs), 'E1')
+P.subplot(2,3,4)
+waveImagePlot(field, 'E2')
+P.subplot(2,3,5)
+waveImagePlot(Wave.waveApply(spectrum, N.abs), 'E2')
+P.subplot(2,3,6)
+waveImagePlot(Wave.waveApply(back, N.real), 'E2')
