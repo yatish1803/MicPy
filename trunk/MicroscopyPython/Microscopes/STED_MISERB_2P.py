@@ -4182,7 +4182,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.setOutputTrigger('READOUTEND', polarity='POSITIVE', delay=0.0, period=0.0001, kind='TRIGGERREADY', preHsyncCount=0, portNum=1)
 		#set camera output for FIRE signal
 		self.camFluo.setOutputTrigger('READOUTEND', polarity='NEGATIVE', delay=0.0, period=0.0001, kind='TRIGGERREADY', preHsyncCount=0, portNum=2)
-
+		#set camera output for HSYNC signal
+		self.camFluo.setOutputTrigger('HSYNC', polarity='POSITIVE', delay=0.0, period=0.0001, kind='PROGRAMABLE', preHsyncCount=0, portNum=3)
 		#move stage to start position
 		self.moveStageToStart()
 	
@@ -4403,6 +4404,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.setSensorMode('AREA')	
 		self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=1) # set output trigger port 1 (ARM) to constant low
 		self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=2) # set output trigger port 2 (FIRE)to constant low
+		self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=3) # set output trigger port 3 (HSYNC)to constant low # Hsync is supported only for Lightsheet mode
 			
 		self.camFluo.startAcquisition()
 		#self.camFluo.sendSoftwareTrigger() #for transmitting the change of the trigger mode

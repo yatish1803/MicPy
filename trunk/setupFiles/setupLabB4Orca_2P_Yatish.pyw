@@ -74,7 +74,7 @@ if orca.opened:
 	
 	orca.setOutputTrigger('READOUTEND', kind='LOW', portNum=1) # set output trigger port 1 (ARM) to constant low
 	orca.setOutputTrigger('READOUTEND', kind='LOW', portNum=2) # set output trigger port 2 (FIRE) to constant low
-	orca.setOutputTrigger('READOUTEND', kind='LOW', portNum=3) # set output trigger port 3 (-) to constant low
+	orca.setOutputTrigger('READOUTEND', kind='LOW', portNum=3) # set output trigger port 3 (HSYNC) to constant low
 	cmOrca.start()
 
 #camera control window orca
