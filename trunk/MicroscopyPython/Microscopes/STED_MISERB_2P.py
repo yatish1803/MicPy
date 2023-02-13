@@ -4173,13 +4173,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.setTrigger('EXTERNAL')
 #		self.mp.slitSpeed = self.mp.slitWidth * self.camFluo.magnification[0] / self.camFluo.getExposureTime()
 		self.camFluo.setSensorMode('PROGRESSIVE')
-		self.camFluo.setLightsheetSpeed(20e-03,mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #value represents time between start of exposure of adjacent lines [s]
-		self.camFluo.getLightsheetSpeed(mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #stores the value in self.camFluo.lightsheetLineinterval
+		self.camFluo.setLightsheetSpeed(0.5e-03,mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #value represents time between start of exposure of adjacent lines [s]
+#		self.camFluo.getLightsheetSpeed(mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #stores the value in self.camFluo.lightsheetLineinterval
 		self.camFluo.setReadoutDirection('FORWARD')
 #		self.mp.slitSpeedActual = self.camFluo.lightsheetSpeed * N.abs(self.camFluo.magnification[0]) / self.camFluo.pixelSize
 #		self.mp.tExp = self.camFluo.getExposureTime() # write exact exposure time into measurement parameter set
 		self.mp.tExp = self.camFluo.lightsheetLineinterval * self.camFluo.chipSize[0]
-		M.getApp().info('mp.tExp='+str(self.mp.tExp))
+		M.getApp().info('ILI='+str(self.camFluo.lightsheetLineinterval))
 		M.getApp().info('camFluo.expTime='+str(self.camFluo.getExposureTime()))
 		#######edit-end
 		
