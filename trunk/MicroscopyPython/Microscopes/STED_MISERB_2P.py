@@ -4262,6 +4262,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		#set camera to area mode
 		self.camFluo.setTrigger('EXTERNAL')
+		self.camFluo.setSensorMode('PROGRESSIVE') 
 		self.camFluo.setSensorMode('AREA') 
 		self.camFluo.setReadoutDirection('FORWARD')
 		self.mp.tExp = self.camFluo.getExposureTime() # write exact exposure time into measurement parameter set

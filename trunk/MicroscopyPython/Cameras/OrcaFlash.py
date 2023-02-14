@@ -106,9 +106,9 @@ class OrcaFlash(Camera):
         @type returnValue: BOOL""" 
         if returnValue == 1:
             return
-            
         
         errorString = C.create_string_buffer(500)
+        info(errorString.value)
         self.dll.dcam_getlasterror(self.camHandle,errorString,500)
         
         #info(returnValue)
@@ -821,7 +821,7 @@ class OrcaFlash(Camera):
         value=self.definitions.enumReadoutDirection[readoutDirection]
         self.setPropValue(idProp,value)
         self.readoutDirection = self.definitions.enumReadoutDirection.keys()[self.definitions.enumReadoutDirection.values().index(self.getPropValue(idProp))]  
-        
+
         self.acquisitionReadyEvent.clear()
         self.startAcquisition()
         
