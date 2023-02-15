@@ -1279,9 +1279,9 @@ class NIDAQmxImmediateSingleOutputTask(NIDAQmxTask):
 		@type data:	A 2D numpy array"""
 		
 		assert data.shape[0] == len(self.channels)
-		
+		info(data)
 		self.data = data.astype(N.float64).copy()
-		
+		info('data_copy='+str(data))
 		written = C.c_int32(0)
 		self.errCheck(self.dll. \
 			DAQmxWriteAnalogF64( \

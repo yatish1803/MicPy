@@ -55,12 +55,12 @@ class Hologram(object):
 		
 								
 		self.size = size
-		if axisPosition == None:
+		if axisPosition is None:
 			self.axisPosition = tuple(i/2 for i in self.size)
 		else:
 			self.axisPosition = tuple(axisPosition)
 			assert len(self.axisPosition) == 2
-		if axisAngle == None:
+		if axisAngle is None:
 			self.axisAngle = (0., 0.)
 		else:
 			self.axisAngle = tuple(axisAngle)

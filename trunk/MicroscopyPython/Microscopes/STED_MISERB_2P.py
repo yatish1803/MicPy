@@ -582,7 +582,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.pollNoOfSamples = -1						# -1: every sample that is available
 			self.pollTimeOut = 1
 			self.pollSleepTime = 0
-			self.pollMaxSamples = 0.5E-3*self.sampleRateIn		# analyze only the last 0.5ms  
+			self.pollMaxSamples = int(0.5E-3*self.sampleRateIn)		# analyze only the last 0.5ms  
 			
 			#syncEvents
 			self.syncEventARMHigh = thr.Event()				# defined by AnaIn.channel[0] (ARM signal of Neo)
@@ -1862,9 +1862,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				for zIt in range(len(zVec)):
 					spec = N.abs(N.fft.fftshift(N.fft.fft(self.autoAlignYZPar["yImgStack"][yIt,:,zVec[zIt]])))
 					spec_filt = spec.copy()
-					spec_filt[0:f0-fMaxRnd/df] = 0
-					spec_filt[f0-fMinRnd/df+1:f0+fMinRnd/df] = 0
-					spec_filt[f0+fMaxRnd/df+1:] = 0
+					spec_filt[0:int(f0-fMaxRnd/df)] = 0
+					spec_filt[int(f0-fMinRnd/df+1):int(f0+fMinRnd/df)] = 0
+					spec_filt[int(f0+fMaxRnd/df+1):] = 0
 					self.autoAlignYZPar["yContrastProj"][yIt, zIt] = N.sum(spec_filt)/N.sum(spec)
 					if self.stopAutoAlign:
 						return
@@ -4810,7 +4810,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
 		
 		#generate mirror wave						
-		self.mp.waveWaitMeter = N.ones(self.mp.sampleNumberWait) * self.mp.lowerBound
+#		self.mp.waveWaitMeter = N.ones(self.mp.sampleNumberWait) * self.mp.lowerBound
+		self.mp.waveWaitMeter = N.ones(int(self.mp.sampleNumberWait)) * int(self.mp.lowerBound)
+
 		
 		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberScan - 1.0)
 		self.mp.waveScanMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)
@@ -4818,13 +4820,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberMoveBack - 1.0)
 		self.mp.waveMoveBackMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)[::-1]
 		
-		self.mp.waveWaitRestartMeter = N.ones(self.mp.sampleNumberWaitRestart) * self.mp.lowerBound
+		self.mp.waveWaitRestartMeter = N.ones(int(self.mp.sampleNumberWaitRestart)) * int(self.mp.lowerBound)
 
 		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
 		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
 		
 		#generate camera trigger
-		self.mp.camTrigger = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan),N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+		self.mp.camTrigger = N.append(N.ones(int(self.mp.sampleNumberWait+self.mp.sampleNumberScan)),N.zeros(int(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart)))
 		self.mp.camTriggerVolt = self.mp.camTrigger*self.camFluo.settings.triggerVoltage			
 		
 		#send anaOut data 	
@@ -4857,17 +4859,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		gAmpDeltaSteps = self.mp.galvoDeltaSteps[0]*N.asarray(self.galvoPos.coordinateToChannelMapping)[0][0]
 		
 		
-		gDataWaitStart = gAmpStart*N.ones(samplesWaitStart)
+		gDataWaitStart = gAmpStart*N.ones(int(samplesWaitStart))
 		gDataDeltaBeams = N.array([])
 		for it in range(self.mp.galvoBPI):
-			gDataBeam = gAmpStart + it * gAmpDeltaBeams * N.ones(samplesBeamStat)
+			gDataBeam = gAmpStart + it * gAmpDeltaBeams * N.ones(int(samplesBeamStat))
 			gDataDeltaBeams = N.concatenate((gDataDeltaBeams,gDataBeam))
 		
 		if len(gDataDeltaBeams) != samplesScan:
 			gDataDeltaBeams = N.concatenate((gDataDeltaBeams, \
-								(self.mp.galvoBPI-1)*gAmpDeltaBeams*N.ones(samplesScan-len(gDataDeltaBeams))  ))
+								(self.mp.galvoBPI-1)*gAmpDeltaBeams*N.ones(int(samplesScan-len(gDataDeltaBeams)))  ))
 										
-		gDataWaitMed = gDataDeltaBeams[-1]*N.ones(samplesWaitMed)
+		gDataWaitMed = gDataDeltaBeams[-1]*N.ones(int(samplesWaitMed))
 		
 		gDataWaitMed[-1] = gAmpStart+gAmpDeltaSteps
 		
@@ -4879,8 +4881,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		# for Triggering mode: External Exposure
 		#samplesTrig = N.round(self.mp.tExp*self.mp.sampleRateOut)
 		
-		tDataTrig = self.camFluo.settings.triggerVoltage*N.ones(samplesTrig)
-		tDataWait = N.zeros(samplesTot-samplesTrig)
+		tDataTrig = self.camFluo.settings.triggerVoltage*N.ones(int(samplesTrig))
+		tDataWait = N.zeros(int(samplesTot-samplesTrig))
 		
 		tData = N.concatenate((tDataTrig,tDataWait))
 		

@@ -747,7 +747,7 @@ class Devices:
 											#	 active window area on screen 
 				
 				correctionHologramPath = \
-					'D:\\Hardware\\Holoeye_Pluto_NIR2\\Correction Holograms\\'
+					'C:\\Programming\\Python\\Hardware\\Holoeye_Pluto_NIR2\\Correction Holograms\\'
 				correction491nm = 'no_correction' # for this SLM there is no correction image so we load a black image
 				
 				# this value actually corresponds to the max gray value at 800nm (130) and 900nm (145) see lab book 14.01.2019
@@ -778,7 +778,7 @@ class Devices:
 											# active window area on screen 
 				
 				correctionHologramPath = \
-					'D:\\Hardware\\Hamamatsu_X10468_04\\Correction Holograms\\'
+					'C:\\Programming\\Python\\Hardware\\Hamamatsu_X10468_04\\Correction Holograms\\'
 				correction491nm = 'CAL_LSH0500499_490nm'
 				correction560nm = 'CAL_LSH0500499_560nm'
 				

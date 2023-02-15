@@ -20,6 +20,7 @@ from Core import info, debug, warning
 from MicroscopyPython.DataStructures import Wave
 try:
 	from PIL import Image
+	Image.Image.tostring = Image.Image.tobytes  #Bad Hack from Yatish (all because of new pillow version)
 except ImportError:
 	import Image
 import MicroscopyPython
@@ -256,7 +257,7 @@ def load(filename, format = 'python'):
 			im = Image.open(filename + '.tif')
 		except IOError:
 			im = Image.open(filename + '.tiff')
-		data = N.fromstring(im.tostring(), dtype = N.uint8)
+		data = N.frombuffer(im.tostring(), dtype = N.uint8) #was fromstring
 		data = data.reshape(im.size[1], im.size[0])
 	
 	if 'TIFFstack' == format:

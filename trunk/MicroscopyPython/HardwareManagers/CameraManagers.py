@@ -135,7 +135,7 @@ class CameraManager(HardwareManager):
 			self.displayManager.start()
 			M.getShell().todoOnClose.append(self.displayManager.stop)
 		
-		self.frame = N.zeros(self.camera.getFrameSize(), dtype=N.int16)
+		self.frame = N.zeros(self.camera.getFrameSize().astype(int), dtype=N.int16)
 		
 		self.regions = {}
 		

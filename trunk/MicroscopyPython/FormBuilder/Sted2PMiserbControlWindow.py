@@ -1,5 +1,5 @@
 from _Sted2PMiserbControlWindow import _Sted2PMiserbControlWindow
-
+import decimal
 import numpy as N
 import wx
 
@@ -760,9 +760,14 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	#----------------- Measurement -----------------#
 	
 	def onStageStart(self, event):
-		pos = N.array([ float(self.tc_stageStartX.GetValue())*1E-6, \
-				float(self.tc_stageStartY.GetValue())*1E-6,\
-				float(self.tc_stageStartZ.GetValue())*1E-6 ])
+#		x = decimal.Decimal(self.tc_stageStopX.GetValue()) / decimal.Decimal('1000000')
+#		y = decimal.Decimal(self.tc_stageStopY.GetValue()) / decimal.Decimal('1000000')
+#		z = decimal.Decimal(self.tc_stageStopZ.GetValue()) / decimal.Decimal('1000000')
+#		
+#		pos = N.array([x, y, z])
+		pos = N.array([ round(float(self.tc_stageStartX.GetValue()),0)*1E-6, \
+				round(float(self.tc_stageStartY.GetValue()),0)*1E-6,\
+				round(float(self.tc_stageStartZ.GetValue()),0)*1E-6 ])
 		try: 
 			self.mic.setMeasPar( 'startPos', pos )
 		except ValueError:
@@ -1175,6 +1180,11 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.tc_stageStartX.SetValue(str(self.mic.mp.startPos[0]*1E6))
 			self.tc_stageStartY.SetValue(str(self.mic.mp.startPos[1]*1E6))
 			self.tc_stageStartZ.SetValue(str(self.mic.mp.startPos[2]*1E6))
+			
+#			self.tc_stageStartX.SetValue(str(decimal.Decimal(str(self.mic.mp.startPos[0])).quantize(decimal.Decimal('0.00001')) * decimal.Decimal('1000000')))
+#			self.tc_stageStartY.SetValue(str(decimal.Decimal(str(self.mic.mp.startPos[1])).quantize(decimal.Decimal('0.00001')) * decimal.Decimal('1000000')))
+#			self.tc_stageStartZ.SetValue(str(decimal.Decimal(str(self.mic.mp.startPos[2])).quantize(decimal.Decimal('0.00001')) * decimal.Decimal('1000000')))
+
 			self.tc_stageStopX.SetValue(str(self.mic.mp.stopPos[0]*1E6))
 			self.tc_stageStopY.SetValue(str(self.mic.mp.stopPos[1]*1E6))
 			self.tc_stageStopZ.SetValue(str(self.mic.mp.stopPos[2]*1E6))

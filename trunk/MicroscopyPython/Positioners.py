@@ -176,7 +176,7 @@ class Positioner:
 		self.moveAbs(self.position + displacement, updateGUI)
 	
 	def clearPositionLog(self):
-		self.loggedPositions = N.zeros((self.numberOfAxes + 1, 1e3))
+		self.loggedPositions = N.zeros((int(self.numberOfAxes + 1), int(1e3)))
 		self.logPositionIndex = 0
 	
 	def logPositions(self, on = True):
