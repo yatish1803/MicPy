@@ -12,7 +12,7 @@ from time import sleep, clock
 import threading
 
 # 3rd party libraries
-import PyCapture2 as PyCap2
+import PySpin
 
 # MicPy imports:
 from MicroscopyPython import Definitions, Settings
@@ -58,156 +58,156 @@ class FLIRCam(Camera):
         self.lastFrame = 0
         
         # Check whether a PGR/FLIR camera is connected
-        self.bus = PyCap2.BusManager()
-        self.num_cams = self.bus.getNumOfCameras()
-        self.index = 0
-        if self.num_cams == 0:
-            info('No Camera detected.')
-            return
-        
-
-        # Create a new camera
-        self.cam = PyCap2.Camera()
-        
-
-
-        
-        
-        self._userFunctionAfterReadout = lambda: None
-        self._userFunctionAfterReadoutOnce = lambda: None
-        # flag indicating that continuous acquisition is in progress
-        self._continousAcquisition = not self.sequentialMode
-        # flag indicating that acquisition is completed
-        self.acquisitionReady = False
-        
-        self.CameraStatsParams = [
-                    'imageDropped',
-                    'imageCorrupt',
-                    'imageXmitFailed',
-                    'imageDriverDropped',
-                    'regReadFailed',
-                    'regWriteFaoled',
-                    'portErrors',
-                    'cameraPowerUp',
-                    'cameraVoltages',
-                    'cameraCurrents',
-                    'temperature',
-                    'timeSinceInitialization',
-                    'timeSinceBusReset',
-                    'timeStamp',
-                    'numResendPacketsRequested',
-                    'numResendPacketsReceived']
-        
-        self.Foramt7InfoParams = [
-                    'mode',
-                    'maxWidth',
-                    'maxHeight',
-                    'offsetHStepSize',
-                    'offsetVStepSize',
-                    'imageHStepSize',
-                    'imageVStepSize',
-                    'pixelFormatBitField',
-                    'vendorPixelFormatBitField',
-                    'packetSize',
-                    'minPacketSize',
-                    'maxPacketSize',
-                    'percentage']
-    
-        self.Format7ImageSettingsParams = [
-                    'mode',
-                    'offsetX',
-                    'offsetY',
-                    'width',
-                    'height',
-                    'PixelFormat']
-        
-        self.Format7PacketInfoParams = [
-                    'recommendedBytesPerPackte',
-                    'maxBytesPerPacket',
-                    'minBytesPerPacket']
-        
-        self.CamPropertyParams = [
-                    'type',
-                    'present',
-                    'absControl',
-                    'onePush',
-                    'onOff',
-                    'autoManualMode',
-                    'ValueA',
-                    'ValueB',
-                    'absValue']
-        
-        self.CamProperties = {
-                    'BRIGHTNESS' : 0,
-                    'AUTO_EXPOSURE' : 1,
-                    'SHARPNESS' : 2,
-                    'WHITE_BALANCE' : 3,
-                    'HUE' : 4,
-                    'SATURATION' : 5,
-                    'GAMMA' : 6,
-                    'IRIS' : 7,
-                    'FOCUS' : 8,
-                    'ZOOM' : 9,
-                    'PAN' : 10,
-                    'TILT': 11,
-                    'SHUTTER' : 12,
-                    'GAIN' : 13,
-                    'TRIGGER_MODE' : 14,
-                    'TRIGGER_DELAY' : 15,
-                    'FRAME_RATE' : 16,
-                    'TEMPERATURE' : 17,
-                    'UNSPECIFIED' : 18}
-        
-        self.CamPropertyInfoParams = [
-                    'type',
-                    'present',
-                    'autoSupported',
-                    'manualSupported',
-                    'onOffSupported',
-                    'onePushSuppoerted',
-                    'absValueSupported',
-                    'readOutSupported',
-                    'min',
-                    'max',
-                    'absMin',
-                    'absMax',
-                    'units',
-                    'unitAbbr']
-        
-        self.PyCap2Params = [
-                    'numBuffers ',
-                    'numImageNotifications ',
-                    'minNumImageNotifications ',
-                    'grabTimeout ',
-                    'grabMode ',
-                    'isochBusSpeed ',
-                    'asyncBusSpeed ',
-                    'bandwidthAllocation ',
-                    'registerTimeoutRetries ',
-                    #'registerTimeout '#,
-                    #'highPerformanceRetrieveBuffer ',
-                    ]
-    
-        self.pixelFormats = {
-                    'MONO8' : 2147483648,
-                    'MONO12': 1048576,
-                    'MONO16': 67108864,
-                    'RAW8'    : 4194304,
-                    'RAW12'    : 524288,
-                    'RAW16'    : 2097152}
-        
-        self.embeddedImageInfoDict = ['timestamp',
-                                    'gain',
-                                    'shutter',
-                                    'brightness',
-                                    'exposure',
-                                    'whiteBalance',
-                                    'frameCounter',
-                                    'strobePattern',
-                                    'ROIPosition']
-        
-        # offsetX, offsetY, width, height
-        self.regionConstraints = [4, 2, 32, 2]
+#        self.bus = PyCap2.BusManager()
+#        self.num_cams = self.bus.getNumOfCameras()
+#        self.index = 0
+#        if self.num_cams == 0:
+#            info('No Camera detected.')
+#            return
+#        
+#
+#        # Create a new camera
+#        self.cam = PyCap2.Camera()
+#        
+#
+#
+#        
+#        
+#        self._userFunctionAfterReadout = lambda: None
+#        self._userFunctionAfterReadoutOnce = lambda: None
+#        # flag indicating that continuous acquisition is in progress
+#        self._continousAcquisition = not self.sequentialMode
+#        # flag indicating that acquisition is completed
+#        self.acquisitionReady = False
+#        
+#        self.CameraStatsParams = [
+#                    'imageDropped',
+#                    'imageCorrupt',
+#                    'imageXmitFailed',
+#                    'imageDriverDropped',
+#                    'regReadFailed',
+#                    'regWriteFaoled',
+#                    'portErrors',
+#                    'cameraPowerUp',
+#                    'cameraVoltages',
+#                    'cameraCurrents',
+#                    'temperature',
+#                    'timeSinceInitialization',
+#                    'timeSinceBusReset',
+#                    'timeStamp',
+#                    'numResendPacketsRequested',
+#                    'numResendPacketsReceived']
+#        
+#        self.Foramt7InfoParams = [
+#                    'mode',
+#                    'maxWidth',
+#                    'maxHeight',
+#                    'offsetHStepSize',
+#                    'offsetVStepSize',
+#                    'imageHStepSize',
+#                    'imageVStepSize',
+#                    'pixelFormatBitField',
+#                    'vendorPixelFormatBitField',
+#                    'packetSize',
+#                    'minPacketSize',
+#                    'maxPacketSize',
+#                    'percentage']
+#    
+#        self.Format7ImageSettingsParams = [
+#                    'mode',
+#                    'offsetX',
+#                    'offsetY',
+#                    'width',
+#                    'height',
+#                    'PixelFormat']
+#        
+#        self.Format7PacketInfoParams = [
+#                    'recommendedBytesPerPackte',
+#                    'maxBytesPerPacket',
+#                    'minBytesPerPacket']
+#        
+#        self.CamPropertyParams = [
+#                    'type',
+#                    'present',
+#                    'absControl',
+#                    'onePush',
+#                    'onOff',
+#                    'autoManualMode',
+#                    'ValueA',
+#                    'ValueB',
+#                    'absValue']
+#        
+#        self.CamProperties = {
+#                    'BRIGHTNESS' : 0,
+#                    'AUTO_EXPOSURE' : 1,
+#                    'SHARPNESS' : 2,
+#                    'WHITE_BALANCE' : 3,
+#                    'HUE' : 4,
+#                    'SATURATION' : 5,
+#                    'GAMMA' : 6,
+#                    'IRIS' : 7,
+#                    'FOCUS' : 8,
+#                    'ZOOM' : 9,
+#                    'PAN' : 10,
+#                    'TILT': 11,
+#                    'SHUTTER' : 12,
+#                    'GAIN' : 13,
+#                    'TRIGGER_MODE' : 14,
+#                    'TRIGGER_DELAY' : 15,
+#                    'FRAME_RATE' : 16,
+#                    'TEMPERATURE' : 17,
+#                    'UNSPECIFIED' : 18}
+#        
+#        self.CamPropertyInfoParams = [
+#                    'type',
+#                    'present',
+#                    'autoSupported',
+#                    'manualSupported',
+#                    'onOffSupported',
+#                    'onePushSuppoerted',
+#                    'absValueSupported',
+#                    'readOutSupported',
+#                    'min',
+#                    'max',
+#                    'absMin',
+#                    'absMax',
+#                    'units',
+#                    'unitAbbr']
+#        
+#        self.PyCap2Params = [
+#                    'numBuffers ',
+#                    'numImageNotifications ',
+#                    'minNumImageNotifications ',
+#                    'grabTimeout ',
+#                    'grabMode ',
+#                    'isochBusSpeed ',
+#                    'asyncBusSpeed ',
+#                    'bandwidthAllocation ',
+#                    'registerTimeoutRetries ',
+#                    #'registerTimeout '#,
+#                    #'highPerformanceRetrieveBuffer ',
+#                    ]
+#    
+#        self.pixelFormats = {
+#                    'MONO8' : 2147483648,
+#                    'MONO12': 1048576,
+#                    'MONO16': 67108864,
+#                    'RAW8'    : 4194304,
+#                    'RAW12'    : 524288,
+#                    'RAW16'    : 2097152}
+#        
+#        self.embeddedImageInfoDict = ['timestamp',
+#                                    'gain',
+#                                    'shutter',
+#                                    'brightness',
+#                                    'exposure',
+#                                    'whiteBalance',
+#                                    'frameCounter',
+#                                    'strobePattern',
+#                                    'ROIPosition']
+#        
+#        # offsetX, offsetY, width, height
+#        self.regionConstraints = [4, 2, 32, 2]
         
     def _errCheck(self, returnValue):
         """

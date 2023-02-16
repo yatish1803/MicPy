@@ -212,7 +212,7 @@ class Cameras:
 		
 	class ScreenshotCamera:
 		DataRayRegion = [86, 694, 297, 924]
-		
+
 	class DCAMCamera:
 		captureMode = {
 			'ccCapture_Snap' : 0,
@@ -913,6 +913,9 @@ class Cameras:
 						 1 : "Low",
 						 2 : "On"}
 		
+	class Grasshopper3:
+		chipSize=N.array([1920,1080])	
+		bitDepth=6
 		
 	class OrcaFlash():
 		

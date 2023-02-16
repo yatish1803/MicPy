@@ -143,7 +143,7 @@ class Positioner:
 		# multiplication to map x, y, and z to channels 0, 1,
 		# (and 2, if there is one).
 		data = N.asarray(self.coordinateToChannelMapping * \
-		 (self.coordinateOffset + position)[:,N.newaxis])[:, 0]
+		 (self.coordinateOffset + position)[:,N.newaxis],dtype=N.float64)[:, 0]
 		
 		lowMask = data < self.dataRanges[0]
 		highMask = data > self.dataRanges[1]
