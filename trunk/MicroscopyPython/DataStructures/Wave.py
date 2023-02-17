@@ -13,6 +13,7 @@ import numpy as N
 import os
 from scipy import ndimage
 import tables
+from MicroscopyPython.Core import info, warning
 
 class Wave:
 	"""Class representing numerical data with scaling.
@@ -752,12 +753,12 @@ def waveSlice(wave, dimension, start = None, stop = None, \
 	@return: A new Wave object with less data.
 	@rtype: L{M.Wave}"""
 	
-	if start == None:
+	if start is None:
 		start = wave.x0[dimension]
-	if stop == None:
+	if stop is None:
 		stop = wave.x0[dimension] + \
 			(wave.shape[dimension] * wave.dx[dimension])
-	if step == None:
+	if step is None:
 		step = wave.dx[dimension]
 	
 	coordinates = N.arange(start, stop, step)
@@ -998,14 +999,16 @@ def generateWaveStartStop(start, stop, dx, iterationMode, \
 	assert N.all(dx > 0)
 	
 	shape = [len(dataLabels)]
-	
+	info(shape)
 	x0 = N.asarray(start)
 	stop = N.asarray(stop)
 	
 	shape.extend(N.abs((stop - x0) / dx) + 1)
 	dx = N.where(stop - x0 < 0, -dx, dx)
 	
-	data = N.zeros(N.round(shape), dtype = float)
+#	data = N.zeros(N.round(shape), dtype = float)
+#	data = N.zeros(int(N.round(shape[0])), dtype=float)
+	data = N.zeros((N.around(N.asarray(shape))).astype(int))
 	
 	if coordinateLabels == None:
 		if len(dx) < 4:
@@ -1014,7 +1017,10 @@ def generateWaveStartStop(start, stop, dx, iterationMode, \
 		else:
 			coordinateLabels = \
 				['x' + repr(dim) for dim in range(len(dx))]
-	
+#	info(len(data.shape[1:]))
+#	info(data.shape)
+#	info(len(x0))
+#	info(x0)
 	wave = Wave(data, dataLabels, x0, dx, \
 		coordinateLabels, iterationMode, copy = False)
 	

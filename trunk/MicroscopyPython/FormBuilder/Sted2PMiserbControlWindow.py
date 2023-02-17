@@ -765,18 +765,18 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 #		z = decimal.Decimal(self.tc_stageStopZ.GetValue()) / decimal.Decimal('1000000')
 #		
 #		pos = N.array([x, y, z])
-		pos = N.array([ round(float(self.tc_stageStartX.GetValue()),0)*1E-6, \
-				round(float(self.tc_stageStartY.GetValue()),0)*1E-6,\
-				round(float(self.tc_stageStartZ.GetValue()),0)*1E-6 ])
+		pos = N.array([ round(float(self.tc_stageStartX.GetValue()),2)*1E-6, \
+				round(float(self.tc_stageStartY.GetValue()),2)*1E-6,\
+				round(float(self.tc_stageStartZ.GetValue()),2)*1E-6 ])
 		try: 
 			self.mic.setMeasPar( 'startPos', pos )
 		except ValueError:
 			self.update('Measurement')
 			
 	def onStageStop(self, event):
-		pos = N.array([ float(self.tc_stageStopX.GetValue())*1E-6, \
-				float(self.tc_stageStopY.GetValue())*1E-6,\
-				float(self.tc_stageStopZ.GetValue())*1E-6 ])
+		pos = N.array([ round(float(self.tc_stageStopX.GetValue()),2)*1E-6, \
+				round(float(self.tc_stageStopY.GetValue()),2)*1E-6,\
+				round(float(self.tc_stageStopZ.GetValue()),2)*1E-6 ])
 		try: 
 			self.mic.setMeasPar( 'stopPos', pos )
 		except ValueError:
