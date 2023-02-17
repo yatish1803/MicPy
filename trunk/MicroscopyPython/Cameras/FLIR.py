@@ -29,8 +29,7 @@ class FLIRCam(Camera):
     that uses the PGRUsbCam.sys(2.7.3.90) driver. The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 10e-3, \
-       region = (100, 200, 100, 200), binning = (1, 1), \
+    def __init__(self, settings, expTime = 10e-3, binning = (1, 1), \
        flipped = (False, False), sequentialMode = True):
         """Constructor.
         
@@ -64,8 +63,35 @@ class FLIRCam(Camera):
 #        if self.num_cams == 0:
 #            info('No Camera detected.')
 #            return
-#        
-#
+        # Retrieve singleton reference to system object
+        self.cam_system = PySpin.System.GetInstance()
+        
+        # Get current library version
+        self.cam_version = self.cam_system.GetLibraryVersion()
+        info('Library version: %d.%d.%d.%d' % (self.cam_version.major, self.cam_version.minor, self.cam_version.type, self.cam_version.build))
+        
+        # Retrieve list of cameras from the system
+        self.cam_list = self.cam_system.GetCameras()
+        
+        self.num_cameras = self.cam_list.GetSize()
+        
+        info('Number of cameras detected: %d' % self.num_cameras)
+        
+        # Finish if there are no cameras
+        if self.num_cameras == 0:
+        
+            # Clear camera list before releasing system
+            self.cam_list.Clear()
+        
+            # Release system instance
+            self.cam_system.ReleaseInstance()
+        
+            info('Not enough cameras!')
+            
+        cameraId = 0
+        self.camPtr = cam_list.GetByIndex(cameraId)    
+        self.cam = Grasshopper3.Grasshopper3(self.camPtr)   
+        self.cam.start_camera()
 #        # Create a new camera
 #        self.cam = PyCap2.Camera()
 #        
@@ -282,15 +308,52 @@ class FLIRCam(Camera):
                 'trying to open an open camera')
             return
         
-        self.uid = self.bus.getCameraFromIndex(self.index)        
-        self.cam.connect(self.uid)
-        self.printCameraInfo()
+        try:
+            
+            self.nodemap_tldevice = self.cam.GetTLDeviceNodeMap()
+  
+            self.print_device_info()
+            
+            # Initialize camera
+            self.cam.Init()
+    
+            # Retrieve GenICam nodemap
+            self.nodemap = self.cam.GetNodeMap()
+            
+            # In order to access the node entries, they have to be casted to a pointer type (CEnumerationPtr here)
+            self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
+            if not PySpin.IsAvailable(self.node_acquisition_mode) or not PySpin.IsWritable(self.node_acquisition_mode):
+                info('Unable to set acquisition mode to continuous (enum retrieval). Aborting...')
+                return False
+    
+            # Retrieve entry node from enumeration node
+            self.node_acquisition_mode_continuous = self.node_acquisition_mode.GetEntryByName('Continuous')
+            if not PySpin.IsAvailable(self.node_acquisition_mode_continuous) or not PySpin.IsReadable(self.node_acquisition_mode_continuous):
+                info('Unable to set acquisition mode to continuous (entry retrieval). Aborting...')
+                return False
+    
+            # Retrieve integer value from entry node
+            self.acquisition_mode_continuous = self.node_acquisition_mode_continuous.GetValue()
+    
+            # Set integer value from entry node as new value of enumeration node
+            self.node_acquisition_mode.SetIntValue(self.acquisition_mode_continuous)
+            
+            #self.result &= self.print_device_info()
+    
+            info('Acquisition mode set to continuous...')
+    
+        except PySpin.SpinnakerException as ex:
+            info('Error: %s' % ex)
+    
+        # self.uid = self.bus.getCameraFromIndex(self.index)        
+        # self.cam.connect(self.uid)
+        # self.printCameraInfo()
         self.opened = True
 
         #Set the values in the settings file
-        image_settings = self.cam.getFormat7Configuration()[0]
-        # Always use mode7 to use the full 12bit range.
-        image_settings.mode = self.mode
+        # image_settings = self.cam.getFormat7Configuration()[0]
+        # # Always use mode7 to use the full 12bit range.
+        # image_settings.mode = self.mode
         
         # Initializing with the full chip size. This seems to fix
         # a problem with the recommendedBytesPerPacket parameter.
@@ -362,11 +425,20 @@ class FLIRCam(Camera):
                 'trying to close non-open camera')
             return
         
-
-        self.stopAcquisition()
-        self.cam.deregisterAllEvents()
+        try:
+            self.result = True
+            #  End acquisition
+            #
+            #  *** NOTES ***
+            #  Ending acquisition appropriately helps ensure that devices clean up
+            #  properly and do not need to be power-cycled to maintain integrity.
+            self.cam.EndAcquisition()
         
-        self.cam.disconnect()
+        except PySpin.SpinnakerException as ex:
+            print('Error: %s' % ex)
+        
+        # Deinitialize camera
+        self.cam.DeInit()
         self.opened = False
     
     def setExposureTime(self, expTime):
@@ -849,7 +921,7 @@ class FLIRCam(Camera):
         Camera always running in continuous mode.
         '''
         if self.opened:
-            self.cam.startCapture()
+            self.cam.BeginAcquisition()
             #self._continousAcquisition = False
         else:
             info('Camera is not opened. Can not start acquisition.')
@@ -860,7 +932,9 @@ class FLIRCam(Camera):
         stops the acquisition
         '''
         if self.opened:
-            self.cam.stopCapture()
+            self.cam.EndAcquisition()        
+            # Deinitialize camera
+            self.cam.DeInit()
         else:
             info('Camera is not opened. Can not stop acquisition.')
         return
