@@ -5002,12 +5002,19 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.cmScat.setState('off', waitForStateReached=False)
 			self.cmScat.controlWindow.Hide()
 			self.cmScat.cameraWindow.Hide()
-			
+
 		if self.cmFluo is not None:
 			self.cmFluo.setState('off', waitForStateReached=True)
 			self.cmFluo.controlWindow.Hide()
 			self.cmFluo.cameraWindow.Hide()		
-	
+
+		if self.cmFlir is not None:
+			self.cmFlir.cameraWindow.Show()
+			self.cmFlir.controlWindow.Show()
+			self.cmFlir.setState('off')
+			if hasattr(self.cmFlir.cameraWindow, 'update'):
+				self.cmFlir.cameraWindow.update()	
+
 	def showAndEnableCamMgrs(self):
 		""" Restarts all open cameraManagers and enables them, 
 		"""
@@ -5025,8 +5032,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.cmFluo.setState('on')
 			if hasattr(self.cmFluo.cameraWindow, 'update'):
 				self.cmFluo.cameraWindow.update()
-					
-		
+
+		if self.cmFlir is not None:
+			self.cmFlir.cameraWindow.Show()
+			self.cmFlir.controlWindow.Show()
+			self.cmFlir.setState('on')
+			if hasattr(self.cmFlir.cameraWindow, 'update'):
+				self.cmFlir.cameraWindow.update()		
+
 	#----------------- Control Window -----------------#
 	def updateControlWindow(self, *args):
 		"""Calls the update function of its GUI-controlWindow.

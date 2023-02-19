@@ -3,7 +3,7 @@
 # This file contains the definition of the FLIR/Point Grey Research class that can be
 # used to interface to PGR/FLIR cameras.
 
-# based on the AxioCam Class. Adapted and rewritten by MA. 
+# based on the AxioCam Class. Adapted and rewritten by Yatish.
 
 # python libraries:
 import numpy as N
@@ -23,19 +23,18 @@ from MicroscopyPython.Cameras import Camera
 class FLIRCam(Camera):
     """Class that represents a FLIR/PGR camera.
     Mainly written for the Grasshopper3 camera.
-    Problems might occure with other camera models!
+    Problems might occur with other camera models!
     
-    Objects of this class can be used to communicate with a camera
-    that uses the PGRUsbCam.sys(2.7.3.90) driver. The methods open() and
+    The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 10e-3, binning = (1, 1), \
-       flipped = (False, False), sequentialMode = True):
+    def __init__(self, settings, expTime = 100,region = (0, 1199, 0, 1919), binning = (1, 1), \
+       flipped = (False, False), sequentialMode = False):
         """Constructor.
-        
+        note: expTime=100 means expTime=100*10^-3*10^6 us
         @param settings: Settings class in L{Settings}"""
         
-        # Initialize the base class
+        # Initialize the base classs
         Camera.__init__(self)
     
         self.settings = settings
@@ -52,7 +51,7 @@ class FLIRCam(Camera):
         self.frameRate = settings.frameRate
         self.bitDepth = self.definitions.bitDepth
         self.time = 0
-        
+        self.acqStarted = False
         self.currentFrame = 0
         self.lastFrame = 0
         
@@ -87,153 +86,9 @@ class FLIRCam(Camera):
             self.cam_system.ReleaseInstance()
         
             info('Not enough cameras!')
-            
-        cameraId = 0
-        self.camPtr = cam_list.GetByIndex(cameraId)    
-        self.cam = Grasshopper3.Grasshopper3(self.camPtr)   
-        self.cam.start_camera()
-#        # Create a new camera
-#        self.cam = PyCap2.Camera()
-#        
-#
-#
-#        
-#        
-#        self._userFunctionAfterReadout = lambda: None
-#        self._userFunctionAfterReadoutOnce = lambda: None
-#        # flag indicating that continuous acquisition is in progress
-#        self._continousAcquisition = not self.sequentialMode
-#        # flag indicating that acquisition is completed
-#        self.acquisitionReady = False
-#        
-#        self.CameraStatsParams = [
-#                    'imageDropped',
-#                    'imageCorrupt',
-#                    'imageXmitFailed',
-#                    'imageDriverDropped',
-#                    'regReadFailed',
-#                    'regWriteFaoled',
-#                    'portErrors',
-#                    'cameraPowerUp',
-#                    'cameraVoltages',
-#                    'cameraCurrents',
-#                    'temperature',
-#                    'timeSinceInitialization',
-#                    'timeSinceBusReset',
-#                    'timeStamp',
-#                    'numResendPacketsRequested',
-#                    'numResendPacketsReceived']
-#        
-#        self.Foramt7InfoParams = [
-#                    'mode',
-#                    'maxWidth',
-#                    'maxHeight',
-#                    'offsetHStepSize',
-#                    'offsetVStepSize',
-#                    'imageHStepSize',
-#                    'imageVStepSize',
-#                    'pixelFormatBitField',
-#                    'vendorPixelFormatBitField',
-#                    'packetSize',
-#                    'minPacketSize',
-#                    'maxPacketSize',
-#                    'percentage']
-#    
-#        self.Format7ImageSettingsParams = [
-#                    'mode',
-#                    'offsetX',
-#                    'offsetY',
-#                    'width',
-#                    'height',
-#                    'PixelFormat']
-#        
-#        self.Format7PacketInfoParams = [
-#                    'recommendedBytesPerPackte',
-#                    'maxBytesPerPacket',
-#                    'minBytesPerPacket']
-#        
-#        self.CamPropertyParams = [
-#                    'type',
-#                    'present',
-#                    'absControl',
-#                    'onePush',
-#                    'onOff',
-#                    'autoManualMode',
-#                    'ValueA',
-#                    'ValueB',
-#                    'absValue']
-#        
-#        self.CamProperties = {
-#                    'BRIGHTNESS' : 0,
-#                    'AUTO_EXPOSURE' : 1,
-#                    'SHARPNESS' : 2,
-#                    'WHITE_BALANCE' : 3,
-#                    'HUE' : 4,
-#                    'SATURATION' : 5,
-#                    'GAMMA' : 6,
-#                    'IRIS' : 7,
-#                    'FOCUS' : 8,
-#                    'ZOOM' : 9,
-#                    'PAN' : 10,
-#                    'TILT': 11,
-#                    'SHUTTER' : 12,
-#                    'GAIN' : 13,
-#                    'TRIGGER_MODE' : 14,
-#                    'TRIGGER_DELAY' : 15,
-#                    'FRAME_RATE' : 16,
-#                    'TEMPERATURE' : 17,
-#                    'UNSPECIFIED' : 18}
-#        
-#        self.CamPropertyInfoParams = [
-#                    'type',
-#                    'present',
-#                    'autoSupported',
-#                    'manualSupported',
-#                    'onOffSupported',
-#                    'onePushSuppoerted',
-#                    'absValueSupported',
-#                    'readOutSupported',
-#                    'min',
-#                    'max',
-#                    'absMin',
-#                    'absMax',
-#                    'units',
-#                    'unitAbbr']
-#        
-#        self.PyCap2Params = [
-#                    'numBuffers ',
-#                    'numImageNotifications ',
-#                    'minNumImageNotifications ',
-#                    'grabTimeout ',
-#                    'grabMode ',
-#                    'isochBusSpeed ',
-#                    'asyncBusSpeed ',
-#                    'bandwidthAllocation ',
-#                    'registerTimeoutRetries ',
-#                    #'registerTimeout '#,
-#                    #'highPerformanceRetrieveBuffer ',
-#                    ]
-#    
-#        self.pixelFormats = {
-#                    'MONO8' : 2147483648,
-#                    'MONO12': 1048576,
-#                    'MONO16': 67108864,
-#                    'RAW8'    : 4194304,
-#                    'RAW12'    : 524288,
-#                    'RAW16'    : 2097152}
-#        
-#        self.embeddedImageInfoDict = ['timestamp',
-#                                    'gain',
-#                                    'shutter',
-#                                    'brightness',
-#                                    'exposure',
-#                                    'whiteBalance',
-#                                    'frameCounter',
-#                                    'strobePattern',
-#                                    'ROIPosition']
-#        
-#        # offsetX, offsetY, width, height
-#        self.regionConstraints = [4, 2, 32, 2]
+        for i, cam in enumerate(self.cam_list):
+            self.cam = cam    
+#        self.cam = self.camPtr
         
     def _errCheck(self, returnValue):
         """
@@ -312,7 +167,7 @@ class FLIRCam(Camera):
             
             self.nodemap_tldevice = self.cam.GetTLDeviceNodeMap()
   
-            self.print_device_info()
+#            self.print_device_info()
             
             # Initialize camera
             self.cam.Init()
@@ -349,70 +204,7 @@ class FLIRCam(Camera):
         # self.cam.connect(self.uid)
         # self.printCameraInfo()
         self.opened = True
-
-        #Set the values in the settings file
-        # image_settings = self.cam.getFormat7Configuration()[0]
-        # # Always use mode7 to use the full 12bit range.
-        # image_settings.mode = self.mode
-        
-        # Initializing with the full chip size. This seems to fix
-        # a problem with the recommendedBytesPerPacket parameter.
-        # If initializing with a reduced size the BytesPerPacket
-        # somehow always stays at the initial value leading to freezes 
-        # when increasing the frame size.
-        # Initializing with max frame-size seems to fix that.
-        # self.region is still set to the frame size from the settings-file
-        # as starting the cameraManager also sets the AOI on initialization. 
-        # Therefore the settings-file AOI is finally set.
-        image_settings.height = self.chipSize[0]
-        image_settings.width = self.chipSize[1]
-        image_settings.offsetX = 0
-        image_settings.offsetY = 0
-        
-        # Maybe set to MONO12 to safe bandwidth. When only using a 12bit
-        # Camera in Mode7
-        image_settings.pixelFormat = PyCap2.PIXEL_FORMAT.MONO16
-        
-        # Region in the shape of (top, bottom, left, right)
-        self.region = N.asarray((self.settings.offsetY, \
-                                self.settings.offsetY + self.settings.height, \
-                                self.settings.offsetX,\
-                                self.settings.offsetX + self.settings.width))
-        
-        fmt7_pkt_inf, isValid = self.cam.validateFormat7Settings(image_settings)
-        
-        if isValid:
-            self.cam.setFormat7ConfigurationPacket(\
-                    fmt7_pkt_inf.recommendedBytesPerPacket, image_settings)
-        else:
-            warning('Failed on __init__. Invalid initialisation settings.')
-        
-        # Disable Embedded Image formation as it leads to a flicker in 
-        # the first 1 or 2 pixels.
-        self.disableImageInfo([])
-        #self.enableImageInfo(['frameCounter'])
-        
-        # Disable autoEXPOSURE
-        # Disable autoFRAME_RATE
-        # Disable autoSHUTTER
-        self.setProperty('SHUTTER', 'autoManualMode', False)
-        self.setProperty('FRAME_RATE', 'autoManualMode', False)
-        self.setProperty('AUTO_EXPOSURE', 'autoManualMode', False)
-        self.setProperty('AUTO_EXPOSURE', 'onOff', False)
-        self.cam.setConfiguration(grabTimeout = 5000)
-        
-        # Make sure the right mode is set
-        # Tell the camera to not be in init-mode
-        # to force a mode-set in the setMode function.
-        # start the acquisition for the first time.
-        # It is stopped and restarted on self.setParams
-        self.startAcquisition()
-        self._continousAcquisition = self.sequentialMode # create a contradiction to force a modeSet
-        self.setParams(self.expTime, self.region, self.binning, self.sequentialMode)
-        
-        self.printFormat7Configuration()
-        self.printPyCap2Configuration()
-        #self.printCameraConfiguration()
+        info(self.opened)
         
     def close(self):
         """Close and uninitialize the camera.
@@ -436,9 +228,9 @@ class FLIRCam(Camera):
         
         except PySpin.SpinnakerException as ex:
             print('Error: %s' % ex)
-        
+            
+        self.cam.DeInit()            
         # Deinitialize camera
-        self.cam.DeInit()
         self.opened = False
     
     def setExposureTime(self, expTime):
@@ -447,23 +239,36 @@ class FLIRCam(Camera):
         @param expTime: Exposure time in seconds.
         @type expTime: Int
         """
-        # set the exposure time.
-        # For the FLIRCam one should set the SHUTTER value
-        # check for the correct exposure time range.
-        info = self.cam.getPropertyInfo(PyCap2.PROPERTY_TYPE.SHUTTER)
-        validTimes = [info.absMax, info.absMin]
-        # Convert to ms
-        expTime = expTime*1.e3
+        if self.cam.ExposureAuto.GetAccessMode() != PySpin.RW:
+            info('Unable to disable automatic exposure. Aborting...')
 
-        if ((expTime < validTimes[1]) or (expTime > validTimes[0])):
-            info('The exposure time is to small!')
-            return
-        else:
-            self.cam.setProperty(type = PyCap2.PROPERTY_TYPE.SHUTTER, absValue = expTime)
-            
-        self.expTime = expTime/1.e3
+        self.cam.ExposureAuto.SetValue(PySpin.ExposureAuto_Off)
+        info('Automatic exposure disabled...')
+
+        # Set exposure time manually; exposure time recorded in microseconds
+        #
+        # *** NOTES ***
+        # Notice that the node is checked for availability and writability
+        # prior to the setting of the node. In QuickSpin, availability and
+        # writability are ensured by checking the access mode.
+        #
+        # Further, it is ensured that the desired exposure time does not exceed
+        # the maximum. Exposure time is counted in microseconds - this can be
+        # found out either by retrieving the unit with the GetUnit() method or
+        # by checking SpinView.
+
+        if self.cam.ExposureTime.GetAccessMode() != PySpin.RW:
+            info('Unable to set exposure time. Aborting...')
+
+        # Ensure desired exposure time does not exceed the maximum
+#        exposure_time_to_set = 500000.0
+        expTime = min(self.cam.ExposureTime.GetMax(), expTime*1.e-03*1.e06)
+        info('exposure time(us) actually set='+str(expTime))
+        self.cam.ExposureTime.SetValue(expTime)
+        info('Shutter time set to %s us...\n' % expTime) 
+#        self.expTime = expTime*1.e-03
     
-    def setAOI(self, region):
+    def setAOI(self,region):
         """Sets the camera region of interest.
         
         self.region stores [top, bottom, left, right], while FLIR camera
@@ -472,31 +277,66 @@ class FLIRCam(Camera):
         @param region: region of interest in pixels
         @type region: 4-tuple Int list or numpy array"""
         
+        offsetX = region[2]
+        offsetY = region[0]
+        width =  region[3] - region[2]+1
+        height = region[1] - region[0]+1
         
-        image_settings = self.cam.getFormat7Configuration()[0]
-        
-        camRegion, isValid = self.validateRegion(region, adapt = True)
-        
-        if isValid:
-            self.region = N.array((camRegion[1], camRegion[3]+camRegion[1], camRegion[0], camRegion[2] + camRegion[0]), dtype = N.int)
-            image_settings.offsetX = camRegion[0]
-            image_settings.offsetY = camRegion[1]
-            image_settings.width = camRegion[2]
-            image_settings.height = camRegion[3]
-                
-                
-            fmt7_pkt_inf, isValid = self.cam.validateFormat7Settings(image_settings)
-            
-            if isValid:
-                self.cam.setFormat7ConfigurationPacket(\
-                        fmt7_pkt_inf.recommendedBytesPerPacket, image_settings)
-            else:
-                info('Invalid AOI defined!')
-                return
+        camRegion = [offsetX, offsetY, width, height]
+#            self.region = N.array((camRegion[1], camRegion[3]+camRegion[1], camRegion[0], camRegion[2] + camRegion[0]), dtype = N.int)
+        offsetX = camRegion[0]
+        offsetY = camRegion[1]
+        self.width = camRegion[2]
+        self.height = camRegion[3]
+
+        # *** NOTES ***
+        # Numeric nodes have both a minimum and maximum. A minimum is retrieved
+        # with the method GetMin(). Sometimes it can be important to check
+        # minimums to ensure that your desired value is within range.
+        node_offset_x = PySpin.CIntegerPtr(self.nodemap.GetNode('OffsetX'))
+        if PySpin.IsAvailable(node_offset_x) and PySpin.IsWritable(node_offset_x):
+            node_offset_x.SetValue(offsetX)
+            info('Offset X set to %i...' % offsetX)
         else:
-            info('Invalid AOI defined! Image Size units: 32 - 2. Offset units: 4 - 2')
-            return
-    
+            info('Offset X not available...')
+
+        # *** NOTES ***
+        # It is often desirable to check the increment as well. The increment
+        # is a number of which a desired value must be a multiple of. Certain
+        # nodes, such as those corresponding to offsets X and Y, have an
+        # increment of 1, which basically means that any value within range
+        # is appropriate. The increment is retrieved with the method GetInc().
+        node_offset_y = PySpin.CIntegerPtr(self.nodemap.GetNode('OffsetY'))
+        if PySpin.IsAvailable(node_offset_y) and PySpin.IsWritable(node_offset_y):
+            node_offset_y.SetValue(offsetY)
+            info('Offset Y set to %i...' % offsetY)
+        else:
+            info('Offset Y not available...')
+
+        # *** NOTES ***
+        # Other nodes, such as those corresponding to image width and height,
+        # might have an increment other than 1. In these cases, it can be
+        # important to check that the desired value is a multiple of the
+        # increment. However, as these values are being set to the maximum,
+        # there is no reason to check against the increment.
+        node_width = PySpin.CIntegerPtr(self.nodemap.GetNode('Width'))
+
+        if PySpin.IsAvailable(node_width) and PySpin.IsWritable(node_width):
+            node_width.SetValue(self.width)
+            info('Width set to %i...' % node_width.GetValue() )
+        else:
+            info('Width not available...')
+
+        # *** NOTES ***
+        # A maximum is retrieved with the method GetMax(). A node's minimum and
+        # maximum should always be a multiple of its increment.
+        node_height = PySpin.CIntegerPtr(self.nodemap.GetNode('Height'))
+        if PySpin.IsAvailable(node_height) and PySpin.IsWritable(node_height):
+            node_height.SetValue(self.height)
+            info('Height set to %i...' % node_height.GetValue())
+        else:
+            info('Height not available...')
+
     def setBinning(self, binning):
         """
         NOT USED BY THE GRASSHOPPER3
@@ -539,23 +379,28 @@ class FLIRCam(Camera):
             return
         
         # Need to stop acquisition. Otherwise an error occurs!
-        self.stopAcquisition()
+        if self.acqStarted:
+            self.cam.EndAcquisition()
         self.setMode(sequentialMode)
         self.setExposureTime(expTime)
         self.setBinning(binning)
         self.setAOI(region)
         self.startAcquisition()
     
-    def setBitDepth(self, depth):
+    def setBitDepth(self, depth='Mono16'):
         """
-        Not working right now!
         Changes pixel depth. 
         Pixel depth between 6 and 16 possible (default 12). 
         Camera output values are of int16 type in any case.
         """
-        # Always stay in mode 7. change image format between
-        # MONO8, MONO12, MONO16
-        pass
+#        nodemap = self.cam.GetNodeMap()
+        self.node_pixel_format = PySpin.CEnumerationPtr(self.nodemap.GetNode('PixelFormat'))
+        
+        node_pixel_format_entry = PySpin.CEnumEntryPtr(self.node_pixel_format.GetEntryByName(depth))
+        if PySpin.IsAvailable(node_pixel_format_entry) and PySpin.IsReadable(node_pixel_format_entry):
+            pixel_format_entry = node_pixel_format_entry.GetValue()
+            self.node_pixel_format.SetIntValue(pixel_format_entry)
+            info('Pixel format set to %s...' % self.node_pixel_format.GetCurrentEntry().GetSymbolic())
     
     def getAllowedCameraRegion(self, region):
         """
@@ -568,15 +413,14 @@ class FLIRCam(Camera):
         """
         Returns current camera pixel depth.
         """
-        return self.bitDepth
+        return self.node_pixel_format.GetCurrentEntry().GetSymbolic()
     
     def getFrameSizeFromCamera(self):
         """Reads the current frame size from camera firmware.
         
         @param return: frame size (height, width)
         @type return: 2-tuple"""
-        image_settings = self.cam.getFormat7Configuration()[0]    
-        return (image_settings.height, image_settings.width)
+        return (self.height, self.width)
     
     def setFrameRate(self, frameRate):
         '''
@@ -651,9 +495,10 @@ class FLIRCam(Camera):
         #self.time = clock()
         #info('Fire software trigger ... {}'.format(clock() - self.time))
         #self.time = clock()
-        self.lastFrame = self.currentFrame
-        self.cam.fireSoftwareTrigger()
-        self.acquisitionReady = False
+##        self.lastFrame = self.currentFrame
+##        self.cam.fireSoftwareTrigger()
+##        self.acquisitionReady = False
+        self.waitForAcquisition()
     
     def waitForAcquisition(self):
         '''
@@ -692,10 +537,15 @@ class FLIRCam(Camera):
         try:
             #info('Retrieving Buffer ... {}'.format(clock()- self.time))
             #self.time = clock()
-            image = self.cam.retrieveBuffer()
+            self.image = self.cam.GetNextImage(1000)
+            image_data = self.image.GetNDArray()
+            self.frame = image_data
+#            info('image data shape:'+str(image_data.shape))
+#            self.frame = image_data
             # Adapt to use the format specified
             # self.currentFrame = image.getFrameCount()
-            newImage = image.convert(PyCap2.PIXEL_FORMAT.MONO16)
+#            processor = PySpin.ImageProcessor()
+#            self.frame = processor.Convert(self.frame, PySpin.PixelFormat_Mono16)
             # need the data to be in 'int16' dtype.
             # Info from Point Grey for storing 12bit values in 16bit:
             # The 12 relevant bits start at the highest value of the 
@@ -706,14 +556,14 @@ class FLIRCam(Camera):
             # Then convert to signed integer. As now the first 4 bits should be zero
             # there is no problem with signs anymore.
             # There is probably a better way to shift the bits
-            self.frame = newImage.getData().view('<u2')
-            self.frame = (self.frame/16).astype('int16')
-            self.frame = self.frame.reshape(-1, image.getCols())
-            self.setAcquisitionTime()
-        except PyCap2.Fc2error as fc2Err:
+#            self.frame = image_data.view('<u2')
+            self.frame = (self.frame).astype('int16')
+#            self.frame = self.frame.reshape(-1, image.shape[1])
+#            self.setAcquisitionTime()
+        except PySpin.SpinnakerException as ex:
             shape = self.getFrameSizeFromCamera()
             self.frame = N.zeros(shape, dtype = 'int16')
-            info('Error retrieving buffer : %s' % fc2Err)
+            info('Error: %s' % ex)
             #info('LastFrame: %d, currentFrame: %d' % self.lastFrame, self.currentFrame)
             #self.setUserFunctionAfterReadoutOnce(self.printFrameCount)
             
@@ -726,26 +576,55 @@ class FLIRCam(Camera):
         trigger is send to the camera. Therefore cannot retrieveBuffer
         in this function. Shifted to _retrieveBuffer function.
         '''
-        return self.frame.copy()
-    
-    def _getData(self):
-        """
-        Not used!
-        Might be needed for the camera class
-        """
         try:
-            image = self.cam.retrieveBuffer()
+            #info('Retrieving Buffer ... {}'.format(clock()- self.time))
+            #self.time = clock()
+            self.image = self.cam.GetNextImage(1000)
+            newImage = self.image.GetNDArray()
+            self.frame = newImage
             # Adapt to use the format specified
-            newImage = image.convert(PyCap2.PIXEL_FORMAT.MONO16)
+            # self.currentFrame = image.getFrameCount()
+#            processor = PySpin.ImageProcessor()
+#            self.frame = processor.Convert(self.frame, PySpin.PixelFormat_Mono16)
+            # need the data to be in 'int16' dtype.
+            # Info from Point Grey for storing 12bit values in 16bit:
+            # The 12 relevant bits start at the highest value of the 
+            # 16bit value. If we now have values with a 1 in the highest value
+            # of the 12bit representation, this would give a negative sign when
+            # converting to a signed int16 value. Therefore converting first to unsigned int16
+            # dividing by 16 to shift the 16bit interpreted data by 4bits.
+            # Then convert to signed integer. As now the first 4 bits should be zero
+            # there is no problem with signs anymore.
+            # There is probably a better way to shift the bits
             
-            self.frame = newImage.getData().reshape(-1, image.getCols())
-        except PyCap2.Fc2error as fc2Err:
-            print 'Error retrieving buffer : %s' % fc2Err
-
-        self.setAcquisitionTime()
+#            self.frame = newImage.getData().view('<u2')
+            self.frame = (self.frame).astype('int16')
+#            self.frame = self.frame.reshape(-1, image.getCols())
+#            self.setAcquisitionTime()
+        except PySpin.SpinnakerException as ex:
+            shape = self.getFrameSizeFromCamera()
+            self.frame = N.zeros(shape, dtype = 'int16')
+            info('Error: %s' % ex)
         return self.frame.copy()
     
-    def setMode(self, sequentialMode = True):
+#    def _getData(self):
+#        """
+#        Not used!
+#        Might be needed for the camera class
+#        """
+#        try:
+#            image = self.cam.retrieveBuffer()
+#            # Adapt to use the format specified
+#            newImage = image.convert(PyCap2.PIXEL_FORMAT.MONO16)
+#            
+#            self.frame = newImage.getData().reshape(-1, image.getCols())
+#        except PyCap2.Fc2error as fc2Err:
+#            print 'Error retrieving buffer : %s' % fc2Err
+#
+#        self.setAcquisitionTime()
+#        return self.frame.copy()
+    
+    def setMode(self, sequentialMode = False):
         """Sets the camera mode. If sequentialMode is True, single images are
         acquired. If False, images are acquired continuously.
         Annotation:
@@ -756,51 +635,37 @@ class FLIRCam(Camera):
         DROP_FRAMES: Always grab the newest image in the buffer. Older images are dropped.
         BUFFER_FRAMES: Images accumulate in the buffer. Always the oldest image is grabbed.  
         """
-        
-        if sequentialMode==True: # change to sequentialMode
-            if self._continousAcquisition: # executed if in continuous at the moment
-                # Change to trigger mode
-                trigger_mode = self.cam.getTriggerMode()
-                trigger_mode.onOff = True
-                trigger_mode.mode = 14 #14
-                trigger_mode.parameter = 0
-                trigger_mode.source = 7     # Using software trigger
-                self.cam.setTriggerMode(trigger_mode)
+        node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
+        if not PySpin.IsAvailable(node_acquisition_mode) or not PySpin.IsWritable(node_acquisition_mode):
+            info('Unable to set acquisition mode to continuous (enum retrieval). Aborting...')
+            
+        if sequentialMode==True: # change to sequentialMode    
+            # Retrieve entry node from enumeration node
+            node_acquisition_mode_singleFrame = node_acquisition_mode.GetEntryByName('SingleFrame')
+            if not PySpin.IsAvailable(node_acquisition_mode_singleFrame) or not PySpin.IsReadable(
+                    node_acquisition_mode_singleFrame):
+                info('Unable to set acquisition mode to continuous (entry retrieval). Aborting...')
+                    # Retrieve integer value from entry node
+            acquisition_mode_singleFrame = node_acquisition_mode_singleFrame.GetValue()
+
+        # Set integer value from entry node as new value of enumeration node
+            node_acquisition_mode.SetIntValue(acquisition_mode_singleFrame)
                 
-                # TODO:
-                # register a function to the EventExposureEnd
-                self._setSingleCallbackFunc()
-                
-                self.sequentialMode = True
-                self._continousAcquisition = False
-                
-                self.setProperty('FRAME_RATE', 'autoManualMode', False)
-                self.setProperty('FRAME_RATE', 'onOff', False)
-                
-                info('Camera set to sequential mode!')
+            info('Camera set to sequential mode!')
             
         elif sequentialMode==False: # change to continuous
-            #self._setContinousCallbackFunc()
-            if not self._continousAcquisition: # Executed if in sequential at the moment
-                trigger_mode = self.cam.getTriggerMode()
-                trigger_mode.onOff = False
-                self.cam.setTriggerMode(trigger_mode)
-                self.cam.deregisterAllEvents()
-                self.cam.setConfiguration(grabMode = PyCap2.GRAB_MODE.DROP_FRAMES)
-                #self.cam.setConfiguration(grabMode = PyCap2.GRAB_MODE.BUFFER_FRAMES)
-                
-                # Enable FRAME_RATE properly
-                self.setProperty('FRAME_RATE', 'onOff', True)
-                self.setProperty('FRAME_RATE', 'absControl', True)                
-                
-                self._continousAcquisition = True
-                self.sequentialMode = False
-                
-                self.setFrameRate(self.frameRate)
-                #self._setContinuousCallbackFunc()
-                #self._setBuffer()
-                
-                info('Camera set to continuous mode!')
+            # Retrieve entry node from enumeration node
+            node_acquisition_mode_continuous = node_acquisition_mode.GetEntryByName('Continuous')
+            if not PySpin.IsAvailable(node_acquisition_mode_continuous) or not PySpin.IsReadable(
+                    node_acquisition_mode_continuous):
+                info('Unable to set acquisition mode to continuous (entry retrieval). Aborting...')
+                    # Retrieve integer value from entry node
+            acquisition_mode_continuous = node_acquisition_mode_continuous.GetValue()
+
+        # Set integer value from entry node as new value of enumeration node
+            node_acquisition_mode.SetIntValue(acquisition_mode_continuous)
+            
+            info('Camera set to continuous mode!')
             
     def setUserFunctionAfterReadout(self, function):
         self._userFunctionAfterReadout = function
@@ -812,22 +677,34 @@ class FLIRCam(Camera):
         """
         
         """
-        lib_ver = PyCap2.getLibraryVersion(self)
-        info('PyCapture2 Library Version: %s' % lib_ver)
+        system = PySpin.System.GetInstance()
+    
+        # Get current library version
+        version = system.GetLibraryVersion()
+        info('Library version: %d.%d.%d.%d' % (version.major, version.minor, version.type, version.build))
 
     def printCameraInfo(self):
-        """
-        
-        """
-        cam_info = self.cam.getCameraInfo()
-        info('\n*** CAMERA INFORMATION ***\n')
-        info('Serial number - %d' % cam_info.serialNumber)
-        info('Camera model - %s' % cam_info.modelName)
-        info('Camera vendor - %s' % cam_info.vendorName)
-        info('Sensor - %s' % cam_info.sensorInfo)
-        info('Resolution - %s' % cam_info.sensorResolution)
-        info('Firmware version - %s' % cam_info.firmwareVersion)
-        info('Firmware build time - %s' % cam_info.firmwareBuildTime)    
+        """ This function prints the device information of the camera from the transport
+    layer; please see NodeMapInfo example for more in-depth comments on printing
+    device information from the nodemap.
+
+    :param cam: Camera to get device information from.
+    :type cam: CameraPtr"""
+
+        info('*** DEVICE INFORMATION ***\n')
+        nodemap = self.cam.GetTLDeviceNodeMap()
+
+        node_device_information = PySpin.CCategoryPtr(nodemap.GetNode('DeviceInformation'))
+
+        if PySpin.IsAvailable(node_device_information) and PySpin.IsReadable(node_device_information):
+            features = node_device_information.GetFeatures()
+            for feature in features:
+                node_feature = PySpin.CValuePtr(feature)
+                print '%s: %s' % (node_feature.GetName(),
+                                  node_feature.ToString() if PySpin.IsReadable(node_feature) else 'Node not readable')
+
+        else:
+            info('Device control information not available.')
         
     def printFormat7Capabilities(self):
         """
@@ -915,67 +792,100 @@ class FLIRCam(Camera):
         '''
         pass
     
+    def setBufferHandling(self):
+        
+        sNodemap = self.cam.GetTLStreamNodeMap()
+ 
+        # Change buffer handling mode to NewestOnly
+        node_bufferhandling_mode = PySpin.CEnumerationPtr(sNodemap.GetNode('StreamBufferHandlingMode'))
+        if not PySpin.IsAvailable(node_bufferhandling_mode) or not PySpin.IsWritable(node_bufferhandling_mode):
+            info('Unable to set stream buffer handling mode.. Aborting...')
+        
+        # Retrieve entry node from enumeration node
+        node_newestonly = node_bufferhandling_mode.GetEntryByName('NewestOnly')
+        if not PySpin.IsAvailable(node_newestonly) or not PySpin.IsReadable(node_newestonly):
+            info('Unable to set stream buffer handling mode.. Aborting...')
+        
+        # Retrieve integer value from entry node
+        node_newestonly_mode = node_newestonly.GetValue()
+        #    print('node_newestonly_mode='+str(node_newestonly_mode))
+        # Set integer value from entry node as new value of enumeration node
+        node_bufferhandling_mode.SetIntValue(node_newestonly_mode)
+        
     def startAcquisition(self):
         '''
         Starts the acquisition. 
         Camera always running in continuous mode.
         '''
+        if self.acqStarted == False:
+            self.setBufferHandling()
+            self.setBitDepth()
+            self.acqStarted = True
+            
         if self.opened:
             self.cam.BeginAcquisition()
-            #self._continousAcquisition = False
+
         else:
             info('Camera is not opened. Can not start acquisition.')
         return
+        
 
     def stopAcquisition(self):
         '''
         stops the acquisition
         '''
         if self.opened:
+            self.image.Release()
             self.cam.EndAcquisition()        
-            # Deinitialize camera
             self.cam.DeInit()
+#            del self.cam
+    
+        # Clear camera list before releasing system
+            self.cam_list.Clear()
+            # Deinitialize camera
+            
+#            self.cam_system.ReleaseInstance()
         else:
             info('Camera is not opened. Can not stop acquisition.')
         return
     
-    def validateRegion(self, region, adapt = True):
-        '''
-        There are constraints on the values allowed for the
-        offsetX, offsetY, width and height of the Grasshopper3 camera.
-        Code still in setAOI
-        self.region stores [top, bottom, left, right], viewed from an origin 
-        at the left upper corner
-        '''    
-        isRegionNotValid = False #set it to valid 
-        
-        offsetX = region[2]
-        offsetY = region[0]
-        width =  region[3] - region[2]
-        height = region[1] - region[0]
-        
-        camRegion = [offsetX, offsetY, width, height]
-        
-        # if there is a remainder, any() will give True and make it invalid
-        isRegionNotValid = N.mod(camRegion, self.regionConstraints).any()
-        
-        if (adapt & isRegionNotValid):
-            remainder = N.mod(camRegion, self.regionConstraints)
-            for i, j in zip(range(4), remainder):
-                if (j <= (self.regionConstraints[i]/2)):
-                    camRegion[i] -= j
-                else:
-                    camRegion[i] += (self.regionConstraints[i]- j)
-            isRegionNotValid = False        
-        
-        # Do not exceed the overall chipSize and check for zero AOI size
-        if ((offsetX + width) > self.chipSize[1]) or ((offsetX + width) == offsetX):
-            isRegionNotValid = True
-        if ((offsetY + height) > self.chipSize[0]) or ((offsetY + height) == offsetY):
-            isRegionNotValid = True
-        
-        
-        return (camRegion, not isRegionNotValid)
+#    def validateRegion(self, region, adapt = True):
+#        '''
+#        There are constraints on the values allowed for the
+#        offsetX, offsetY, width and height of the Grasshopper3 camera.
+#        Code still in setAOI
+#        self.region stores [top, bottom, left, right], viewed from an origin 
+#        at the left upper corner
+#        '''    
+#        isRegionNotValid = False #set it to valid 
+##        
+#        offsetX = region[2]
+#        offsetY = region[0]
+#        width =  region[3] - region[2]
+#        height = region[1] - region[0]
+#        
+#        camRegion = [offsetX, offsetY, width, height]
+#        
+#        # if there is a remainder, any() will give True and make it invalid
+#        isRegionNotValid = N.mod(camRegion, self.regionConstraints).any()
+#        
+#        if (adapt & isRegionNotValid):
+#            remainder = N.mod(camRegion, self.regionConstraints)
+#            for i, j in zip(range(4), remainder):
+#                if (j <= (self.regionConstraints[i]/2)):
+#                    camRegion[i] -= j
+#                else:
+#                    camRegion[i] += (self.regionConstraints[i]- j)
+#            isRegionNotValid = False        
+#        
+#        # Do not exceed the overall chipSize and check for zero AOI size
+#        if ((offsetX + width) > self.chipSize[1]) or ((offsetX + width) == offsetX):
+#            isRegionNotValid = True
+#        if ((offsetY + height) > self.chipSize[0]) or ((offsetY + height) == offsetY):
+#            isRegionNotValid = True
+#        
+#        
+#        return (camRegion, not isRegionNotValid)
     
     def enableImageInfo(self, values):
         EIinfo = self.cam.getEmbeddedImageInfo()

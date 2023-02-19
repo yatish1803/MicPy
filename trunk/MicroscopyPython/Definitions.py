@@ -914,8 +914,8 @@ class Cameras:
 						 2 : "On"}
 		
 	class Grasshopper3:
-		chipSize=N.array([1920,1080])	
-		bitDepth=6
+		chipSize=N.array([1200,1920])	
+		bitDepth=16
 		
 	class OrcaFlash():
 		
