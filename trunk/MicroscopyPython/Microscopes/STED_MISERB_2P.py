@@ -978,7 +978,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.hpEx.px = float(config.get('STED-2P MISERB', 'hpEx.px'))
 		self.hpEx.py = float(config.get('STED-2P MISERB', 'hpEx.py'))
 		self.hpEx.pAx = float(config.get('STED-2P MISERB', 'hpEx.pAx'))
-		#self.hpEx.NAex = float(config.get('STED-2P MISERB', 'hpEx.NAex'))
 		self.hpEx.rI = int(config.get('STED-2P MISERB', 'hpEx.rI'))
 		self.hpEx.rO = int(config.get('STED-2P MISERB', 'hpEx.rO'))
 		self.hpEx.rLP = int(config.get('STED-2P MISERB', 'hpEx.rLP'))
@@ -4157,39 +4156,26 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#turn water cooler on
 		self.camFluo.turnSensorCoolerOn()
 		#set exposure time
-#		self.setTExp(self.mp.tExp) # takes tExp and checks slitwith & exp. time are a valid combination
+		self.setTExp(self.mp.tExp) # takes tExp and checks slitwith & exp. time are a valid combination
 		self.camFluo.setExposureTime(self.mp.tExp)    # set exposure time in camera 
 		
 		#set camera to light-sheet mode
-#		self.camFluo.setTrigger('EXTERNAL')
-#		self.mp.slitSpeed = self.mp.slitWidth * self.camFluo.magnification[0] / self.camFluo.getExposureTime()
-#		self.camFluo.setSensorMode('PROGRESSIVE')
-#		self.camFluo.setLightsheetSpeed(self.mp.slitSpeed * self.camFluo.pixelSize / N.abs(self.camFluo.magnification[0]))
-#		self.camFluo.getLightsheetSpeed()
-#		self.camFluo.setReadoutDirection('FORWARD')
-#		self.mp.slitSpeedActual = self.camFluo.lightsheetSpeed * N.abs(self.camFluo.magnification[0]) / self.camFluo.pixelSize
-#		self.mp.tExp = self.camFluo.getExposureTime() # write exact exposure time into measurement parameter set
-		##########edit-start
 		self.camFluo.setTrigger('EXTERNAL')
-#		self.mp.slitSpeed = self.mp.slitWidth * self.camFluo.magnification[0] / self.camFluo.getExposureTime()
+		self.mp.slitSpeed = self.mp.slitWidth * self.camFluo.magnification[0] / self.camFluo.getExposureTime()
 		self.camFluo.setSensorMode('PROGRESSIVE')
-		self.camFluo.setLightsheetSpeed(0.5e-03,mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #value represents time between start of exposure of adjacent lines [s]
-#		self.camFluo.getLightsheetSpeed(mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #stores the value in self.camFluo.lightsheetLineinterval
+		self.camFluo.setLightsheetSpeed(self.mp.slitSpeed * self.camFluo.pixelSize / N.abs(self.camFluo.magnification[0]))
+		self.camFluo.getLightsheetSpeed()
 		self.camFluo.setReadoutDirection('FORWARD')
-#		self.mp.slitSpeedActual = self.camFluo.lightsheetSpeed * N.abs(self.camFluo.magnification[0]) / self.camFluo.pixelSize
-#		self.mp.tExp = self.camFluo.getExposureTime() # write exact exposure time into measurement parameter set
-		self.mp.tExp = self.camFluo.lightsheetLineinterval * self.camFluo.chipSize[0]
-		M.getApp().info('ILI='+str(self.camFluo.lightsheetLineinterval))
-		M.getApp().info('camFluo.expTime='+str(self.camFluo.getExposureTime()))
-		#######edit-end
+		self.mp.slitSpeedActual = self.camFluo.lightsheetSpeed * N.abs(self.camFluo.magnification[0]) / self.camFluo.pixelSize
+		self.mp.tExp = self.camFluo.getExposureTime() # write exact exposure time into measurement parameter set
 		
 		#check if desired exposure time can be kept
-#		oldExp = self.camFluo.expTime
-#		if oldExp != self.camFluo.getExposureTime():
-#			M.getApp().warning("!! Orca Flash WARNING: Could not keep exposure time during measurement! \n" + \
-#						"                Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
-#			self.setMeasPar('tExp', self.camFluo.expTime)
-#			return False	
+		oldExp = self.camFluo.expTime
+		if oldExp != self.camFluo.getExposureTime():
+			M.getApp().warning("!! Orca Flash WARNING: Could not keep exposure time during measurement! \n" + \
+						"                Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
+			self.setMeasPar('tExp', self.camFluo.expTime)
+			return False	
 		
 		#set camera output for ARM signal (delayed to permit galvo movement to initial position)
 		self.camFluo.setOutputTrigger('READOUTEND', polarity='POSITIVE', delay=0.0, period=0.0001, kind='TRIGGERREADY', preHsyncCount=0, portNum=1)
@@ -4262,9 +4248,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		#set camera to area mode
 		self.camFluo.setTrigger('EXTERNAL')
-		self.camFluo.setSensorMode('PROGRESSIVE') 
+#		self.camFluo.setSensorMode('PROGRESSIVE') 
 		self.camFluo.setSensorMode('AREA') 
-		self.camFluo.setReadoutDirection('FORWARD')
+#		self.camFluo.setReadoutDirection('FORWARD')
 		self.mp.tExp = self.camFluo.getExposureTime() # write exact exposure time into measurement parameter set
 		
 		#check if desired exposure time can be kept
@@ -4788,8 +4774,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 				
 		#calculate scan range (for explanation see diagram labbook Tobias Meinert 13/09/25 or Luis Koebele 23/03/16) 
-#		self.mp.scanAreaExtention = self.camFluo.getExposureTime() * self.mp.slitSpeedActual / 2.0 - N.abs(self.camFluo.magnification[0]) / 2.0
-		self.mp.scanAreaExtention = (self.mp.slitWidth -1) * N.abs(self.camFluo.magnification[0]) / 2.0
+		self.mp.scanAreaExtention = self.camFluo.getExposureTime() * self.mp.slitSpeedActual / 2.0 - N.abs(self.camFluo.magnification[0]) / 2.0
+#		self.mp.scanAreaExtention = (self.mp.slitWidth -1) * N.abs(self.camFluo.magnification[0]) / 2.0
 		self.mp.lowerBound = (self.camFluo.region[0] - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] - self.mp.scanAreaExtention
 		self.mp.upperBound = ((self.camFluo.region[1]+1) - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] + self.mp.scanAreaExtention
 		self.mp.scanArea = self.mp.upperBound - self.mp.lowerBound
@@ -4797,8 +4783,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#calculate time segments and number of samples per time segment (for explanation see diagram labbook Tobias Meinert 13/09/25 or Luis Koebele 23/03/16)  
 		self.camFluo.getLightsheetSpeed(mode='DCAM_IDPROP_INTERNAL_LINEINTERVAL')
 		self.mp.timeWait = 9.5 * self.camFluo.lightsheetLineinterval
-#		self.mp.timeScan = (self.mp.scanArea) / self.mp.slitSpeedActual
-		self.mp.timeScan = self.mp.tExp
+		self.mp.timeScan = (self.mp.scanArea) / self.mp.slitSpeedActual
+#		self.mp.timeScan = self.mp.tExp
 		#self.mp.timeMoveBack = 50.0*self.camFluo.lightsheetLineinterval  # This is a dynamic alternative to the fixed value. Problem: for fast scans timeMoveBack gets really short
 		self.mp.timeWaitRestart = 0 # Tobi is using 0.5 here since he needs to start and stop NIDAQ output each time
 		self.mp.timeTotal = self.mp.timeWait + self.mp.timeScan + self.mp.timeMoveBack + self.mp.timeWaitRestart
@@ -5008,13 +4994,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.cmFluo.controlWindow.Hide()
 			self.cmFluo.cameraWindow.Hide()		
 
-		if self.cmFlir is not None:
-			self.cmFlir.cameraWindow.Show()
-			self.cmFlir.controlWindow.Show()
-			self.cmFlir.setState('off')
-			if hasattr(self.cmFlir.cameraWindow, 'update'):
-				self.cmFlir.cameraWindow.update()	
-
 	def showAndEnableCamMgrs(self):
 		""" Restarts all open cameraManagers and enables them, 
 		"""
@@ -5032,13 +5011,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.cmFluo.setState('on')
 			if hasattr(self.cmFluo.cameraWindow, 'update'):
 				self.cmFluo.cameraWindow.update()
-
-		if self.cmFlir is not None:
-			self.cmFlir.cameraWindow.Show()
-			self.cmFlir.controlWindow.Show()
-			self.cmFlir.setState('on')
-			if hasattr(self.cmFlir.cameraWindow, 'update'):
-				self.cmFlir.cameraWindow.update()		
 
 	#----------------- Control Window -----------------#
 	def updateControlWindow(self, *args):

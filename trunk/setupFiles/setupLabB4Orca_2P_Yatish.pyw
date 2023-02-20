@@ -14,7 +14,7 @@ from MicroscopyPython.Positioners import PI_C863_GCS2_Controller
 from MicroscopyPython.Positioners import AnalogPositioner
 from MicroscopyPython.Cameras.OrcaFlash import OrcaFlash
 from MicroscopyPython.Cameras.UEyeCamera import UEyeUI3881
-from MicroscopyPython.Cameras.FLIR import FLIRCam
+#from MicroscopyPython.Cameras.FLIR import FLIRCam
 from MicroscopyPython.Devices.Shutter import ThorlabsShutter
 
 # import dummy devices if needed 
@@ -102,26 +102,28 @@ ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
 							title="CameraControl - uEye UI3881") 
 
 
-# ***** setup FLIR cam *****
-flir=FLIRCam(Settings.Cameras.Grasshopper3LabB4)
-
-flir.open() 
-
-#camera window flir
-cwFlir=VTK2dWindow(title = 'FLIR Scat Cam', statusBar = True, pos = (800, 1), size=flir.getFrameSize()*0.25)
-cwFlir.setDynamicResize(True)
-
-#if flir.opened:
-#	flir.start()
-	
-#camera manager flir
-cmFlir = CameraManager(flir, cwFlir, 'wx')
-
-if flir.opened:
-	cmFlir.start()
-#camera control window FLIR
-ccwFlir=CameraControlWindow(cmFlir, pos=(2100,0), \
-							title="CameraControl - FLIR") 
+#===============================================================================
+# # ***** setup FLIR cam *****
+# flir=FLIRCam(Settings.Cameras.Grasshopper3LabB4)
+# 
+# flir.open() 
+# 
+# #camera window flir
+# cwFlir=VTK2dWindow(title = 'FLIR Scat Cam', statusBar = True, pos = (800, 1), size=flir.getFrameSize()*0.25)
+# cwFlir.setDynamicResize(True)
+# 
+# #if flir.opened:
+# #	flir.start()
+#	
+# #camera manager flir
+# cmFlir = CameraManager(flir, cwFlir, 'wx')
+# 
+# if flir.opened:
+#	cmFlir.start()
+# #camera control window FLIR
+# ccwFlir=CameraControlWindow(cmFlir, pos=(2100,0), \
+#							title="CameraControl - FLIR") 
+#===============================================================================
 ###################################################################################################
 ###################################################################################################
 ###################################################################################################

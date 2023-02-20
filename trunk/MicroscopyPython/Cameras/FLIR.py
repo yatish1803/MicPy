@@ -55,14 +55,6 @@ class FLIRCam(Camera):
         self.currentFrame = 0
         self.lastFrame = 0
         
-        # Check whether a PGR/FLIR camera is connected
-#        self.bus = PyCap2.BusManager()
-#        self.num_cams = self.bus.getNumOfCameras()
-#        self.index = 0
-#        if self.num_cams == 0:
-#            info('No Camera detected.')
-#            return
-        # Retrieve singleton reference to system object
         self.cam_system = PySpin.System.GetInstance()
         
         # Get current library version
@@ -705,58 +697,7 @@ class FLIRCam(Camera):
 
         else:
             info('Device control information not available.')
-        
-    def printFormat7Capabilities(self):
-        """
-        
-        """
-        fmt7_info, supported = self.cam.getFormat7Info(self.mode)
-        info('Max image pixels: ({}, {})'.format(fmt7_info.maxWidth, fmt7_info.maxHeight))
-        info('Image unit size: ({}, {})'.format(fmt7_info.imageHStepSize, fmt7_info.imageVStepSize))
-        info('Offset unit size: ({}, {})'.format(fmt7_info.offsetHStepSize, fmt7_info.offsetVStepSize))
-        info('Pixel format bitfield: 0x{}'.format(fmt7_info.pixelFormatBitField))
     
-    def printFormat7Configuration(self):
-        """
-        
-        """
-        fmt7_config = self.cam.getFormat7Configuration()[0]
-        info('Mode: {}'.format(fmt7_config.mode))
-        info('Offset(x,y): {},{}'.format(fmt7_config.offsetX, fmt7_config.offsetY))
-        info('Size(w,h): {},{}'.format(fmt7_config.width, fmt7_config.height))
-        info('PixelFormat: {}'.format(fmt7_config.pixelFormat))
-    
-    def printPyCap2Configuration(self):
-        """
-        
-        """
-        configs = self.getCameraConfiguration(None)
-        conf_dict = configs.__dict__
-        for key in self.PyCap2Params:
-            info('{} : {}'.format(key, conf_dict[key]))
-        
-    
-    def printCameraConfiguration(self):
-        """
-        Prints the settings of the camera parameters such as
-        FRAME_RATE, SHUTTER, etc. 
-        """
-        info('Type : absControl absValue autoManualMode OnOff \
-        onePush present')
-        for key in self.CamProperties.keys():
-            conf_obj = self.cam.getProperty(self.CamProperties[key])
-            values = conf_obj.__dict__
-            info('{} : {} {} {} {} {} {}'.format(key, values['absControl'], \
-                            values['absValue'], values['autoManualMode'], \
-                            values['onOff'], values['onePush'], values['present']))
-    
-    def getCameraConfiguration(self, param = None):
-        """
-        
-        """
-        return self.cam.getConfiguration()
-                
-        
     def getProperty(self, cam_property):
         '''
         returns a PyCapture2.Property Object
