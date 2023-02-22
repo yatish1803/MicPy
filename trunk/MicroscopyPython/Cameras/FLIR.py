@@ -3,16 +3,16 @@
 # This file contains the definition of the FLIR/Point Grey Research class that can be
 # used to interface to PGR/FLIR cameras.
 
-# based on the AxioCam Class. Adapted and rewritten by Yatish.
+# based on the AxioCam Class. Adapted and rewritten by Yatish for FLIR Grasshopper3: GS3-U3-23S6M-C
 
 # python libraries:
 import numpy as N
-import ctypes as C
-from time import sleep, clock
+from time import sleep, clock, localtime
 import threading
-
+# import time as T
 # 3rd party libraries
 import PySpin
+import os
 
 # MicPy imports:
 from MicroscopyPython import Definitions, Settings
@@ -54,9 +54,16 @@ class FLIRCam(Camera):
         self.acqStarted = False
         self.currentFrame = 0
         self.lastFrame = 0
-        
+        self.parentPath = 'E://Yatish//MicPy_Data_Yatish//'
+    
         self.cam_system = PySpin.System.GetInstance()
         
+        self.chosenTrigger = software # or hardware
+        
+        # Retrieve GenICam nodemap
+        self.nodemap = self.cam.GetNodeMap()
+        # Retrieve transport layer Node Map
+        self.nodemapTL = self.cam.GetTLDeviceNodeMap()
         # Get current library version
         self.cam_version = self.cam_system.GetLibraryVersion()
         info('Library version: %d.%d.%d.%d' % (self.cam_version.major, self.cam_version.minor, self.cam_version.type, self.cam_version.build))
@@ -81,24 +88,6 @@ class FLIRCam(Camera):
         for i, cam in enumerate(self.cam_list):
             self.cam = cam    
 #        self.cam = self.camPtr
-        
-    def _errCheck(self, returnValue):
-        """
-        NOT USED BY THE GRASSHOPPER3
-        
-        LEFTOVER from the AxioCam: Not working for the Grasshopper3
-        Processes the return value of a called camera method. If 
-        an error occurs, the error code is translated to its 
-        description.
-        
-        @param returnValue: Return value of a camera method.
-        @type returnValue: C.c_long""" 
-        if returnValue == 0:
-            return
-        # else:
-        raise EnvironmentError, \
-            Definitions.Cameras.AxioCam.errorCode[ \
-         returnValue]
     
     def _setSingleCallbackFunc(self):
         """Sets a callback function for single acquisition mode."""
@@ -163,9 +152,6 @@ class FLIRCam(Camera):
             
             # Initialize camera
             self.cam.Init()
-    
-            # Retrieve GenICam nodemap
-            self.nodemap = self.cam.GetNodeMap()
             
             # In order to access the node entries, they have to be casted to a pointer type (CEnumerationPtr here)
             self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
@@ -385,7 +371,6 @@ class FLIRCam(Camera):
         Pixel depth between 6 and 16 possible (default 12). 
         Camera output values are of int16 type in any case.
         """
-#        nodemap = self.cam.GetNodeMap()
         self.node_pixel_format = PySpin.CEnumerationPtr(self.nodemap.GetNode('PixelFormat'))
         
         node_pixel_format_entry = PySpin.CEnumEntryPtr(self.node_pixel_format.GetEntryByName(depth))
@@ -628,19 +613,13 @@ class FLIRCam(Camera):
         BUFFER_FRAMES: Images accumulate in the buffer. Always the oldest image is grabbed.  
         """
         node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
-        if not PySpin.IsAvailable(node_acquisition_mode) or not PySpin.IsWritable(node_acquisition_mode):
-            info('Unable to set acquisition mode to continuous (enum retrieval). Aborting...')
             
         if sequentialMode==True: # change to sequentialMode    
             # Retrieve entry node from enumeration node
             node_acquisition_mode_singleFrame = node_acquisition_mode.GetEntryByName('SingleFrame')
-            if not PySpin.IsAvailable(node_acquisition_mode_singleFrame) or not PySpin.IsReadable(
-                    node_acquisition_mode_singleFrame):
-                info('Unable to set acquisition mode to continuous (entry retrieval). Aborting...')
-                    # Retrieve integer value from entry node
+            # Retrieve integer value from entry node
             acquisition_mode_singleFrame = node_acquisition_mode_singleFrame.GetValue()
-
-        # Set integer value from entry node as new value of enumeration node
+            # Set integer value from entry node as new value of enumeration node
             node_acquisition_mode.SetIntValue(acquisition_mode_singleFrame)
                 
             info('Camera set to sequential mode!')
@@ -648,13 +627,9 @@ class FLIRCam(Camera):
         elif sequentialMode==False: # change to continuous
             # Retrieve entry node from enumeration node
             node_acquisition_mode_continuous = node_acquisition_mode.GetEntryByName('Continuous')
-            if not PySpin.IsAvailable(node_acquisition_mode_continuous) or not PySpin.IsReadable(
-                    node_acquisition_mode_continuous):
-                info('Unable to set acquisition mode to continuous (entry retrieval). Aborting...')
-                    # Retrieve integer value from entry node
+            # Retrieve integer value from entry node
             acquisition_mode_continuous = node_acquisition_mode_continuous.GetValue()
-
-        # Set integer value from entry node as new value of enumeration node
+            # Set integer value from entry node as new value of enumeration node
             node_acquisition_mode.SetIntValue(acquisition_mode_continuous)
             
             info('Camera set to continuous mode!')
@@ -684,16 +659,15 @@ class FLIRCam(Camera):
     :type cam: CameraPtr"""
 
         info('*** DEVICE INFORMATION ***\n')
-        nodemap = self.cam.GetTLDeviceNodeMap()
 
-        node_device_information = PySpin.CCategoryPtr(nodemap.GetNode('DeviceInformation'))
+        node_device_information = PySpin.CCategoryPtr(self.nodemapTL.GetNode('DeviceInformation'))
 
         if PySpin.IsAvailable(node_device_information) and PySpin.IsReadable(node_device_information):
             features = node_device_information.GetFeatures()
             for feature in features:
                 node_feature = PySpin.CValuePtr(feature)
-                print '%s: %s' % (node_feature.GetName(),
-                                  node_feature.ToString() if PySpin.IsReadable(node_feature) else 'Node not readable')
+                info('%s: %s' % (node_feature.GetName(),
+                                  node_feature.ToString() if PySpin.IsReadable(node_feature) else 'Node not readable'))
 
         else:
             info('Device control information not available.')
@@ -771,15 +745,16 @@ class FLIRCam(Camera):
         return
         
 
-    def stopAcquisition(self):
+    def stopAcquisition(self, deInit=True):
         '''
         stops the acquisition
         '''
         if self.opened:
             self.image.Release()
-            self.cam.EndAcquisition()        
-            self.cam.DeInit()
-#            del self.cam
+            self.cam.EndAcquisition()
+            if deInit:
+                self.cam.DeInit()
+#               del self.cam
     
         # Clear camera list before releasing system
             self.cam_list.Clear()
@@ -850,7 +825,221 @@ class FLIRCam(Camera):
     
     def printFrameCount(self):
         info('FrameCount: %d' %self.currentFrame)
+        
+    def setTriggerOn(self):
+        """
+        This function configures the camera to use a trigger. First, trigger mode is
+        set to off in order to select the trigger source. Once the trigger source
+        has been selected, trigger mode is then enabled, which has the camera
+        capture only a single image upon the execution of the chosen trigger.
+
+         :param cam: Camera to configure trigger for.
+         :type cam: CameraPtr
+        """
+        
+        if self.chosenTrigger == software:
+            info('Software trigger chosen ...')
+        elif self.chosenTrigger == hardware:
+            info('Hardware trigger chosen ...')
+
+        # Ensure trigger mode off
+        # The trigger must be disabled in order to configure whether the source
+        # is software or hardware.
+
+        node_trigger_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerMode'))
+
+        node_trigger_mode_off = node_trigger_mode.GetEntryByName('Off')
+
+        node_trigger_mode.SetIntValue(node_trigger_mode_off.GetValue())
+
+        info('Trigger mode disabled...')
+
+        # Set TriggerSelector to FrameStart
+        # For this example, the trigger selector should be set to frame start.
+        # This is the default for most cameras.
+        node_trigger_selector= PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerSelector'))
+
+        node_trigger_selector_framestart = node_trigger_selector.GetEntryByName('FrameStart')
+
+        node_trigger_selector.SetIntValue(node_trigger_selector_framestart.GetValue())
+
+        info('Trigger selector set to frame start...')
+
+        # Select trigger source
+        # The trigger source must be set to hardware or software while trigger
+        # mode is off.
+        node_trigger_source = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerSource'))
+        node_trigger_activation = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerActivation')) # basically polarity
+        node_trigger_overlap = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerOverlap'))
+        
+        if self.chosenTrigger == software:
+            node_trigger_source_software = node_trigger_source.GetEntryByName('Software')
+
+            node_trigger_source.SetIntValue(node_trigger_source_software.GetValue())
+            info('Trigger source set to software...')
+
+        elif self.chosenTrigger == hardware:
+            node_trigger_source_hardware = node_trigger_source.GetEntryByName('Line0')
+            node_trigger_source.SetIntValue(node_trigger_source_hardware.GetValue())
+            
+            node_trigger_activation_hardware = node_trigger_activation.GetEntryByName('RisingEdge')
+            node_trigger_activation.SetIntValue(node_trigger_activation_hardware.GetValue())
+            
+            info('Trigger source set to hardware...')
+            
+        node_trigger_overlap_selector = node_trigger_overlap.GetEntryByName('ReadOut')
+        node_trigger_overlap.SetIntValue(node_trigger_overlap_selector.GetValue())
+        
+        # Turn trigger mode on
+        # Once the appropriate trigger source has been set, turn trigger mode
+        # on in order to retrieve images using the trigger.
+        node_trigger_mode_on = node_trigger_mode.GetEntryByName('On')
+
+        node_trigger_mode.SetIntValue(node_trigger_mode_on.GetValue())
+        info('Trigger mode turned back on...')
+            
+    def grabImageOnTrigger(self):
+        """
+        This function acquires an image by executing the trigger node.
+
+        :param cam: Camera to acquire images from.
+        :param nodemap: Device nodemap.
+        :type cam: CameraPtr
+        :type nodemap: INodeMap
+        """
+        # Use trigger to capture image
+        # what might not be immediately apparent is that there is not a
+        # continuous stream of images being captured; in other examples that
+        # acquire images, the camera captures a continuous stream of images.
+        # When an image is retrieved, it is plucked from the stream.
+        
+        if self.chosenTrigger == software:
+            
+            # Execute software trigger
+            node_softwaretrigger_cmd = PySpin.CCommandPtr(self.nodemap.GetNode('TriggerSoftware'))
+
+            node_softwaretrigger_cmd.Execute()
+
+        elif self.chosenTrigger == hardware:
+            info('Use the hardware to trigger image acquisition.')
+                
+    def setTriggerOff(self):
+        """
+        This function returns the camera to a normal state by turning off trigger mode.
+
+        :param nodemap: Transport layer device nodemap.
+        :type nodemap: INodeMap
+        """
+        node_trigger_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerMode'))
+
+        node_trigger_mode_off = node_trigger_mode.GetEntryByName('Off')
+
+        node_trigger_mode.SetIntValue(node_trigger_mode_off.GetValue())
+        
+    def acquireToSaveFrames(self,frame_index):
+        """
+        This function acquires and saves 10 images from a device.
+        Please see Acquisition example for more in-depth comments on acquiring images.
+
+        :param cam: Camera to acquire images from.
+        :param nodemap: Device nodemap.
+        :param nodemap_tldevice: Transport layer device nodemap.
+        :type cam: CameraPtr
+        :type nodemap: INodeMap
+        :type nodemap_tldevice: INodeMap
+        """
+            # Create ImageProcessor instance for post processing images
+        # processor = PySpin.ImageProcessor()
+
+            # Set default image processor color processing method
+            # *** NOTES ***
+            # By default, if no specific color processing algorithm is set, the image
+            # processor will default to NEAREST_NEIGHBOR method.
+        # processor.SetColorProcessing(PySpin.HQ_LINEAR)
+
+
+        #  Retrieve the next image from the trigger
+        self.grabImageOnTrigger()
+
+            #  Retrieve next received image
+        # frame = self.cam.GetNextImage(1000) # asking the camera to wait for up to 1000 milliseconds (or 1 second) 
+                                            # for an image to become available in the buffer.
+        frame = self.image
+            #  *** NOTES ***
+            #  Images can be converted between pixel formats by using
+            #  the appropriate enumeration value. Unlike the original
+            #  image, the converted one does not need to be released as
+            #  it does not affect the camera buffer.
+            #
+            #  When converting images, color processing algorithm is an
+            #  optional parameter.
+        processor = PySpin.ImageProcessor()
+        frame_converted = processor.Convert(frame, PySpin.PixelFormat_Mono16)
+
+        filename = 'Trigger-%d.jpg' % frame_index
+
+            # Save image
+            #
+            #  *** NOTES ***
+            #  The standard practice of the examples is to use device
+            #  serial numbers to keep images of one device from
+            #  overwriting those of another.
+        frame_converted.Save(filename)
+        info('Frame %d saved at %s\n' % (frame_index, filename))
+
+            #  Release image
+            #
+            #  *** NOTES ***
+            #  Images retrieved directly from the camera (i.e. non-converted
+            #  images) need to be released in order to keep from filling the
+            #  buffer.
+        # frame.Release()
+        
+    def WriteAndSaveFLIR4DStack(self, index_scan_x, index_scan_y, num_scan_x, num_scan_y):
+        # Create an HDF5 file and open it in write mode
+        self.generateWorkingDirectoryByDate()
+
+        # Get the current time
+        current_time = time.strftime("%H-%M-%S", time.localtime())
+        filename = "Flir_stack_" + current_time + ".h5"        
+        
+        height = self.cam.getFrameSizeFromCamera()[0]
+        width = self.cam.getFrameSizeFromCamera()[1]
+        
+        with h5py.File(filename, 'w') as f:
+
+            # Create a 4D dataset to store the 2D image stack
+            dataSet4D = f.create_dataset('stack', shape=(num_scan_x, height, width, num_scan_y), dtype='u2')
+            
+            self.setTriggerOn()
+            # Trigger the camera to acquire a frame
+            self.grabImageOnTrigger()
     
+            # Retrieve image data
+            image_result = self.cam.GetNextImage(1000)
+            frame2D = image_result.GetNDArray()
+            
+            # Add the 2D stack to the 4D stack dataset
+            dataSet4D[index_scan_x, :, :, index_scan_y] = frame2D
+                
+    def generateWorkingDirectoryByDate(self):
+        	"""Set the Working Directory to a folder named with the 
+        	current date. If this folder does not exist such a folder
+        	is created.
+    
+        	@param parentPath: directory where the folder should be created
+        	/parent Path of existing Folder	
+        	@type parentPath: String"""
+
+        year = str(localtime()[0])
+        month = str(localtime()[1]).rjust(2, '0')
+        data = str(localtime()[2]).rjust(2, '0')
+        self.fullPath=self.parentPath + '/' +year + '.' +month + '.' + day
+        if not os.fullPath.isdir(self.fullPath):
+            os.mkdir(self.fullPath)
+        
+        os.chdir(self.fullPath)
+
 class WaitForAcquisitionThread(threading.Thread):
     '''
     Might not be used if working with callBackFunction on ExposureEndEvent.
