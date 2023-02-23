@@ -7,13 +7,13 @@
 
 # python libraries:
 import numpy as N
-from time import sleep, clock, localtime
+from time import strftime, sleep, clock, localtime
 import threading
 # import time as T
 # 3rd party libraries
 import PySpin
 import os
-
+#import h5py
 # MicPy imports:
 from MicroscopyPython import Definitions, Settings
 from MicroscopyPython.Core import info, warning
@@ -24,11 +24,11 @@ class FLIRCam(Camera):
     """Class that represents a FLIR/PGR camera.
     Mainly written for the Grasshopper3 camera.
     Problems might occur with other camera models!
-    
+    expTime in ms
     The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 100,region = (0, 1199, 0, 1919), binning = (1, 1), \
+    def __init__(self, settings, expTime = 10,region = (0, 1199, 0, 1919), binning = (1, 1), \
        flipped = (False, False), sequentialMode = False):
         """Constructor.
         note: expTime=100 means expTime=100*10^-3*10^6 us
@@ -58,12 +58,8 @@ class FLIRCam(Camera):
     
         self.cam_system = PySpin.System.GetInstance()
         
-        self.chosenTrigger = software # or hardware
+        self.chosenTrigger = 'software' # or hardware
         
-        # Retrieve GenICam nodemap
-        self.nodemap = self.cam.GetNodeMap()
-        # Retrieve transport layer Node Map
-        self.nodemapTL = self.cam.GetTLDeviceNodeMap()
         # Get current library version
         self.cam_version = self.cam_system.GetLibraryVersion()
         info('Library version: %d.%d.%d.%d' % (self.cam_version.major, self.cam_version.minor, self.cam_version.type, self.cam_version.build))
@@ -88,50 +84,8 @@ class FLIRCam(Camera):
         for i, cam in enumerate(self.cam_list):
             self.cam = cam    
 #        self.cam = self.camPtr
-    
-    def _setSingleCallbackFunc(self):
-        """Sets a callback function for single acquisition mode."""
-        self.acquisitionReadyEvent.clear()
-        self.cam.registerEvent('EventExposureEnd', self._singleCallbackFunc )
-    
-    def _singleCallbackFunc(self, image):
-        """Sets acquisitionReady flag to True. If a user-defined function
-        is set, it is executed after readout."""
-
-        self.acquisitionReadyEvent.set()
-        try:
-            self._userFunctionAfterReadout()
-        except:
-            pass
-        try:
-            self._userFunctionAfterReadoutOnce()
-            self._userFunctionAfterReadoutOnce = lambda : None
-        except:
-            pass
-        
-    def _setContinousCallbackFunc(self):
-        """
-        Not used right now! Might be relevant if the FRAME_RATE goes
-        below the repetition rate of the todoOften list of the 
-        cameraManager. The waitForAcquisition is still called from
-        the cameraManager so _retrieveBuffer is called and might not find
-        a frame in the camera buffer because the cameraManager loops faster than
-        the FRAME_RATE.
-        Sets a callback function for continuous acquisition mode.
-        """
-        self.acquisitionReadyEvent.clear()
-        self.cam.registerEvent('EventExposureEnd', self._continuousCallbackFunc)
-    
-    def _continousCallbackFunc(self, data):
-        """
-        No function defined yet.
-        If a user-defined function
-        is set, it is executed after readout."""
-        self.acquisitionReadyEvent.set()
-        try:
-            self._userFunctionAfterReadout()
-        except:
-            pass
+    def getCamPointer(self):
+        return self.cam
     
     def open(self):
         """Initialize the camera.
@@ -152,7 +106,10 @@ class FLIRCam(Camera):
             
             # Initialize camera
             self.cam.Init()
-            
+            # Retrieve GenICam nodemap
+            self.nodemap = self.cam.GetNodeMap()
+            # Retrieve transport layer Node Map
+            self.nodemapTL = self.cam.GetTLDeviceNodeMap()
             # In order to access the node entries, they have to be casted to a pointer type (CEnumerationPtr here)
             self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
             if not PySpin.IsAvailable(self.node_acquisition_mode) or not PySpin.IsWritable(self.node_acquisition_mode):
@@ -182,7 +139,7 @@ class FLIRCam(Camera):
         # self.cam.connect(self.uid)
         # self.printCameraInfo()
         self.opened = True
-        info(self.opened)
+        info('FLIR is open')
         
     def close(self):
         """Close and uninitialize the camera.
@@ -210,6 +167,7 @@ class FLIRCam(Camera):
         self.cam.DeInit()            
         # Deinitialize camera
         self.opened = False
+        info('FLIR is closed')
     
     def setExposureTime(self, expTime):
         """Sets the exposure time.
@@ -543,7 +501,9 @@ class FLIRCam(Camera):
             info('Error: %s' % ex)
             #info('LastFrame: %d, currentFrame: %d' % self.lastFrame, self.currentFrame)
             #self.setUserFunctionAfterReadoutOnce(self.printFrameCount)
-            
+        
+    def returnCurrentFrame(self):
+        return self.frame
         
     def getData(self):
         '''
@@ -765,64 +725,6 @@ class FLIRCam(Camera):
             info('Camera is not opened. Can not stop acquisition.')
         return
     
-#    def validateRegion(self, region, adapt = True):
-#        '''
-#        There are constraints on the values allowed for the
-#        offsetX, offsetY, width and height of the Grasshopper3 camera.
-#        Code still in setAOI
-#        self.region stores [top, bottom, left, right], viewed from an origin 
-#        at the left upper corner
-#        '''    
-#        isRegionNotValid = False #set it to valid 
-##        
-#        offsetX = region[2]
-#        offsetY = region[0]
-#        width =  region[3] - region[2]
-#        height = region[1] - region[0]
-#        
-#        camRegion = [offsetX, offsetY, width, height]
-#        
-#        # if there is a remainder, any() will give True and make it invalid
-#        isRegionNotValid = N.mod(camRegion, self.regionConstraints).any()
-#        
-#        if (adapt & isRegionNotValid):
-#            remainder = N.mod(camRegion, self.regionConstraints)
-#            for i, j in zip(range(4), remainder):
-#                if (j <= (self.regionConstraints[i]/2)):
-#                    camRegion[i] -= j
-#                else:
-#                    camRegion[i] += (self.regionConstraints[i]- j)
-#            isRegionNotValid = False        
-#        
-#        # Do not exceed the overall chipSize and check for zero AOI size
-#        if ((offsetX + width) > self.chipSize[1]) or ((offsetX + width) == offsetX):
-#            isRegionNotValid = True
-#        if ((offsetY + height) > self.chipSize[0]) or ((offsetY + height) == offsetY):
-#            isRegionNotValid = True
-#        
-#        
-#        return (camRegion, not isRegionNotValid)
-    
-    def enableImageInfo(self, values):
-        EIinfo = self.cam.getEmbeddedImageInfo()
-        if len(values) == 0: # enable all
-            for i in self.embeddedImageInfoDict:
-                setattr(EIinfo, i, True)
-        else:
-            for i in values:
-                setattr(EIinfo, i, True)
-        self.cam.setEmbeddedImageInfo(EIinfo)
-        
-    def disableImageInfo(self, values):
-        EIinfo = self.cam.getEmbeddedImageInfo()
-        if len(values) == 0: # disable all
-            for i in self.embeddedImageInfoDict:
-                setattr(EIinfo, i, False)
-        else:
-            for i in values:
-                setattr(EIinfo, i, False)
-        self.cam.setEmbeddedImageInfo(EIinfo)
-    
     def printFrameCount(self):
         info('FrameCount: %d' %self.currentFrame)
         
@@ -837,9 +739,9 @@ class FLIRCam(Camera):
          :type cam: CameraPtr
         """
         
-        if self.chosenTrigger == software:
+        if self.chosenTrigger == 'software':
             info('Software trigger chosen ...')
-        elif self.chosenTrigger == hardware:
+        elif self.chosenTrigger == 'hardware':
             info('Hardware trigger chosen ...')
 
         # Ensure trigger mode off
@@ -872,13 +774,13 @@ class FLIRCam(Camera):
         node_trigger_activation = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerActivation')) # basically polarity
         node_trigger_overlap = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerOverlap'))
         
-        if self.chosenTrigger == software:
+        if self.chosenTrigger == 'software':
             node_trigger_source_software = node_trigger_source.GetEntryByName('Software')
 
             node_trigger_source.SetIntValue(node_trigger_source_software.GetValue())
             info('Trigger source set to software...')
 
-        elif self.chosenTrigger == hardware:
+        elif self.chosenTrigger == 'hardware':
             node_trigger_source_hardware = node_trigger_source.GetEntryByName('Line0')
             node_trigger_source.SetIntValue(node_trigger_source_hardware.GetValue())
             
@@ -887,8 +789,8 @@ class FLIRCam(Camera):
             
             info('Trigger source set to hardware...')
             
-        node_trigger_overlap_selector = node_trigger_overlap.GetEntryByName('ReadOut')
-        node_trigger_overlap.SetIntValue(node_trigger_overlap_selector.GetValue())
+            node_trigger_overlap_selector = node_trigger_overlap.GetEntryByName('ReadOut')
+            node_trigger_overlap.SetIntValue(node_trigger_overlap_selector.GetValue())
         
         # Turn trigger mode on
         # Once the appropriate trigger source has been set, turn trigger mode
@@ -913,14 +815,14 @@ class FLIRCam(Camera):
         # acquire images, the camera captures a continuous stream of images.
         # When an image is retrieved, it is plucked from the stream.
         
-        if self.chosenTrigger == software:
+        if self.chosenTrigger == 'software':
             
             # Execute software trigger
             node_softwaretrigger_cmd = PySpin.CCommandPtr(self.nodemap.GetNode('TriggerSoftware'))
 
             node_softwaretrigger_cmd.Execute()
 
-        elif self.chosenTrigger == hardware:
+        elif self.chosenTrigger == 'hardware':
             info('Use the hardware to trigger image acquisition.')
                 
     def setTriggerOff(self):
@@ -1000,44 +902,44 @@ class FLIRCam(Camera):
         self.generateWorkingDirectoryByDate()
 
         # Get the current time
-        current_time = time.strftime("%H-%M-%S", time.localtime())
+        current_time = strftime("%H-%M-%S", localtime())
         filename = "Flir_stack_" + current_time + ".h5"        
         
         height = self.cam.getFrameSizeFromCamera()[0]
         width = self.cam.getFrameSizeFromCamera()[1]
         
-        with h5py.File(filename, 'w') as f:
-
-            # Create a 4D dataset to store the 2D image stack
-            dataSet4D = f.create_dataset('stack', shape=(num_scan_x, height, width, num_scan_y), dtype='u2')
-            
-            self.setTriggerOn()
-            # Trigger the camera to acquire a frame
-            self.grabImageOnTrigger()
-    
-            # Retrieve image data
-            image_result = self.cam.GetNextImage(1000)
-            frame2D = image_result.GetNDArray()
-            
-            # Add the 2D stack to the 4D stack dataset
-            dataSet4D[index_scan_x, :, :, index_scan_y] = frame2D
+#        with h5py.File(filename, 'w') as f:
+#
+#            # Create a 4D dataset to store the 2D image stack
+#            dataSet4D = f.create_dataset('stack', shape=(num_scan_x, height, width, num_scan_y), dtype='u2')
+#            
+#            self.setTriggerOn()
+#            # Trigger the camera to acquire a frame
+#            self.grabImageOnTrigger()
+#    
+#            # Retrieve image data
+#            image_result = self.cam.GetNextImage(1000)
+#            frame2D = image_result.GetNDArray()
+#            
+#            # Add the 2D stack to the 4D stack dataset
+#            dataSet4D[index_scan_x, :, :, index_scan_y] = frame2D
                 
     def generateWorkingDirectoryByDate(self):
-        	"""Set the Working Directory to a folder named with the 
-        	current date. If this folder does not exist such a folder
-        	is created.
-    
-        	@param parentPath: directory where the folder should be created
-        	/parent Path of existing Folder	
-        	@type parentPath: String"""
+        """Set the Working Directory to a folder named with the 
+        current date. If this folder does not exist such a folder
+        is created.
+        
+        @param parentPath: directory where the folder should be created
+        /parent Path of existing Folder	
+        @type parentPath: String"""
 
         year = str(localtime()[0])
         month = str(localtime()[1]).rjust(2, '0')
-        data = str(localtime()[2]).rjust(2, '0')
+        day = str(localtime()[2]).rjust(2, '0')
         self.fullPath=self.parentPath + '/' +year + '.' +month + '.' + day
-        if not os.fullPath.isdir(self.fullPath):
+        if not os.path.isdir(self.fullPath):
             os.mkdir(self.fullPath)
-        
+
         os.chdir(self.fullPath)
 
 class WaitForAcquisitionThread(threading.Thread):

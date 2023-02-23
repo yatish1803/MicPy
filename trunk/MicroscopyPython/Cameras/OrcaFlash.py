@@ -964,7 +964,7 @@ class OrcaFlash(Camera):
         self.waitForAcquisitionSeriesThread = WaitForAcquisitionSeriesThread(self, timeout)
         self.waitForAcquisitionSeriesThread.start()
                 
-    def checkAcquisitionSeriesReady(self, timeout = 1000):
+    def checkAcquisitionSeriesReady(self, timeout = 3000):
         """ Waits till frame is acquired and stores in self.frameBuffer
  		
 		@param timeout: Timeout for waiting till next frame is acquired. It should be larger than
