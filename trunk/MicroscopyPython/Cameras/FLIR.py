@@ -28,7 +28,7 @@ class FLIRCam(Camera):
     The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 10,region = (0, 1199, 0, 1919), binning = (1, 1), \
+    def __init__(self, settings, expTime = 1,region = (0, 1199, 0, 1919), binning = (1, 1), \
        flipped = (False, False), sequentialMode = False):
         """Constructor.
         note: expTime=100 means expTime=100*10^-3*10^6 us
@@ -55,7 +55,8 @@ class FLIRCam(Camera):
         self.currentFrame = 0
         self.lastFrame = 0
         self.parentPath = 'E://Yatish//MicPy_Data_Yatish//'
-    
+        
+    def defineCamera(self):
         self.cam_system = PySpin.System.GetInstance()
         
         self.chosenTrigger = 'software' # or hardware
@@ -93,10 +94,10 @@ class FLIRCam(Camera):
         This method has to be called before the camera can be
         used to acquire frames.
         It sets the values defined in the settings file."""
-        if self.opened:
-            warning('FLIRCam: Warning, ' + \
-                'trying to open an open camera')
-            return
+#        if self.opened:
+#            warning('FLIRCam: Warning, ' + \
+#                'trying to open an open camera')
+#            return
         
         try:
             
@@ -168,7 +169,26 @@ class FLIRCam(Camera):
         # Deinitialize camera
         self.opened = False
         info('FLIR is closed')
-    
+    def prepareFlirAcquisition(self):
+        self.defineCamera()
+        self.open()
+        self.setExposureTime(self.expTime)
+        self.setBitDepth()
+        self.setAOI(self.region)
+#        self.setBufferHandling()
+        self.setTriggerOn()
+        self.cam.BeginAcquisition()
+        
+    def finaliseFlirAcquisition(self):
+#        self.image.Release()
+        self.cam.EndAcquisition()
+        self.cam.DeInit()
+        del self.cam
+        # Clear camera list before releasing system
+        self.cam_list.Clear()
+        # Release system instance
+#        self.cam_system.ReleaseInstance()
+        
     def setExposureTime(self, expTime):
         """Sets the exposure time.
         
@@ -198,10 +218,10 @@ class FLIRCam(Camera):
 
         # Ensure desired exposure time does not exceed the maximum
 #        exposure_time_to_set = 500000.0
-        expTime = min(self.cam.ExposureTime.GetMax(), expTime*1.e-03*1.e06)
+        self.expTime = min(self.cam.ExposureTime.GetMax(), self.expTime*1.e-03*1.e06)
         info('exposure time(us) actually set='+str(expTime))
-        self.cam.ExposureTime.SetValue(expTime)
-        info('Shutter time set to %s us...\n' % expTime) 
+        self.cam.ExposureTime.SetValue(self.expTime)
+        info('Shutter time set to %s us...\n' % self.expTime) 
 #        self.expTime = expTime*1.e-03
     
     def setAOI(self,region):
@@ -677,7 +697,8 @@ class FLIRCam(Camera):
             info('Unable to set stream buffer handling mode.. Aborting...')
         
         # Retrieve entry node from enumeration node
-        node_newestonly = node_bufferhandling_mode.GetEntryByName('NewestOnly')
+#        node_newestonly = node_bufferhandling_mode.GetEntryByName('NewestOnly')
+        node_newestonly = node_bufferhandling_mode.GetEntryByName('OldestFirst')
         if not PySpin.IsAvailable(node_newestonly) or not PySpin.IsReadable(node_newestonly):
             info('Unable to set stream buffer handling mode.. Aborting...')
         

@@ -19,6 +19,7 @@ from ConfigParser import ConfigParser
 
 import matplotlib.pyplot as plt
 from scipy import ndimage, stats, misc
+import scipy.io as sio
 
 from time import sleep, time, clock, strftime, localtime
 #import timeit
@@ -717,7 +718,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.galvoDeltaSteps[0] = self.galvoDeltaBeams[0]/(self.galvoIPP-1)
 					
 					
-	def __init__(self, settings, cmFluo, cmScat, cmFlir, stage, rotator, galvoPos,\
+	def __init__(self, settings, cmFluo, cmScat, flir, stage, rotator, galvoPos,\
 				excLaser, stedLaser, twoPhotLaser, sht, slmHa, holoCtrlHa, slmHo, holoCtrlHo):
 		
 		#initialize super class
@@ -728,8 +729,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo = cmFluo.camera	#camera used for fluorescence detection (currently Orca Flash)
 		self.cmScat = cmScat			#camera manager of camera used for detection of scattered light (currently PhotonFocus)
 		self.camScat = cmScat.camera	#camera used for detection of scattered light (currently PhotonFocus)
-		self.cmFlir = cmFlir
-		self.camFlir = cmFlir.camera
+#		self.cmFlir = cmFlir
+		self.camFlir = flir
 		self.stage = stage
 		self.rotator = rotator
 		self.galvoPos = galvoPos
@@ -3146,7 +3147,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#start storing fresh frames to RAM
 		self.mp.syncEventStackAcquired.clear()
 		self.storeFrameSeriesInRamAndDisk('LightSheet' + self.mp.fileNameSupplement)
-		
+
 		#check whether to abort measurement
 		if self.mp.abortMeasurement:
 			self._abortMeasurement()
@@ -3159,212 +3160,188 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.holoInd = []
 		
 		# self.generateWorkingDirectoryByDate()
-		
+		self.camFlir.prepareFlirAcquisition()
 		# Get the current time
 		current_time = strftime("%H-%M-%S", localtime())
-		filename = "Flir_stack_" + current_time + ".h5"        
-		info('starts now')
+		filename = "Flir_stack_" + current_time + ".mat"
+		info('flir stack measurement starts now')
 		height = self.camFlir.getFrameSizeFromCamera()[0]
 		width = self.camFlir.getFrameSizeFromCamera()[1]
 		num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
-#		num_scan_y = self.mp.numFramesPerHolo
+		num_scan_y = int(self.mp.numFramesPerHolo)
 #		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
 #		self.camFlir.startAcquisition()
 		camPtr=self.camFlir.getCamPointer()
-		with tables.open_file(filename, mode='w') as f:
-			# Define a data type for the table
+#		with tables.open_file(filename, mode='w') as f:
+#			# Define a data type for the table
 #			table_description = {
-#				'image_data': tables.UInt16Col(shape=(height * width,))
+#				'image_data': tables.Col.(shape=(height * width,))
 #			}
 #			table = f.create_table(f.root, 'stack', table_description)	
 #		with h5py.File(filename, 'w') as f:
 #			# Create a 4D dataset to store the 2D image stack
-#			dataSet4D = f.create_dataset('stack', shape=(num_scan_x, height, width, num_scan_y), dtype='u2')
-			self.camFlir.setTriggerOn()
-			counter = 0
-			#meaurement loop
-			M.getApp().info('Measurement info: Start measurement')
+		self.dataSet4D = N.empty((num_scan_x, height, width, num_scan_y), dtype='uint16')
+#		self.camFlir.setTriggerOn()
+		counter = 0
+		#meaurement loop
+		M.getApp().info('Measurement info: Start measurement')
+		
+		if self.mp.changeHoloAfterEachFrame:
 			
-			if self.mp.changeHoloAfterEachFrame:
+			for stageIt in range(self.mp.numFramesPerHolo):
 				
-				for stageIt in range(self.mp.numFramesPerHolo):
+				for self.mp.activeHolo in range(self.mp.holoNum):
+					counter = counter + 1
 					
-					for self.mp.activeHolo in range(self.mp.holoNum):
-						counter = counter + 1
-						
-						#log time at which this frame cycle was started
-						self.mp.frameCycleTimes.append(clock())
-						#log current stage position and holoIndex for this frame
-						self.mp.framePositions.append(N.asarray(self.mp.startPos) + (stageIt)*N.asarray(self.mp.deltaPos))
-						self.mp.galvoPositions.append(self.mp.galvoStart[0])
-						self.mp.holoInd.append(self.mp.activeHolo)
-						
-						#display hologram and wait till it's displayed
-						self.mp.syncEventHoloReady.clear()
-						self.measHoloCtrl.displayHologramList( \
-								self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
-								callbackFunc=self._holoThreadFinished)
-						self.mp.syncEventHoloReady.wait() # wait for the Hamamatsu hologram to be displayed
-		#-------- NEU 2018.07.12 ----
-						self.mp.syncEventHoloHoReady.clear() # clear flag if Holoeye thread
-						self.measHoloCtrlHo.displayHologramList( \
-								self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
-								callbackFunc=self._holoHoThreadFinished)					
-						self.mp.syncEventHoloHoReady.wait() # wait for the Holoeye hologram to be displayed
+					#log time at which this frame cycle was started
+					self.mp.frameCycleTimes.append(clock())
+					#log current stage position and holoIndex for this frame
+					self.mp.framePositions.append(N.asarray(self.mp.startPos) + (stageIt)*N.asarray(self.mp.deltaPos))
+					self.mp.galvoPositions.append(self.mp.galvoStart[0])
+					self.mp.holoInd.append(self.mp.activeHolo)
 					
-						#trigger cam and move mirror and open shutter
-						self.mp.anaOut.stop()
-						self.shutter.open()		# open shutter for light exposure
-						timeShutterOpens = clock()
-						self.mp.anaOut.start()
-	# =============================================================================
-						# here comes the flir cam methods
-						
-						for index_scan_x in range(num_scan_x):
-							time_before_capture=clock()
-#							image_result = camPtr.GetNextImage(1000)
-							frame2D = self.camFlir.returnCurrentFrame()
-							info('size of frame='+ str(frame2D.shape))
+					#display hologram and wait till it's displayed
+					self.mp.syncEventHoloReady.clear()
+					self.measHoloCtrl.displayHologramList( \
+							self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
+							callbackFunc=self._holoThreadFinished)
+					self.mp.syncEventHoloReady.wait() # wait for the Hamamatsu hologram to be displayed
+	#-------- NEU 2018.07.12 ----
+					self.mp.syncEventHoloHoReady.clear() # clear flag if Holoeye thread
+					self.measHoloCtrlHo.displayHologramList( \
+							self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
+							callbackFunc=self._holoHoThreadFinished)					
+					self.mp.syncEventHoloHoReady.wait() # wait for the Holoeye hologram to be displayed
+				
+					#trigger cam and move mirror and open shutter
+					self.mp.anaOut.stop()
+					self.shutter.open()		# open shutter for light exposure
+					timeShutterOpens = clock()
+					self.mp.anaOut.start()
+# =============================================================================
+					# here comes the flir cam methods
+					time_before_loop = clock()
+					for index_scan_x in range(num_scan_x):
+						time_before_capture=clock()
+						self.camFlir.grabImageOnTrigger()
+						captured_frame = camPtr.GetNextImage(1000)
+						frame2D = captured_frame.GetNDArray()
+						frame2D = frame2D.astype('u2')
+
+						time_after_capture=clock()
+
+						info('Measurement info: BFP ring #'+str(index_scan_x+1)+' took {:0.1f} ms'.format((time_after_capture-time_before_capture)*1e3))
+
+						self.dataSet4D[index_scan_x,:,:,stageIt]=frame2D
+						captured_frame.Release()
+#						info('Size of dataSet4D='+str(self.dataSet4D.shape))
+						if index_scan_x < num_scan_x-1:
+							info('orca tExp='+str(self.camFluo.expTime))
+							info('flir tExp='+str(self.camFlir.expTime))
 							time_after_capture=clock()
-							# Flatten the 2D image into a 1D array
-#							frame1D = frame2D.reshape((-1,))
-							info('Measurement info: 1 ring took {:0.1f} ms'.format((time_after_capture-time_before_capture)*1e3))
-							# Append the flattened image to the table
-#							table.append({'image_data': frame1D})
+#							sleep(self.camFluo.expTime-(self.camFlir.expTime)*1e-6)
+							sleep(0.001)
 							
-							if index_scan_x != num_scan_x-1:
-								info('orca tExp='+str(self.camFluo.expTime))
-								info('flir tExp='+str(self.camFlir.expTime))
-								sleep(self.camFluo.expTime-(self.camFlir.expTime)*1e-3)
-								
-							time_after_sleeping=clock()
-							info('after capturing 1 ring, flir slept for {:0.1f} ms'.format((time_after_sleeping-time_after_capture)*1e3))
-	# =============================================================================
-						#wait for exposure finished
-						self.mp.syncEventExposureFinished.wait() # Wait for Orca output trigger on FIRE port	(not connected since Orca???)
-						M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ')')	
+						time_after_sleeping=clock()
 						
-						#in case of last frame of holo cycle don't wait for camera to be ready 
-						if self.mp.activeHolo == self.mp.holoNum-1:	
-							break
-						
-						self.mp.syncEventARMHigh.wait()
-						if self.shutter._isOpen:
-							self.shutter.close()
-							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
-						M.getApp().info('Measurement info: Camera ready for new frame')
-						
-						#check whether to abort measurement
-						if self.mp.abortMeasurement:
-							self._abortMeasurement()
-							return
-						
-					"""# set block hologram here! else sample will be illuminated during stage movement (slow!!)
-					#block lasers
-					laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, args=(True,True))
-					laserBlockThread.start()	"""
+						info('after capturing 1 ring, flir slept for {:0.1f} ms'.format((time_after_sleeping-time_after_capture)*1e3))
 					
-					#in case of last stage position don't wait for stage movement etc. to complete 
-					if stageIt == self.mp.numFramesPerHolo-1:	
-						self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-						if self.shutter._isOpen:
-							self.shutter.close()
-							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
-						M.getApp().info('Measurement info: Camera ready for new frame')
+					self.camFlir.setTriggerOff
+					
+# =============================================================================
+					#wait for exposure finished
+					self.mp.syncEventExposureFinished.wait() # Wait for Orca output trigger on FIRE port	(not connected since Orca???)
+					M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ')')	
+					
+					#in case of last frame of holo cycle don't wait for camera to be ready 
+					if self.mp.activeHolo == self.mp.holoNum-1:	
 						break
-						
-					#move stage (and/or change holo)
-					self.mp.syncEventStageMovementDone.clear()
-					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
 					
 					self.mp.syncEventARMHigh.wait()
 					if self.shutter._isOpen:
 						self.shutter.close()
 						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera ready for new frame')
-								
-					#wait for stage movement and readout to be finished
-					self.mp.syncEventStageMovementDone.wait()
-					M.getApp().info('Measurement info: Stage movement finished')
 					
+					#check whether to abort measurement
+					if self.mp.abortMeasurement:
+						self._abortMeasurement()
+						return
 					
-			else:
+				"""# set block hologram here! else sample will be illuminated during stage movement (slow!!)
+				#block lasers
+				laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, args=(True,True))
+				laserBlockThread.start()	"""
 				
-				for self.mp.activeHolo in range(self.mp.holoNum):
-					info('starts in the second one')
-					#display Hamamatsu hologram
-					self.mp.syncEventHoloReady.clear()
-					self.measHoloCtrl.displayHologramList( \
-							self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
-							callbackFunc=self._holoThreadFinished)
-		#-------- NEU 2018.07.12 ----
-					#display Holoeye hologram
-					self.mp.syncEventHoloHoReady.clear()
-					self.measHoloCtrlHo.displayHologramList( \
-							self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
-							callbackFunc=self._holoHoThreadFinished)
+				#in case of last stage position don't wait for stage movement etc. to complete 
+				if stageIt == self.mp.numFramesPerHolo-1:	
+					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
+					if self.shutter._isOpen:
+						self.shutter.close()
+						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+					M.getApp().info('Measurement info: Camera ready for new frame')
+					break
+					
+				#move stage (and/or change holo)
+				self.mp.syncEventStageMovementDone.clear()
+				self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
 				
-					for stageIt in range(self.mp.numFramesPerHolo):
-						counter = counter + 1
-											
-						#log time at which this frame cycle was started
-						self.mp.frameCycleTimes.append(clock())
-						#log current stage position and holoIndex for this frame
-						self.mp.framePositions.append(N.asarray(self.mp.startPos) + (stageIt)*N.asarray(self.mp.deltaPos))
-						self.mp.holoInd.append(self.mp.activeHolo)
-					
-						#wait for hologram to be displayed
-						self.mp.syncEventHoloReady.wait() # wait for the Hamamatsu hologram to be displayed
-						self.mp.syncEventHoloHoReady.wait() # wait for the Holoeye hologram to be displayed
-					
-						#trigger cam and move mirror
-						self.mp.anaOut.stop()
-						self.shutter.open()
-						timeShutterOpens = clock()
-						self.mp.anaOut.start()
-	
-						#wait for exposure finished
-						self.mp.syncEventExposureFinished.wait()	 # Wait for Orca output trigger on FIRE port	
-						M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ')')
-						
-						"""# TODO: set block hologram here! else sample will be illuminated during stage movement (slow!!)
-						#block lasers
-						laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, args=(True,True))
-						laserBlockThread.start()"""
-						#in case of last stage position doesn't wait for stage movement etc. to complete 
-						if stageIt == self.mp.numFramesPerHolo-1:	
-							break
-						
-						
-						self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-						if self.shutter._isOpen:
-							self.shutter.close()
-							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
-						M.getApp().info('Measurement info: Camera and Mirror ready for new frame')	
-						
-						
-						#move stage (and/or change holo)
-						self.mp.syncEventStageMovementDone.clear()
-						self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
-						
-						
-						#wait for stage movement and readout to be finished			
-						self.mp.syncEventStageMovementDone.wait()
-						M.getApp().info('Measurement info: Stage movement finished')
-						
-						
-						#check whether to abort measurement
-						if self.mp.abortMeasurement:
-							self._abortMeasurement()	
-							return			
+				self.mp.syncEventARMHigh.wait()
+				if self.shutter._isOpen:
+					self.shutter.close()
+					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+				M.getApp().info('Measurement info: Camera ready for new frame')
 							
-					#in case of last frame of holo cycle don't wait for camera to be ready 
-					if self.mp.activeHolo == self.mp.holoNum-1:
-						self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-						if self.shutter._isOpen:
-							self.shutter.close()
-							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
-						M.getApp().info('Measurement info: Camera ready for new frame')
+				#wait for stage movement and readout to be finished
+				self.mp.syncEventStageMovementDone.wait()
+				M.getApp().info('Measurement info: Stage movement finished')
+				
+				
+		else:
+			
+			for self.mp.activeHolo in range(self.mp.holoNum):
+				info('starts in the second one')
+				#display Hamamatsu hologram
+				self.mp.syncEventHoloReady.clear()
+				self.measHoloCtrl.displayHologramList( \
+						self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
+						callbackFunc=self._holoThreadFinished)
+	#-------- NEU 2018.07.12 ----
+				#display Holoeye hologram
+				self.mp.syncEventHoloHoReady.clear()
+				self.measHoloCtrlHo.displayHologramList( \
+						self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
+						callbackFunc=self._holoHoThreadFinished)
+			
+				for stageIt in range(self.mp.numFramesPerHolo):
+					counter = counter + 1
+										
+					#log time at which this frame cycle was started
+					self.mp.frameCycleTimes.append(clock())
+					#log current stage position and holoIndex for this frame
+					self.mp.framePositions.append(N.asarray(self.mp.startPos) + (stageIt)*N.asarray(self.mp.deltaPos))
+					self.mp.holoInd.append(self.mp.activeHolo)
+				
+					#wait for hologram to be displayed
+					self.mp.syncEventHoloReady.wait() # wait for the Hamamatsu hologram to be displayed
+					self.mp.syncEventHoloHoReady.wait() # wait for the Holoeye hologram to be displayed
+				
+					#trigger cam and move mirror
+					self.mp.anaOut.stop()
+					self.shutter.open()
+					timeShutterOpens = clock()
+					self.mp.anaOut.start()
+
+					#wait for exposure finished
+					self.mp.syncEventExposureFinished.wait()	 # Wait for Orca output trigger on FIRE port	
+					M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ')')
+					
+					"""# TODO: set block hologram here! else sample will be illuminated during stage movement (slow!!)
+					#block lasers
+					laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, args=(True,True))
+					laserBlockThread.start()"""
+					#in case of last stage position doesn't wait for stage movement etc. to complete 
+					if stageIt == self.mp.numFramesPerHolo-1:	
 						break
 					
 					
@@ -3372,51 +3349,86 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					if self.shutter._isOpen:
 						self.shutter.close()
 						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
-					M.getApp().info('Measurement info: Camera and Mirror ready for new frame')			
+					M.getApp().info('Measurement info: Camera and Mirror ready for new frame')	
 					
-					#move stage to start position
+					
+					#move stage (and/or change holo)
 					self.mp.syncEventStageMovementDone.clear()
-					self.setToOldStageVel() # resets stage velocity to permit fast movement to initial position
-					self.moveStageInThread(self.mp.startPos)	
-			
-					#wait for stage movement and readout to be finished
-					self.mp.syncEventStageMovementDone.wait()
-					self.adaptStageVelToMeas() #set stage velocity again to 10x deltaPos/s to avoid vibrations
-					M.getApp().info('Measurement info: Stage movement finished')
-				
-							
-			#wait for frame series acquistion to be finished in extra thread
-			self.camFluo.acquisitionReadyEvent.wait()							
-			self.camFluo.acquisitionReadyEvent.clear()
-			M.getApp().info('Measurement info: All frames acquired')
+					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
 					
-			#block lasers
-			laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, args=(True,True))
-			laserBlockThread.start()
-			
-			#stop polling, etc.
-			self.killNIDAQTasks()
-			
-			#wait for stack acquicisition to be transmitted to RAM
-			M.getApp().info('Measurement info: Frames are now stored. Be patient :-)!')
-			self.mp.syncEventStackAcquired.wait()
-			self.mp.syncEventStackAcquired.clear()
-			M.getApp().info('Measurement info: All frames in RAM and disk')
-			
-			if N.max(self.mp.stack) > 53200:
-				self.setMeasPar('lastStackState', 'Last Stack OVEREXPOSED')
-				M.getApp().warning('!!! --- Measurement info: Stack overexposed --- !!!')
-			else:
-				self.setMeasPar('lastStackState', 'Last Stack OK')
+					
+					#wait for stage movement and readout to be finished			
+					self.mp.syncEventStageMovementDone.wait()
+					M.getApp().info('Measurement info: Stage movement finished')
+					
+					
+					#check whether to abort measurement
+					if self.mp.abortMeasurement:
+						self._abortMeasurement()	
+						return			
+						
+				#in case of last frame of holo cycle don't wait for camera to be ready 
+				if self.mp.activeHolo == self.mp.holoNum-1:
+					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
+					if self.shutter._isOpen:
+						self.shutter.close()
+						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+					M.getApp().info('Measurement info: Camera ready for new frame')
+					break
 				
-			# reset events to avoid complications if measurement routine is restarted
-			if self.mp.syncEventExposureFinished.isSet():
-				self.mp.syncEventExposureFinished.clear()
-			if self.mp.syncEventARMHigh.isSet():
-				self.mp.syncEventARMHigh.clear()
+				
+				self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
+				if self.shutter._isOpen:
+					self.shutter.close()
+					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+				M.getApp().info('Measurement info: Camera and Mirror ready for new frame')			
+				
+				#move stage to start position
+				self.mp.syncEventStageMovementDone.clear()
+				self.setToOldStageVel() # resets stage velocity to permit fast movement to initial position
+				self.moveStageInThread(self.mp.startPos)	
+		
+				#wait for stage movement and readout to be finished
+				self.mp.syncEventStageMovementDone.wait()
+				self.adaptStageVelToMeas() #set stage velocity again to 10x deltaPos/s to avoid vibrations
+				M.getApp().info('Measurement info: Stage movement finished')
 			
-			#finalize measurement
-			self.finalizeMeasurement()
+						
+		#wait for frame series acquistion to be finished in extra thread
+		self.camFluo.acquisitionReadyEvent.wait()							
+		self.camFluo.acquisitionReadyEvent.clear()
+		M.getApp().info('Measurement info: All frames acquired')
+				
+		#block lasers
+		laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, args=(True,True))
+		laserBlockThread.start()
+		
+		#stop polling, etc.
+		self.killNIDAQTasks()
+		
+		#wait for stack acquicisition to be transmitted to RAM
+		M.getApp().info('Measurement info: Frames are now stored. Be patient :-)!')
+		self.mp.syncEventStackAcquired.wait()
+		self.mp.syncEventStackAcquired.clear()
+		M.getApp().info('Measurement info: All frames in RAM and disk')
+		
+		if N.max(self.mp.stack) > 53200:
+			self.setMeasPar('lastStackState', 'Last Stack OVEREXPOSED')
+			M.getApp().warning('!!! --- Measurement info: Stack overexposed --- !!!')
+		else:
+			self.setMeasPar('lastStackState', 'Last Stack OK')
+			
+		# reset events to avoid complications if measurement routine is restarted
+		if self.mp.syncEventExposureFinished.isSet():
+			self.mp.syncEventExposureFinished.clear()
+		if self.mp.syncEventARMHigh.isSet():
+			self.mp.syncEventARMHigh.clear()
+			
+		self.camFlir.finaliseFlirAcquisition()
+			# save as .mat file
+		sio.savemat(filename, {'stack': self.dataSet4D})
+		#finalize measurement
+		self.finalizeMeasurement()
 		
 	
 	
@@ -5057,10 +5069,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.cmFluo.controlWindow.Hide()
 			self.cmFluo.cameraWindow.Hide()		
 
-		if self.cmFlir is not None:
-			self.cmFlir.setState('off', waitForStateReached=True)
-			self.cmFlir.controlWindow.Hide()
-			self.cmFlir.cameraWindow.Hide()		
+#		if self.cmFlir is not None:
+#			self.cmFlir.setState('off', waitForStateReached=True)
+#			self.cmFlir.controlWindow.Hide()
+#			self.cmFlir.cameraWindow.Hide()		
 
 	def showAndEnableCamMgrs(self):
 		""" Restarts all open cameraManagers and enables them, 
@@ -5080,12 +5092,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			if hasattr(self.cmFluo.cameraWindow, 'update'):
 				self.cmFluo.cameraWindow.update()
 
-		if self.cmFlir is not None:
-			self.cmFlir.cameraWindow.Show()
-			self.cmFlir.controlWindow.Show()
-			self.cmFlir.setState('on')
-			if hasattr(self.cmFlir.cameraWindow, 'update'):
-				self.cmFlir.cameraWindow.update()		
+#		if self.cmFlir is not None:
+#			self.cmFlir.cameraWindow.Show()
+#			self.cmFlir.controlWindow.Show()
+#			self.cmFlir.setState('on')
+#			if hasattr(self.cmFlir.cameraWindow, 'update'):
+#				self.cmFlir.cameraWindow.update()		
 
 	#----------------- Control Window -----------------#
 	def updateControlWindow(self, *args):

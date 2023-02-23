@@ -113,23 +113,23 @@ ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
 # ***** setup FLIR cam *****
 flir=FLIRCam(Settings.Cameras.Grasshopper3LabB4)
 
-flir.open() 
-
-#camera window flir
-cwFlir=VTK2dWindow(title = 'FLIR Scat Cam', statusBar = True, pos = (800, 1), size=flir.getFrameSize()*0.25)
-cwFlir.setDynamicResize(True)
-
+#flir.open() 
+#
+##camera window flir
+#cwFlir=VTK2dWindow(title = 'FLIR Scat Cam', statusBar = True, pos = (800, 1), size=flir.getFrameSize()*0.25)
+#cwFlir.setDynamicResize(True)
+#
+##if flir.opened:
+##	flir.start()
+#	
+##camera manager flir
+#cmFlir = CameraManager(flir, cwFlir, 'wx')
+#
 #if flir.opened:
-#	flir.start()
-	
-#camera manager flir
-cmFlir = CameraManager(flir, cwFlir, 'wx')
-
-if flir.opened:
-	cmFlir.start()
-#camera control window FLIR
-ccwFlir=CameraControlWindow(cmFlir, pos=(2100,0), \
-							title="CameraControl - FLIR") 
+#	cmFlir.start()
+##camera control window FLIR
+#ccwFlir=CameraControlWindow(cmFlir, pos=(2100,0), \
+#							title="CameraControl - FLIR") 
 ###################################################################################################
 ###################################################################################################
 ###################################################################################################
@@ -188,8 +188,10 @@ sht.testShutterRoutine() #
 
 
 # ***** Get the microscope *****
-sm = STED_MISERB_2P_Yatish_new.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, cmFlir, stage,\
+sm = STED_MISERB_2P_Yatish_new.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, flir, stage,\
 				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
+#sm = STED_MISERB_2P_Yatish_new.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, stage,\
+#				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 
 smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(1875, 950))
 
