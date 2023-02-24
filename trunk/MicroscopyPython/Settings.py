@@ -150,7 +150,9 @@ class Cameras:
 		offsetY = 450 # from top-left corner
 		frameRate = 30
 		sequentialMode = True
-		
+		channels=[2]
+		triggerVoltage = 3.3
+		signalThreshold = 2.5 #V
 		# The initSettings are not yet used!
 # 		initSettings = {'FRAME_RATE' : [['onOff', 0], ['autoManualMode', 0]],\
 # 					 'GAIN' : ['autoManualMode', 0], 'EXPOSURE' : ['autoManualMode', 0], \
