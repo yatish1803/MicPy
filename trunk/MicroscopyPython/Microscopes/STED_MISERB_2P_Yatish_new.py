@@ -4850,7 +4850,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 		#calculate scan range (for explanation see diagram labbook Tobias Meinert 13/09/25 or Luis Koebele 23/03/16) 
 #		self.mp.scanAreaExtention = self.camFluo.getExposureTime() * self.mp.slitSpeedActual / 2.0 - N.abs(self.camFluo.magnification[0]) / 2.0
-		self.mp.scanAreaExtention = (self.mp.slitWidth -1) * N.abs(self.camFluo.magnification[0]) / 2.0
+		self.mp.scanAreaExtention = (self.camFluo.getExposureTime() / self.camFluo.lightsheetLineinterval) / 2.0 - N.abs(self.camFluo.magnification[0]) / 2.0
 		self.mp.lowerBound = (self.camFluo.region[0] - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] - self.mp.scanAreaExtention
 		self.mp.upperBound = ((self.camFluo.region[1]+1) - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] + self.mp.scanAreaExtention
 		self.mp.scanArea = self.mp.upperBound - self.mp.lowerBound
@@ -4859,7 +4859,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.getLightsheetSpeed(mode='DCAM_IDPROP_INTERNAL_LINEINTERVAL')
 		self.mp.timeWait = 9.5 * self.camFluo.lightsheetLineinterval
 #		self.mp.timeScan = (self.mp.scanArea) / self.mp.slitSpeedActual
-		self.mp.timeScan = self.mp.tExp
+		self.mp.timeScan = (self.camFluo.region[1]+1)*self.camFluo.lightsheetLineinterval
 		#self.mp.timeMoveBack = 50.0*self.camFluo.lightsheetLineinterval  # This is a dynamic alternative to the fixed value. Problem: for fast scans timeMoveBack gets really short
 		self.mp.timeWaitRestart = 0 # Tobi is using 0.5 here since he needs to start and stop NIDAQ output each time
 		self.mp.timeTotal = self.mp.timeWait + self.mp.timeScan + self.mp.timeMoveBack + self.mp.timeWaitRestart
