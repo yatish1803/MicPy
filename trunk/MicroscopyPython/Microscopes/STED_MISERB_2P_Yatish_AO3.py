@@ -4865,26 +4865,36 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.timeWaitRestart = 0 # Tobi is using 0.5 here since he needs to start and stop NIDAQ output each time
 		self.mp.timeTotal = self.mp.timeWait + self.mp.timeScan + self.mp.timeMoveBack + self.mp.timeWaitRestart
 		
-		self.mp.sampleNumberWait = N.round(self.mp.timeWait * self.mp.anaOut.getSampleRate())
-		self.mp.sampleNumberScan = N.round(self.mp.timeScan * self.mp.anaOut.getSampleRate())
-		self.mp.sampleNumberMoveBack = N.round(self.mp.timeMoveBack * self.mp.anaOut.getSampleRate())
-		self.mp.sampleNumberWaitRestart = N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate())
+		self.mp.sampleNumberWait = int(N.round(self.mp.timeWait * self.mp.anaOut.getSampleRate()))
+		self.mp.sampleNumberScan = int(N.round(self.mp.timeScan * self.mp.anaOut.getSampleRate()))
+		self.mp.sampleNumberMoveBack = int(N.round(self.mp.timeMoveBack * self.mp.anaOut.getSampleRate()))
+		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
 		#=======================================================================
-#		self.mp.timeFlirExtensionStart = ((self.mp.slitWidth -1) / 2.0) * self.camFluo.lightsheetLineinterval
-#		self.mp.timeFlirExtensionEnd = self.mp.timeFlirExtensionStart
-#		self.mp.timeFlirLow1 = (self.mp.slitWidth / 2.0) * self.camFluo.lightsheetLineinterval
-		self.mp.timeFlirLow1 = 0.
+		self.mp.num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
+		self.mp.sampleNumberFlirScanPiece = int(N.round(self.mp.sampleNumberScan / self.mp.num_scan_x))
+		self.mp.sampleNumberFlirRemaining = self.mp.sampleNumberScan % self.mp.num_scan_x
+		
 		self.mp.timeFlirHigh = 1.0 * self.camFluo.lightsheetLineinterval
-#		self.mp.timeFlirLow2 = ((self.mp.slitWidth / 2.0)-1.0) * self.camFluo.lightsheetLineinterval
-#		self.mp.timeFlirLow2 = (self.mp.timeScan / (int(self.camFluo.chipSize[0]/self.mp.slitWidth))) - self.mp.timeFlirHigh
-#		self.mp.sampleNumberFlirExtensionStart = N.round(self.mp.timeFlirExtensionStart * self.mp.anaOut.getSampleRate())
-#		self.mp.sampleNumberFlirExtensionEnd = self.mp.sampleNumberFlirExtensionStart
-#		self.mp.sampleNumberFlirLow1 = N.round(self.mp.timeFlirLow1 * self.mp.anaOut.getSampleRate())
-		self.mp.sampleNumberFlirLow1 = 0.
-		self.mp.sampleNumberFlirHigh = N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate())
-		self.mp.sampleNumberFlirLow2 = N.round(self.mp.sampleNumberScan / int(self.camFluo.chipSize[0]/self.mp.slitWidth)) - self.mp.sampleNumberFlirHigh
-#		self.mp.sampleNumberFlir = self.mp.sampleNumberWait + self.mp.sampleNumberFlirLow1 + self.mp.sampleNumberFlirHigh + self.mp.sampleNumberFlirLow2
+		
+		self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
+		self.mp.sampleNumberFlirLow = self.mp.sampleNumberFlirScanPiece - self.mp.sampleNumberFlirHigh
+
+		self.mp.sampleNumberFlirHighArray = self.mp.sampleNumberFlirHigh * N.ones((self.mp.num_scan_x,), dtype=int)
+		self.mp.sampleNumberFlirLowArray = self.mp.sampleNumberFlirLow * N.zeros((self.mp.num_scan_x,), dtype=int)
+		
+		zerosArray = N.zeros(self.mp.num_scan_x, dtype = int)
+		# Define the number of zeros to replace
+		num_zeros_to_replace = self.mp.sampleNumberFlirRemaining
+		# Replace the first num_zeros_to_replace zeros with ones
+		zerosArray[:num_zeros_to_replace] = int(1)
+		# Randomly distribute zeros with ones
+		randomOnOffArray = N.random.shuffle(zerosArray)
+		
+		self.mp.sampleNumberFlirLowArray = self.mp.sampleNumberFlirLowArray + randomOnOffArray
+		
+		# create High-Low-High-Low with N.insert
+		self.flirTriggerScan = N.insert(self.mp.sampleNumberFlirLowArray, N.arange(len(self.mp.sampleNumberFlirHighArray)), self.mp.sampleNumberFlirHighArray)
 		#=======================================================================
 		#generate mirror wave						
 #		self.mp.waveWaitMeter = N.ones(self.mp.sampleNumberWait) * self.mp.lowerBound
@@ -4897,25 +4907,21 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberMoveBack - 1.0)
 		self.mp.waveMoveBackMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)[::-1]
 		
-		self.mp.waveWaitRestartMeter = N.ones(int(self.mp.sampleNumberWaitRestart)) * int(self.mp.lowerBound)
+		self.mp.waveWaitRestartMeter = N.ones(self.mp.sampleNumberWaitRestart) * int(self.mp.lowerBound)
 
 		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
 		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
 		info(self.mp.waveGalvoPositionerVolt.shape)
+		
 		#generate camera trigger
-		self.mp.camTrigger = N.append(N.ones(int(self.mp.sampleNumberWait+self.mp.sampleNumberScan)),N.zeros(int(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart)))
+		self.mp.camTrigger = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
 		self.mp.camTriggerVolt = self.mp.camTrigger * self.camFluo.settings.triggerVoltage			
 		info(self.mp.camTriggerVolt.shape)
-		#generate flir trigger
-		self.mp.flirTrigger1 = N.concatenate((N.zeros(int(self.mp.sampleNumberWait + self.mp.sampleNumberFlirLow1)), N.ones(int(self.mp.sampleNumberFlirHigh))))
-		self.mp.flirTrigger2 = N.concatenate((N.zeros(int(self.mp.sampleNumberFlirLow2)), N.zeros(int(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))))
-		self.mp.flirTrigger = N.concatenate((self.mp.flirTrigger1,self.mp.flirTrigger2))
-		info(self.mp.flirTrigger.dtype)
 
-		self.mp.flirTriggerTotal = N.tile(self.mp.flirTrigger,int(self.camFluo.chipSize[0]/self.mp.slitWidth))
-		info(self.mp.flirTriggerTotal.dtype)
-		info(self.mp.flirTriggerTotal.shape)
-		self.mp.flirTriggerVolt = self.mp.flirTriggerTotal * self.camFlir.settings.triggerVoltage
+		#generate flir trigger
+		self.mp.flirTrigger = N.concatenate((N.ones(self.mp.sampleNumberWait), self.flirTriggerScan, N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart)))
+
+		self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
 		info(self.mp.flirTriggerVolt.dtype)
 		info(self.mp.flirTriggerVolt.shape)
 		
