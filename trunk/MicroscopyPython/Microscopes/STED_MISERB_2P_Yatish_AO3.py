@@ -574,6 +574,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 			#timing of anaOut Task 
 			self.timeWaitStart = 0	 		# delay between start of exp time and start of mirrorSignal Out: <10us
+			self.randomOnOffArray = []
 											# checked 11.12.13.
 			self.timeScan = self.tExp
 			self.timeWaitMed = 7.5E-3		# time for letting mirror come to rest
@@ -3426,7 +3427,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 		self.camFlir.finaliseFlirAcquisition()
 			# save as .mat file
-		sio.savemat(filename, {'stack': self.dataSet4D})
+#		sio.savemat(filename, {'stack': self.dataSet4D})
 		#finalize measurement
 		self.finalizeMeasurement()
 		
@@ -4867,34 +4868,32 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		self.mp.sampleNumberWait = int(N.round(self.mp.timeWait * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberScan = int(N.round(self.mp.timeScan * self.mp.anaOut.getSampleRate()))
+		info(self.mp.sampleNumberScan)
 		self.mp.sampleNumberMoveBack = int(N.round(self.mp.timeMoveBack * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
 		#=======================================================================
 		self.mp.num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
-		self.mp.sampleNumberFlirScanPiece = int(N.round(self.mp.sampleNumberScan / self.mp.num_scan_x))
-		self.mp.sampleNumberFlirRemaining = self.mp.sampleNumberScan % self.mp.num_scan_x
+		self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
+		self.mp.sampleNumberFlirRemaining = int(self.mp.sampleNumberScan % self.mp.num_scan_x)
 		
 		self.mp.timeFlirHigh = 1.0 * self.camFluo.lightsheetLineinterval
 		
 		self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberFlirLow = self.mp.sampleNumberFlirScanPiece - self.mp.sampleNumberFlirHigh
 
-		self.mp.sampleNumberFlirHighArray = self.mp.sampleNumberFlirHigh * N.ones((self.mp.num_scan_x,), dtype=int)
-		self.mp.sampleNumberFlirLowArray = self.mp.sampleNumberFlirLow * N.zeros((self.mp.num_scan_x,), dtype=int)
+		self.mp.flirHigh01 = N.ones((self.mp.sampleNumberFlirHigh,), dtype=int) # sampleNumberFlirHigh is same in all num_scan_x pieces
+		self.mp.flirLow01 = N.zeros((self.mp.sampleNumberFlirLow,), dtype=int)
+		self.mp.flirRemaining01 = N.zeros((self.mp.sampleNumberFlirRemaining,), dtype=int)
 		
-		zerosArray = N.zeros(self.mp.num_scan_x, dtype = int)
-		# Define the number of zeros to replace
-		num_zeros_to_replace = self.mp.sampleNumberFlirRemaining
-		# Replace the first num_zeros_to_replace zeros with ones
-		zerosArray[:num_zeros_to_replace] = int(1)
-		# Randomly distribute zeros with ones
-		randomOnOffArray = N.random.shuffle(zerosArray)
 		
-		self.mp.sampleNumberFlirLowArray = self.mp.sampleNumberFlirLowArray + randomOnOffArray
+		result = N.concatenate([self.mp.flirHigh01, self.mp.flirLow01])
+		info(result.shape)
+		result = N.tile(result, self.mp.num_scan_x)
+		info(result.shape)
 		
-		# create High-Low-High-Low with N.insert
-		self.flirTriggerScan = N.insert(self.mp.sampleNumberFlirLowArray, N.arange(len(self.mp.sampleNumberFlirHighArray)), self.mp.sampleNumberFlirHighArray)
+		self.mp.flirTriggerScan = N.concatenate([result, self.mp.flirRemaining01])
+		info(self.mp.flirTriggerScan.shape)
 		#=======================================================================
 		#generate mirror wave						
 #		self.mp.waveWaitMeter = N.ones(self.mp.sampleNumberWait) * self.mp.lowerBound
@@ -4919,16 +4918,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		info(self.mp.camTriggerVolt.shape)
 
 		#generate flir trigger
-		self.mp.flirTrigger = N.concatenate((N.ones(self.mp.sampleNumberWait), self.flirTriggerScan, N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart)))
+		self.mp.flirTrigger = N.append(N.append(N.ones(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
 
 		self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
 		info(self.mp.flirTriggerVolt.dtype)
 		info(self.mp.flirTriggerVolt.shape)
 		
 		#send anaOut data 	
-#		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt.astype(float)]).astype(float)
-		self.mp.anaOutData = N.stack((self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt), axis=1)
-		info(type(self.mp.anaOutData))
+		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt.astype(float)]).astype(float)
+#		self.mp.anaOutData = N.stack((self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt), axis=1)
+		info(self.mp.anaOutData.dtype)
+		info(self.mp.anaOutData.shape)
 		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)
 		
 	def calcAnaOutDataAreaMode(self):
