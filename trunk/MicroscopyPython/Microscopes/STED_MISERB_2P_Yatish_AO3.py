@@ -4851,7 +4851,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		#calculate scan range (for explanation see diagram labbook Tobias Meinert 13/09/25 or Luis Koebele 23/03/16) 
 #		self.mp.scanAreaExtention = self.camFluo.getExposureTime() * self.mp.slitSpeedActual / 2.0 - N.abs(self.camFluo.magnification[0]) / 2.0
-		self.mp.scanAreaExtention = (self.mp.slitWidth * N.abs(self.camFluo.magnification[0]) / 2.0) - N.abs(self.camFluo.magnification[0]) / 2.0
+# 		self.mp.scanAreaExtention = (self.mp.slitWidth * N.abs(self.camFluo.magnification[0]) / 2.0) - N.abs(self.camFluo.magnification[0]) / 2.0
+		self.mp.scanAreaExtention = 0
 		info('scanAreaExtention='+str(self.mp.scanAreaExtention))
 		self.mp.lowerBound = (self.camFluo.region[0] - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] - self.mp.scanAreaExtention
 		self.mp.upperBound = ((self.camFluo.region[1]+1) - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] + self.mp.scanAreaExtention
@@ -4918,7 +4919,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		info(self.mp.camTriggerVolt.shape)
 
 		#generate flir trigger
-		self.mp.flirTrigger = N.append(N.append(N.ones(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+		self.mp.flirTrigger = N.append(N.append(N.zeros(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
 
 		self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
 		info(self.mp.flirTriggerVolt.dtype)
