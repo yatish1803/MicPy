@@ -111,7 +111,7 @@ class CoboltRS232(object):
 		"""
 		
 		
-	def setLaserOnWaitForPower(self, timeout = 70):
+	def setLaserOnWaitForPower(self, timeout = 80):
 		"""
 		Turn laser on, throw exception when problem arises,
 		else store new laser sate in self.state

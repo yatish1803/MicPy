@@ -113,25 +113,19 @@ class FLIRCam(Camera):
             self.nodemapTL = self.cam.GetTLDeviceNodeMap()
             # In order to access the node entries, they have to be casted to a pointer type (CEnumerationPtr here)
             self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
-            if not PySpin.IsAvailable(self.node_acquisition_mode) or not PySpin.IsWritable(self.node_acquisition_mode):
-                info('Unable to set acquisition mode to continuous (enum retrieval). Aborting...')
-                return False
     
             # Retrieve entry node from enumeration node
-            self.node_acquisition_mode_continuous = self.node_acquisition_mode.GetEntryByName('Continuous')
-            if not PySpin.IsAvailable(self.node_acquisition_mode_continuous) or not PySpin.IsReadable(self.node_acquisition_mode_continuous):
-                info('Unable to set acquisition mode to continuous (entry retrieval). Aborting...')
-                return False
+            self.node_acquisition_mode_choice = self.node_acquisition_mode.GetEntryByName('Continuous') # or Continuous
     
             # Retrieve integer value from entry node
-            self.acquisition_mode_continuous = self.node_acquisition_mode_continuous.GetValue()
+            self.acquisition_mode_choice = self.node_acquisition_mode_choice.GetValue()
     
             # Set integer value from entry node as new value of enumeration node
-            self.node_acquisition_mode.SetIntValue(self.acquisition_mode_continuous)
+            self.node_acquisition_mode.SetIntValue(self.acquisition_mode_choice)
             
             #self.result &= self.print_device_info()
     
-            info('Acquisition mode set to continuous...')
+            info('Acquisition mode set to your choice...')
     
         except PySpin.SpinnakerException as ex:
             info('Error: %s' % ex)
@@ -181,6 +175,7 @@ class FLIRCam(Camera):
         
     def finaliseFlirAcquisition(self):
 #        self.image.Release()
+        self.setTriggerOff()
         self.cam.EndAcquisition()
         self.cam.DeInit()
         del self.cam
