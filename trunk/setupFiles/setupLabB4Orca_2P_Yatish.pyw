@@ -18,7 +18,7 @@ from MicroscopyPython.Cameras.UEyeCamera import UEyeUI3881
 from MicroscopyPython.Devices.Shutter import ThorlabsShutter
 
 # import dummy devices if needed 
-#from MicroscopyPython.Cameras.DummyCamera import DummyCamera # just here for avoid Orca and UEye
+from MicroscopyPython.Cameras.DummyCamera import DummyCamera # just here for avoid Orca and UEye
 from MicroscopyPython.Devices.LaserCobolt import CoboltRS232Dummy # just here until new RS232 adapters are here
 #from MicroscopyPython.Devices.LaserMPB import MPBRS232Dummy # just here until new RS232 adapters are here
 #from MicroscopyPython.Devices.LaserKATANA import KATANARS232Dummy
@@ -85,8 +85,8 @@ ccwOrca = CameraControlWindow(cmOrca, pos=(2100,400), title="CameraControl - Orc
 
 
 # ***** setup scatter cam *****
-uEye = UEyeUI3881(Settings.Cameras.UEyeLabB4, 0.5e-3, region = [3088/2-1024, 3088/2+1024, 2076/2-1024, 2076/2+1024])
-#uEye = DummyCamera()
+#uEye = UEyeUI3881(Settings.Cameras.UEyeLabB4, 0.5e-3, region = [3088/2-1024, 3088/2+1024, 2076/2-1024, 2076/2+1024])
+uEye = DummyCamera()
 uEye.open()
 
 cwuEye = VTK2dWindow(title='uEye UI3881', statusBar=True, pos = (800, 1), size=uEye.getFrameSize()*0.25)	

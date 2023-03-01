@@ -115,7 +115,7 @@ class FLIRCam(Camera):
             self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
     
             # Retrieve entry node from enumeration node
-            self.node_acquisition_mode_choice = self.node_acquisition_mode.GetEntryByName('Continuous') # or Continuous
+            self.node_acquisition_mode_choice = self.node_acquisition_mode.GetEntryByName('Continuous') # SingleFrame or Continuous
     
             # Retrieve integer value from entry node
             self.acquisition_mode_choice = self.node_acquisition_mode_choice.GetValue()
@@ -169,7 +169,7 @@ class FLIRCam(Camera):
         self.setExposureTime(self.expTime)
         self.setBitDepth()
         self.setAOI(self.region)
-#        self.setBufferHandling()
+        self.setBufferHandling()
         self.setTriggerOn()
         self.cam.BeginAcquisition()
         
@@ -693,7 +693,7 @@ class FLIRCam(Camera):
         
         # Retrieve entry node from enumeration node
 #        node_newestonly = node_bufferhandling_mode.GetEntryByName('NewestOnly')
-        node_newestonly = node_bufferhandling_mode.GetEntryByName('OldestFirst')
+        node_newestonly = node_bufferhandling_mode.GetEntryByName('NewestFirst')
         if not PySpin.IsAvailable(node_newestonly) or not PySpin.IsReadable(node_newestonly):
             info('Unable to set stream buffer handling mode.. Aborting...')
         
@@ -835,8 +835,8 @@ class FLIRCam(Camera):
             
             # Execute software trigger
             node_softwaretrigger_cmd = PySpin.CCommandPtr(self.nodemap.GetNode('TriggerSoftware'))
-
-            node_softwaretrigger_cmd.Execute()
+            return node_softwaretrigger_cmd
+#            node_softwaretrigger_cmd.Execute()
 
         elif self.chosenTrigger == 'hardware':
             info('Use the hardware to trigger image acquisition.')

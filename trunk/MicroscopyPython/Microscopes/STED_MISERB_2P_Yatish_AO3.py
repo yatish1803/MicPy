@@ -24,7 +24,7 @@ import scipy.io as sio
 from time import sleep, time, clock, strftime, localtime
 #import timeit
 import os, sys
-import tables
+#import tables
 
 from multiprocessing.pool import ThreadPool
 import threading as thr
@@ -605,7 +605,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.acqStackSleepTime = 5E-3
 			
 			self.measThread = None
-			self.flirThread = None
+			self.storeFlirStackThread = None
+			self.saveFlirStackThread = None
 			self.pollThread = None 	# thread used for polling anaIn
 			
 			self.writeChunks = 100	# no. of images to write simultaneously to disk 
@@ -3163,9 +3164,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		# self.generateWorkingDirectoryByDate()
 		self.camFlir.prepareFlirAcquisition()
-		# Get the current time
-#		current_time = strftime("%H-%M-%S", localtime())
-#		filename = "Flir_stack_" + current_time + ".mat"
+
 		info('flir stack measurement starts now')
 		height = self.camFlir.getFrameSizeFromCamera()[0]
 		width = self.camFlir.getFrameSizeFromCamera()[1]
@@ -3174,8 +3173,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
 #		self.camFlir.startAcquisition()
 		self.camPtr=self.camFlir.getCamPointer()
+		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
 #			# Create a 4D dataset to store the 2D image stack
-		self.dataSet4D = N.empty((num_scan_x, height, width, num_scan_y), dtype='uint16')
+		self.dataSet4D = N.empty((num_scan_y, num_scan_x , height, width), dtype='uint32')
 #		self.camFlir.setTriggerOn()
 		counter = 0
 		#meaurement loop
@@ -3218,15 +3218,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #					time_before_loop = clock()
 					for self.index_scan_x in range(num_scan_x):
 						time_before_capture = clock()
-						self.camFlir.grabImageOnTrigger()
+#						self.camFlir.grabImageOnTrigger()
+						self.node_softwaretrigger_cmd.Execute()
 						self.captured_frame = self.camPtr.GetNextImage(1000)
-						self.acquireSaveFlirStack()
+						
+						self.storeFlirStackInThread()
+						
 						self.captured_frame.Release()
 						if self.index_scan_x < num_scan_x-1:
-							sleep(0.015)
-						time_after_capture=clock()
+							sleep(0.014)
 
-						info('Measurement info: BFP ring #'+str(self.index_scan_x+1)+' took {:0.1f} ms'.format((time_after_capture-time_before_capture)*1e3))
+						info('Measurement info: BFP ring #'+str(self.index_scan_x+1)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
 					
 # =============================================================================
 					#wait for exposure finished
@@ -3406,18 +3408,26 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 		self.camFlir.finaliseFlirAcquisition()
 			# save as .mat file
-#		sio.savemat(filename, {'stack': self.dataSet4D})
+		info('Wait! Saving .mat file for ring 4D-stack')
+		self.saveFlirStack()
+#		self.mp.saveFlirStackThread = thr.Thread(target=self.saveFlirStack)
+#		self.mp.saveFlirStackThread.start()		
 		#finalize measurement
 		self.finalizeMeasurement()
 		
-	def acquireSaveFlirStack(self):
-		self.mp.flirThread = thr.Thread(target=self._acquireSaveFlirStack)
-		self.mp.flirThread.start()		
+	def storeFlirStackInThread(self):
+		self.mp.storeFlirStackThread = thr.Thread(target=self._storeFlirStack)
+		self.mp.storeFlirStackThread.start()		
 		
-	def _acquireSaveFlirStack(self):
+	def _storeFlirStack(self):
 		frame2D = self.captured_frame.GetNDArray()
-		frame2D = frame2D.astype('u2')
-		self.dataSet4D[self.index_scan_x,:,:,self.stageIt]=frame2D
+		frame2D = frame2D.astype('uint32')
+		self.dataSet4D[self.stageIt, self.index_scan_x, :, :]=frame2D
+		
+	def saveFlirStack(self):
+		current_time = strftime("%H-%M-%S", localtime())
+		filename = "Flir_stack_" + current_time + ".mat"
+		sio.savemat(filename, {'stack': self.dataSet4D})
 	
 	def startAreaMode(self):
 		self.mp.measThread = thr.Thread(target=self._startAreaMode)
