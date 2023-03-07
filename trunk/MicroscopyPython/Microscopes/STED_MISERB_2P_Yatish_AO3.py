@@ -24,7 +24,7 @@ import scipy.io as sio
 from time import sleep, time, clock, strftime, localtime
 #import timeit
 import os, sys
-#import tables
+import tables
 
 from multiprocessing.pool import ThreadPool
 import threading as thr
@@ -605,8 +605,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.acqStackSleepTime = 5E-3
 			
 			self.measThread = None
-			self.storeFlirStackThread = None
-			self.saveFlirStackThread = None
 			self.pollThread = None 	# thread used for polling anaIn
 			
 			self.writeChunks = 100	# no. of images to write simultaneously to disk 
@@ -3164,26 +3162,26 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		# self.generateWorkingDirectoryByDate()
 		self.camFlir.prepareFlirAcquisition()
-
+		# Get the current time
+		current_time = strftime("%H-%M-%S", localtime())
+		filename = "Flir_stack_" + current_time + ".mat"
 		info('flir stack measurement starts now')
 		height = self.camFlir.getFrameSizeFromCamera()[0]
 		width = self.camFlir.getFrameSizeFromCamera()[1]
 		num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
 		num_scan_y = int(self.mp.numFramesPerHolo)
-#		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
-#		self.camFlir.startAcquisition()
-		self.camPtr=self.camFlir.getCamPointer()
-		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
-#			# Create a 4D dataset to store the 2D image stack
-		self.dataSet4D = N.empty((num_scan_y, num_scan_x , height, width), dtype='uint32')
-#		self.camFlir.setTriggerOn()
+		camPtr=self.camFlir.getCamPointer()
+
+		# Create a 4D dataset to store the 2D image stack
+		self.dataSet4D = N.empty((num_scan_x, height, width, num_scan_y), dtype='uint16')
+
 		counter = 0
 		#meaurement loop
 		M.getApp().info('Measurement info: Start measurement')
 		
 		if self.mp.changeHoloAfterEachFrame:
 			
-			for self.stageIt in range(self.mp.numFramesPerHolo):
+			for stageIt in range(self.mp.numFramesPerHolo):
 				
 				for self.mp.activeHolo in range(self.mp.holoNum):
 					counter = counter + 1
@@ -3191,7 +3189,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					#log time at which this frame cycle was started
 					self.mp.frameCycleTimes.append(clock())
 					#log current stage position and holoIndex for this frame
-					self.mp.framePositions.append(N.asarray(self.mp.startPos) + (self.stageIt)*N.asarray(self.mp.deltaPos))
+					self.mp.framePositions.append(N.asarray(self.mp.startPos) + (stageIt)*N.asarray(self.mp.deltaPos))
 					self.mp.galvoPositions.append(self.mp.galvoStart[0])
 					self.mp.holoInd.append(self.mp.activeHolo)
 					
@@ -3216,19 +3214,32 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 # =============================================================================
 					# here comes the flir cam methods
 #					time_before_loop = clock()
-					for self.index_scan_x in range(num_scan_x):
-						time_before_capture = clock()
-#						self.camFlir.grabImageOnTrigger()
-						self.node_softwaretrigger_cmd.Execute()
-						self.captured_frame = self.camPtr.GetNextImage(1000)
-						
-						self.storeFlirStackInThread()
-						
-						self.captured_frame.Release()
-						if self.index_scan_x < num_scan_x-1:
-							sleep(0.014)
+					for index_scan_x in range(num_scan_x):
+						time_before_capture=clock()
+						self.camFlir.grabImageOnTrigger()
+						captured_frame = camPtr.GetNextImage(1000)
+						frame2D = captured_frame.GetNDArray()
+						frame2D = frame2D.astype('u2')
 
-						info('Measurement info: BFP ring #'+str(self.index_scan_x+1)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
+						time_after_capture=clock()
+
+						info('Measurement info: BFP ring #'+str(index_scan_x+1)+' took {:0.1f} ms'.format((time_after_capture-time_before_capture)*1e3))
+
+						self.dataSet4D[index_scan_x,:,:,stageIt]=frame2D
+						captured_frame.Release()
+#						info('Size of dataSet4D='+str(self.dataSet4D.shape))
+#						if index_scan_x < num_scan_x-1:
+##							info('orca tExp='+str(self.camFluo.expTime))
+##							info('flir tExp='+str(self.camFlir.expTime))
+#							time_after_capture=clock()
+##							sleep(self.camFluo.expTime-(self.camFlir.expTime)*1e-6)
+#							sleep(0.001)
+							
+						time_after_sleeping=clock()
+						
+						info('after capturing 1 ring, flir took {:0.1f} ms'.format((time_after_sleeping-time_after_capture)*1e3))
+					
+					self.camFlir.setTriggerOff
 					
 # =============================================================================
 					#wait for exposure finished
@@ -3256,7 +3267,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				laserBlockThread.start()	"""
 				
 				#in case of last stage position don't wait for stage movement etc. to complete 
-				if self.stageIt == self.mp.numFramesPerHolo-1:	
+				if stageIt == self.mp.numFramesPerHolo-1:	
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
 					if self.shutter._isOpen:
 						self.shutter.close()
@@ -3266,7 +3277,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					
 				#move stage (and/or change holo)
 				self.mp.syncEventStageMovementDone.clear()
-				self.moveStageInThread(N.asarray(self.mp.startPos) + (self.stageIt+1)*N.asarray(self.mp.deltaPos))
+				self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
 				
 				self.mp.syncEventARMHigh.wait()
 				if self.shutter._isOpen:
@@ -3407,27 +3418,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.syncEventARMHigh.clear()
 			
 		self.camFlir.finaliseFlirAcquisition()
-			# save as .mat file
-		info('Wait! Saving .mat file for ring 4D-stack')
-		self.saveFlirStack()
-#		self.mp.saveFlirStackThread = thr.Thread(target=self.saveFlirStack)
-#		self.mp.saveFlirStackThread.start()		
+		# save as .mat file
+		sio.savemat(filename, {'stack': self.dataSet4D})
 		#finalize measurement
 		self.finalizeMeasurement()
 		
-	def storeFlirStackInThread(self):
-		self.mp.storeFlirStackThread = thr.Thread(target=self._storeFlirStack)
-		self.mp.storeFlirStackThread.start()		
-		
-	def _storeFlirStack(self):
-		frame2D = self.captured_frame.GetNDArray()
-		frame2D = frame2D.astype('uint32')
-		self.dataSet4D[self.stageIt, self.index_scan_x, :, :]=frame2D
-		
-	def saveFlirStack(self):
-		current_time = strftime("%H-%M-%S", localtime())
-		filename = "Flir_stack_" + current_time + ".mat"
-		sio.savemat(filename, {'stack': self.dataSet4D})
+	
 	
 	def startAreaMode(self):
 		self.mp.measThread = thr.Thread(target=self._startAreaMode)
@@ -3482,6 +3478,19 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.frameCycleTimes = []
 		self.mp.holoInd = []
 		
+		self.camFlir.prepareFlirAcquisition()
+		# Get the current time
+		current_time = strftime("%H-%M-%S", localtime())
+		filename = "Flir_stack_" + current_time + ".mat"
+		info('flir stack measurement starts now')
+		height = self.camFlir.getFrameSizeFromCamera()[0]
+		width = self.camFlir.getFrameSizeFromCamera()[1]
+		num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
+		num_scan_y = int(self.mp.numFramesPerHolo)
+
+		camPtr=self.camFlir.getCamPointer()
+		self.dataSet4D = N.empty((num_scan_x, height, width, num_scan_y), dtype='uint16')
+		
 		counter = 0
 		#meaurement loop
 		M.getApp().info('Measurement info: Start measurement')
@@ -3518,7 +3527,38 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					self.shutter.open()		# open shutter for light exposure
 					timeShutterOpens = clock()
 					self.mp.anaOut.start()
+# =============================================================================
+					# here comes the flir cam methods
+#					time_before_loop = clock()
+					for index_scan_x in range(num_scan_x):
+						time_before_capture=clock()
+						self.camFlir.grabImageOnTrigger()
+						captured_frame = camPtr.GetNextImage(1000)
+						frame2D = captured_frame.GetNDArray()
+						frame2D = frame2D.astype('u2')
+
+						time_after_capture=clock()
+
+						info('Measurement info: BFP ring #'+str(index_scan_x+1)+' took {:0.1f} ms'.format((time_after_capture-time_before_capture)*1e3))
+
+						self.dataSet4D[index_scan_x,:,:,stageIt]=frame2D
+						captured_frame.Release()
+#						info('Size of dataSet4D='+str(self.dataSet4D.shape))
+#						if index_scan_x < num_scan_x-1:
+##							info('orca tExp='+str(self.camFluo.expTime))
+##							info('flir tExp='+str(self.camFlir.expTime))
+#							time_after_capture=clock()
+##							sleep(self.camFluo.expTime-(self.camFlir.expTime)*1e-6)
+#							sleep(0.001)
+							
+						time_after_sleeping=clock()
+						
+						info('after capturing 1 ring, flir took {:0.1f} ms'.format((time_after_sleeping-time_after_capture)*1e3))
 					
+					self.camFlir.setTriggerOff
+					
+# =============================================================================
+				
 					#wait for exposure finished
 					self.mp.syncEventExposureFinished.wait() # Wait for Orca output trigger on FIRE port	
 					M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ')')	
@@ -3582,7 +3622,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.measHoloCtrlHo.displayHologramList( \
 						self.mp.holoLabels[self.mp.activeHolo], waitFor=self.mp.waitHolo, \
 						callbackFunc=self._holoHoThreadFinished)
-				
+
 				for stageIt in range(self.mp.numFramesPerHolo):
 					counter = counter + 1
 										
@@ -3690,6 +3730,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		if self.mp.syncEventARMHigh.isSet():
 			self.mp.syncEventARMHigh.clear()
 		
+		self.camFlir.finaliseFlirAcquisition()
+# 		 save as .mat file
+		sio.savemat(filename, {'stack': self.dataSet4D})
+
 		#finalize measurement
 		self.finalizeMeasurement()
 	
@@ -4579,7 +4623,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#M.getApp().info('AnaIn: Poll ' + str(pollSamples) + ' samples.')
 				
 				data = self.mp.anaIn.getScaledData(pollSamples, self.mp.pollTimeOut);
-				
+				# this is it! bingo! get this data from hsync and then if data[0] is greater than
+				# threshold, just count 
 				# check max the last 0.5 ms for signal change (see also self.mp.pollMaxSamples)
 				dataNumSamples = data.shape[1]
 				if dataNumSamples > self.mp.pollMaxSamples:
@@ -4935,9 +4980,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 		
 		#prepare mirror data
-		self.mp.timeScan = self.mp.tExp
-		self.mp.timeBeamStat = self.mp.tExp/self.mp.galvoBPI
-		
+		self.mp.timeScan = self.mp.tExp # total time alloted to the whole chip
+		self.mp.timeBeamStat = self.mp.tExp/self.mp.galvoBPI # time given to 1/N chip
+		# 0 + tExp + 7.5 ms
 		self.mp.timeTot = self.mp.timeWaitStart+self.mp.timeScan+self.mp.timeWaitMed
 		
 		samplesWaitStart = N.round(self.mp.timeWaitStart*self.mp.sampleRateOut)
@@ -4962,7 +5007,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			gDataDeltaBeams = N.concatenate((gDataDeltaBeams, \
 								(self.mp.galvoBPI-1)*gAmpDeltaBeams*N.ones(int(samplesScan-len(gDataDeltaBeams)))  ))
 										
-		gDataWaitMed = gDataDeltaBeams[-1]*N.ones(int(samplesWaitMed))
+		gDataWaitMed = gDataDeltaBeams[-1]*N.ones(int(samplesWaitMed)) # the long last step is because of this
 		
 		gDataWaitMed[-1] = gAmpStart+gAmpDeltaSteps
 		
@@ -4970,7 +5015,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		#build camera trigger data
 		samplesTrig = max( N.round(0.5*self.mp.tExp*self.mp.sampleRateOut), 10)
-		
+		info(self.mp.tExp)
+		# maybe i need to put the whole chip otherwise tExp is not enough to get all N beams
 		# for Triggering mode: External Exposure
 		#samplesTrig = N.round(self.mp.tExp*self.mp.sampleRateOut)
 		
