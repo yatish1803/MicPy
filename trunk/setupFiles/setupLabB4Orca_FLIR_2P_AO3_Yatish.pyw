@@ -13,7 +13,7 @@ from MicroscopyPython.Devices.LaserKATANA import KATANARS232
 from MicroscopyPython.Positioners import PI_C863_GCS2_Controller
 from MicroscopyPython.Positioners import AnalogPositioner
 from MicroscopyPython.Cameras.OrcaFlash import OrcaFlash
-from MicroscopyPython.Cameras.UEyeCamera import UEyeUI3881
+#from MicroscopyPython.Cameras.UEyeCamera import UEyeUI3881
 from MicroscopyPython.Cameras.FLIR import FLIRCam
 from MicroscopyPython.Devices.Shutter import ThorlabsShutter
 

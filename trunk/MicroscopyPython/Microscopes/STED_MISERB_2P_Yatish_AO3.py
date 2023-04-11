@@ -76,7 +76,7 @@ class HoloPar:
 		
 		#needed for miserbAxicon
 		self.pAx = 0	# axicon period
-		self.NAex = 0	    # axicon NA
+		self.NAex = 0		# axicon NA
 		self.alpha = 1	# for STED MISERB only (k_r_STED = alpha*k_r_ex)
 		self.rI = 0
 		self.rO = 0
@@ -3166,8 +3166,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFlir.prepareFlirAcquisition()
 
 		info('flir stack measurement starts now')
-		height = self.camFlir.getFrameSizeFromCamera()[0]
-		width = self.camFlir.getFrameSizeFromCamera()[1]
+#		height = self.camFlir.getFrameSizeFromCamera()[0]
+#		width = self.camFlir.getFrameSizeFromCamera()[1]
+		height = 600
+		width = 600
 		num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
 		num_scan_y = int(self.mp.numFramesPerHolo)
 #		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
@@ -3421,6 +3423,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 	def _storeFlirStack(self):
 		frame2D = self.captured_frame.GetNDArray()
+		frame2D = frame2D[300:-300,660:-660]
 		frame2D = frame2D.astype('uint32')
 		self.dataSet4D[self.stageIt, self.index_scan_x, :, :]=frame2D
 		
@@ -4216,7 +4219,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.turnSensorCoolerOn()
 		#set exposure time
 #		self.setTExp(self.mp.tExp) # takes tExp and checks slitwith & exp. time are a valid combination
-		self.camFluo.setExposureTime(self.mp.tExp)    # set exposure time in camera 
+		self.camFluo.setExposureTime(self.mp.tExp)	# set exposure time in camera 
 		
 		#set camera to light-sheet mode
 #		self.camFluo.setTrigger('EXTERNAL')
@@ -4245,7 +4248,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		oldExp = self.camFluo.expTime
 		if oldExp != self.camFluo.getExposureTime():
 			M.getApp().warning("!! Orca Flash WARNING: Could not keep exposure time during measurement! \n" + \
-						"                Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
+						"				Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
 			self.setMeasPar('tExp', self.camFluo.expTime)
 			return False	
 		
@@ -4316,7 +4319,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#turn water cooler on
 		self.camFluo.turnSensorCoolerOn()
 		#set exposure time
-		self.camFluo.setExposureTime(self.mp.tExp)    # set exposure time in camera 
+		self.camFluo.setExposureTime(self.mp.tExp)	# set exposure time in camera 
 		
 		#set camera to area mode
 		self.camFluo.setTrigger('EXTERNAL')
@@ -4329,7 +4332,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		oldExp = self.camFluo.expTime
 		if oldExp != self.camFluo.getExposureTime():
 			M.getApp().warning("!! Orca Flash WARNING: Could not keep exposure time during measurement! \n" + \
-						"                Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
+						"				Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
 			self.setMeasPar('tExp', self.camFluo.expTime)
 			return False	
 		
@@ -4407,7 +4410,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		oldExp = self.camFluo.expTime
 		if oldExp != self.camFluo.getExposureTime():
 			M.getApp().warning("!! Andor Neo WARNING: Could not keep exposure time during measurement! \n" + \
-						"                Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
+						"				Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
 			#self.cmFluo.updateControlWindow('setParams')
 			self.setMeasPar('tExp', self.camFluo.expTime)
 			return False
@@ -5199,7 +5202,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.camFluo.turnSensorCoolerOn()
 			#set exposure time
 			self.sm.setTExp(self.mp.tExp) # takes tExp and checks slitwith & exp. time are a valid combination
-			self.camFluo.setExposureTime(self.mp.tExp)    # set exposure time in camera 
+			self.camFluo.setExposureTime(self.mp.tExp)	# set exposure time in camera 
 			
 			#set camera to light-sheet mode
 			self.camFluo.setTrigger('EXTERNAL')
@@ -5215,7 +5218,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			oldExp = self.camFluo.expTime
 			if oldExp != self.camFluo.getExposureTime():
 				M.getApp().warning("!! Orca Flash WARNING: Could not keep exposure time during measurement! \n" + \
-						"                Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
+						"				Exposure time set to: %0.2f ms !!" %(self.camFluo.expTime*1E3))
 				self.sm.setMeasPar('tExp', self.camFluo.expTime)
 				return False	
 			
