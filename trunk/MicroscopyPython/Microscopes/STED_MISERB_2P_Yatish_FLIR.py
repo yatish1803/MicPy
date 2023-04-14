@@ -3184,7 +3184,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 #		self.camFlir.setTriggerOn()
 		counter = 0
-		self.ring_counter = 0
+		self.ring_counter = -1
 		#meaurement loop
 		M.getApp().info('Measurement info: Start measurement')
 		
@@ -3229,12 +3229,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #						self.camFlir.grabImageOnTrigger()
 						self.node_softwaretrigger_cmd.Execute()
 						self.captured_frame = self.camPtr.GetNextImage(1000)
-						
+#						info('ring_counter= '+str(self.ring_counter))
 						self.storeFlirStackInThread()
 						
 						self.captured_frame.Release()
-						if self.index_scan_x < num_scan_x-1:
-							sleep(0.013)
+#						if self.index_scan_x < num_scan_x-1:
+#							sleep(0.013)
 
 						info('Measurement info: BFP ring #'+str(self.index_scan_x+1)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
 					
@@ -3432,6 +3432,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		frame2D = frame2D[(self.camFlir.chipSize[0]/2-self.camFlir.height/2):-(self.camFlir.chipSize[0]/2-self.camFlir.height/2), \
 #						(self.camFlir.chipSize[1]/2-self.camFlir.width/2):-(self.camFlir.chipSize[1]/2-self.camFlir.width/2)]
 		frame2D = frame2D.astype('uint16')
+		info('ring_counter='+str(self.ring_counter))
 		self.mp.flirStack[self.ring_counter, :, :]=frame2D
 		
 		self.frameShape = frame2D.shape
@@ -4288,7 +4289,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.setTrigger('EXTERNAL')
 #		self.mp.slitSpeed = self.mp.slitWidth * self.camFluo.magnification[0] / self.camFluo.getExposureTime()
 		self.camFluo.setSensorMode('PROGRESSIVE')
-		self.camFluo.setLightsheetSpeed(1e-03,mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #value represents time between start of exposure of adjacent lines [s]
+		self.camFluo.setLightsheetSpeed(0.25e-03,mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #value represents time between start of exposure of adjacent lines [s]
 		self.camFluo.getLightsheetSpeed(mode = 'DCAM_IDPROP_INTERNAL_LINEINTERVAL') #stores the value in self.camFluo.lightsheetLineinterval
 		self.camFluo.setReadoutDirection('FORWARD')
 #		self.mp.slitSpeedActual = self.camFluo.lightsheetSpeed * N.abs(self.camFluo.magnification[0]) / self.camFluo.pixelSize
