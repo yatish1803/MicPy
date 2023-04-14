@@ -146,8 +146,8 @@ class Cameras:
 		index = 0
 		width = 800
 		height = 600
-		offsetX = 456 # from top-left corner
-		offsetY = 450 # from top-left corner
+		offsetX = 0 # from top-left corner
+		offsetY = 0 # from top-left corner
 		frameRate = 30
 		sequentialMode = True
 		channels=[2]

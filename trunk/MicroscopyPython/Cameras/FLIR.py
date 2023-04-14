@@ -28,8 +28,8 @@ class FLIRCam(Camera):
     The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 1,region = (0, 1199, 0, 1919), binning = (1, 1), \
-       flipped = (False, False), sequentialMode = False):
+    def __init__(self, settings, expTime = 1, binning = (1, 1), \
+       flipped = (False, False), sequentialMode = False): # initially: region = (0, 1199, 0, 1919) region = (300, 900, 660, 1260)
         """Constructor.
         note: expTime=100 means expTime=100*10^-3*10^6 us
         @param settings: Settings class in L{Settings}"""
@@ -44,7 +44,11 @@ class FLIRCam(Camera):
         self.mode = settings.mode        
         self.camIndex = settings.index        
         self.expTime = expTime
-        self.region = N.asarray(region)
+        self.height = 32 * 19
+        self.width = 32 * 19
+        self.offsetY = 0 #1200/2 - self.height/2
+        self.offsetX = 0 #1920/2 - self.width/2
+        self.region = N.asarray((self.offsetY, self.offsetY + self.height - 1, self.offsetX, self.offsetX + self.width - 1))
         self.binning = N.asarray(binning)
         self.sequentialMode = sequentialMode
         self.flipped = flipped
@@ -99,36 +103,32 @@ class FLIRCam(Camera):
 #                'trying to open an open camera')
 #            return
         
-        try:
             
-            self.nodemap_tldevice = self.cam.GetTLDeviceNodeMap()
-  
+        self.nodemap_tldevice = self.cam.GetTLDeviceNodeMap()
+
 #            self.print_device_info()
-            
-            # Initialize camera
-            self.cam.Init()
-            # Retrieve GenICam nodemap
-            self.nodemap = self.cam.GetNodeMap()
-            # Retrieve transport layer Node Map
-            self.nodemapTL = self.cam.GetTLDeviceNodeMap()
-            # In order to access the node entries, they have to be casted to a pointer type (CEnumerationPtr here)
-            self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
-    
-            # Retrieve entry node from enumeration node
-            self.node_acquisition_mode_choice = self.node_acquisition_mode.GetEntryByName('Continuous') # SingleFrame or Continuous
-    
-            # Retrieve integer value from entry node
-            self.acquisition_mode_choice = self.node_acquisition_mode_choice.GetValue()
-    
-            # Set integer value from entry node as new value of enumeration node
-            self.node_acquisition_mode.SetIntValue(self.acquisition_mode_choice)
-            
-            #self.result &= self.print_device_info()
-    
-            info('Acquisition mode set to your choice...')
-    
-        except PySpin.SpinnakerException as ex:
-            info('Error: %s' % ex)
+        
+        # Initialize camera
+        self.cam.Init()
+        # Retrieve GenICam nodemap
+        self.nodemap = self.cam.GetNodeMap()
+        # Retrieve transport layer Node Map
+        self.nodemapTL = self.cam.GetTLDeviceNodeMap()
+        # In order to access the node entries, they have to be casted to a pointer type (CEnumerationPtr here)
+        self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
+
+        # Retrieve entry node from enumeration node
+        self.node_acquisition_mode_choice = self.node_acquisition_mode.GetEntryByName('Continuous') # SingleFrame or Continuous
+
+        # Retrieve integer value from entry node
+        self.acquisition_mode_choice = self.node_acquisition_mode_choice.GetValue()
+
+        # Set integer value from entry node as new value of enumeration node
+        self.node_acquisition_mode.SetIntValue(self.acquisition_mode_choice)
+        
+        #self.result &= self.print_device_info()
+
+        info('Acquisition mode set to your choice...')
     
         # self.uid = self.bus.getCameraFromIndex(self.index)        
         # self.cam.connect(self.uid)
@@ -137,7 +137,7 @@ class FLIRCam(Camera):
         info('FLIR is open')
         
     def close(self):
-        """Close and uninitialize the camera.
+        """Close and deinitialize the camera.
         
         This method has to be called before the application
         exits."""
@@ -159,7 +159,7 @@ class FLIRCam(Camera):
         except PySpin.SpinnakerException as ex:
             print('Error: %s' % ex)
             
-        self.cam.DeInit()            
+#        self.cam.DeInit()            
         # Deinitialize camera
         self.opened = False
         info('FLIR is closed')
@@ -271,7 +271,7 @@ class FLIRCam(Camera):
         # increment. However, as these values are being set to the maximum,
         # there is no reason to check against the increment.
         node_width = PySpin.CIntegerPtr(self.nodemap.GetNode('Width'))
-
+        info('width can be multiples of %i...' % node_width.GetInc())
         if PySpin.IsAvailable(node_width) and PySpin.IsWritable(node_width):
             node_width.SetValue(self.width)
             info('Width set to %i...' % node_width.GetValue() )
@@ -282,6 +282,7 @@ class FLIRCam(Camera):
         # A maximum is retrieved with the method GetMax(). A node's minimum and
         # maximum should always be a multiple of its increment.
         node_height = PySpin.CIntegerPtr(self.nodemap.GetNode('Height'))
+        info('height can be multiples of %i...' % node_width.GetInc())
         if PySpin.IsAvailable(node_height) and PySpin.IsWritable(node_height):
             node_height.SetValue(self.height)
             info('Height set to %i...' % node_height.GetValue())

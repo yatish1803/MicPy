@@ -4868,7 +4868,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		self.mp.sampleNumberWait = int(N.round(self.mp.timeWait * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberScan = int(N.round(self.mp.timeScan * self.mp.anaOut.getSampleRate()))
-		info(self.mp.sampleNumberScan)
+#		info(self.mp.sampleNumberScan)
 		self.mp.sampleNumberMoveBack = int(N.round(self.mp.timeMoveBack * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
@@ -4888,12 +4888,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		
 		result = N.concatenate([self.mp.flirHigh01, self.mp.flirLow01])
-		info(result.shape)
+#		info(result.shape)
 		result = N.tile(result, self.mp.num_scan_x)
-		info(result.shape)
+#		info(result.shape)
 		
 		self.mp.flirTriggerScan = N.concatenate([result, self.mp.flirRemaining01])
-		info(self.mp.flirTriggerScan.shape)
+#		info(self.mp.flirTriggerScan.shape)
 		#=======================================================================
 		#generate mirror wave						
 #		self.mp.waveWaitMeter = N.ones(self.mp.sampleNumberWait) * self.mp.lowerBound
@@ -4910,25 +4910,25 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
 		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
-		info(self.mp.waveGalvoPositionerVolt.shape)
+#		info(self.mp.waveGalvoPositionerVolt.shape)
 		
 		#generate camera trigger
 		self.mp.camTrigger = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
 		self.mp.camTriggerVolt = self.mp.camTrigger * self.camFluo.settings.triggerVoltage			
-		info(self.mp.camTriggerVolt.shape)
+#		info(self.mp.camTriggerVolt.shape)
 
 		#generate flir trigger
 		self.mp.flirTrigger = N.append(N.append(N.zeros(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
 
 		self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
-		info(self.mp.flirTriggerVolt.dtype)
-		info(self.mp.flirTriggerVolt.shape)
+#		info(self.mp.flirTriggerVolt.dtype)
+#		info(self.mp.flirTriggerVolt.shape)
 		
 		#send anaOut data 	
 		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt.astype(float)]).astype(float)
 #		self.mp.anaOutData = N.stack((self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt), axis=1)
-		info(self.mp.anaOutData.dtype)
-		info(self.mp.anaOutData.shape)
+#		info(self.mp.anaOutData.dtype)
+#		info(self.mp.anaOutData.shape)
 		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)
 		
 	def calcAnaOutDataAreaMode(self):
