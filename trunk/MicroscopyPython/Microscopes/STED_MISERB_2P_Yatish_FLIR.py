@@ -3175,7 +3175,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
 		num_scan_y = int(self.mp.numFramesPerHolo)
 #		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
-#		self.camFlir.startAcquisition()
+		self.camFlir.startAcquisition()
 		self.camPtr=self.camFlir.getCamPointer()
 		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
 		self.numFramesFlir = num_scan_y*num_scan_x 
@@ -4638,7 +4638,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 				#M.getApp().info('AnaIn: Poll ' + str(pollSamples) + ' samples.')
 				
-				data = self.mp.anaIn.getScaledData(pollSamples, self.mp.pollTimeOut);
+				data = self.mp.anaIn.getScaledData(pollSamples, self.mp.pollTimeOut)
 				
 				# check max the last 0.5 ms for signal change (see also self.mp.pollMaxSamples)
 				dataNumSamples = data.shape[1]

@@ -63,7 +63,7 @@ class FLIRCam(Camera):
     def defineCamera(self):
         self.cam_system = PySpin.System.GetInstance()
         
-        self.chosenTrigger = 'software' # or hardware
+        self.chosenTrigger = 'hardware' # or hardware
         
         # Get current library version
         self.cam_version = self.cam_system.GetLibraryVersion()
@@ -171,7 +171,7 @@ class FLIRCam(Camera):
         self.setAOI(self.region)
         self.setBufferHandling()
         self.setTriggerOn()
-        self.cam.BeginAcquisition()
+#        self.cam.BeginAcquisition()
         
     def finaliseFlirAcquisition(self):
 #        self.image.Release()
@@ -310,7 +310,7 @@ class FLIRCam(Camera):
         @rtype: Int"""
         info('Get binning is not implemented for this camera type')
     
-    def setParams(self, expTime, region, binning, sequentialMode):
+    def setParams(self, expTime, region, binning, acquisitionMode):
         """Set acquisition parameters.
         
         In continious mode, acquisition of images is started 
@@ -321,8 +321,7 @@ class FLIRCam(Camera):
         @type region: 4-tuple Int list or numpy array
         @param binning: hardware binning in pixels
         @type binning: 2-tuple Int list or numpy array
-        @param sequentialMode: camera mode
-        @type sequentialMode: Boolean"""
+        @param acquisitionMode: camera mode"""
         
         if not self.opened:
             warning('FLIRCam: Warning, ' + \
@@ -333,7 +332,7 @@ class FLIRCam(Camera):
         # Need to stop acquisition. Otherwise an error occurs!
         if self.acqStarted:
             self.cam.EndAcquisition()
-        self.setMode(sequentialMode)
+        self.setMode(acquisitionMode=2)
         self.setExposureTime(expTime)
         self.setBinning(binning)
         self.setAOI(region)
@@ -577,7 +576,7 @@ class FLIRCam(Camera):
 #        self.setAcquisitionTime()
 #        return self.frame.copy()
     
-    def setMode(self, sequentialMode = False):
+    def setMode(self, acquisitionMode):
         """Sets the camera mode. If sequentialMode is True, single images are
         acquired. If False, images are acquired continuously.
         Annotation:
@@ -590,7 +589,7 @@ class FLIRCam(Camera):
         """
         node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
             
-        if sequentialMode==True: # change to sequentialMode    
+        if acquisitionMode==0: # change to sequentialMode    
             # Retrieve entry node from enumeration node
             node_acquisition_mode_singleFrame = node_acquisition_mode.GetEntryByName('SingleFrame')
             # Retrieve integer value from entry node
@@ -600,7 +599,7 @@ class FLIRCam(Camera):
                 
             info('Camera set to sequential mode!')
             
-        elif sequentialMode==False: # change to continuous
+        elif acquisitionMode==1: # change to continuous
             # Retrieve entry node from enumeration node
             node_acquisition_mode_continuous = node_acquisition_mode.GetEntryByName('Continuous')
             # Retrieve integer value from entry node
@@ -609,12 +608,25 @@ class FLIRCam(Camera):
             node_acquisition_mode.SetIntValue(acquisition_mode_continuous)
             
             info('Camera set to continuous mode!')
-            
-    def setUserFunctionAfterReadout(self, function):
-        self._userFunctionAfterReadout = function
         
-    def setUserFunctionAfterReadoutOnce(self, function):
-        self._userFunctionAfterReadout = function
+        elif acquisitionMode==2: # change to multi-frame
+            # Retrieve entry node from enumeration node
+            node_acquisition_mode_multiFrame = node_acquisition_mode.GetEntryByName('MultiFrame')
+            # Retrieve integer value from entry node
+            acquisition_mode_multiFrame = node_acquisition_mode_multiFrame.GetValue()
+            # Set integer value from entry node as new value of enumeration node
+            node_acquisition_mode.SetIntValue(acquisition_mode_multiFrame)
+            
+            info('Camera set to multiFrame mode!')
+            
+    def setMultiFrameParams(self, frameNum, scanTime):
+            self.cam.AcquisitionFrameCount.SetValue(frameNum)
+            info('Acquisition Frame Count set to %s ...\n' % frameNum) 
+            
+            timePeriod = scanTime/frameNum
+            frameRate = int(1.0/timePeriod)
+            self.cam.AcquisitionFrameRate.SetValue(frameRate)
+            info('Acquisition Frame Rate set to %s ...\n' % frameRate)
         
     def printBuildInfo(self):
         """
@@ -694,33 +706,22 @@ class FLIRCam(Camera):
         
         # Retrieve entry node from enumeration node
 #        node_newestonly = node_bufferhandling_mode.GetEntryByName('NewestOnly')
-        node_newestonly = node_bufferhandling_mode.GetEntryByName('NewestFirst')
-        if not PySpin.IsAvailable(node_newestonly) or not PySpin.IsReadable(node_newestonly):
+        node_chooseBufferMode = node_bufferhandling_mode.GetEntryByName('OldestFirst') # or Newest First
+        if not PySpin.IsAvailable(node_chooseBufferMode) or not PySpin.IsReadable(node_chooseBufferMode):
             info('Unable to set stream buffer handling mode.. Aborting...')
         
         # Retrieve integer value from entry node
-        node_newestonly_mode = node_newestonly.GetValue()
+        node_BufferMode = node_chooseBufferMode.GetValue()
         #    print('node_newestonly_mode='+str(node_newestonly_mode))
         # Set integer value from entry node as new value of enumeration node
-        node_bufferhandling_mode.SetIntValue(node_newestonly_mode)
+        node_bufferhandling_mode.SetIntValue(node_BufferMode)
         
     def startAcquisition(self):
         '''
         Starts the acquisition. 
         Camera always running in continuous mode.
         '''
-        if self.acqStarted == False:
-            self.setBufferHandling()
-            self.setBitDepth()
-            self.acqStarted = True
-            
-        if self.opened:
-            self.cam.BeginAcquisition()
-
-        else:
-            info('Camera is not opened. Can not start acquisition.')
-        return
-        
+        self.cam.BeginAcquisition()
 
     def stopAcquisition(self, deInit=True):
         '''
