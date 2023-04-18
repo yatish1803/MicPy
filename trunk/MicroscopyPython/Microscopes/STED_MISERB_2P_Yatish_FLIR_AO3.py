@@ -599,6 +599,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			#measurement control parameters
 			self.measDir = None
 			
+			self.num_scan_x = None
 			self.numFramesPerHolo = None
 			self.numFrames = None
 			self.currentFrame = 0
@@ -3172,15 +3173,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		width = self.camFlir.getFrameSizeFromCamera()[1]
 #		self.height = 32*19
 #		self.width = 32*19
-		self.mp.num_scan_x = int(self.camFluo.chipSize[0]/self.mp.slitWidth)
+		self.mp.num_scan_x = 32 #int(self.camFluo.chipSize[0]/self.mp.slitWidth)
 		num_scan_y = int(self.mp.numFramesPerHolo)
 		
-				#compute anaOut data
+		#compute anaOut data
 		self.calcAnaOutDataLightSheet()  
 		
-		self.camFlir.setMultiFrameParams(self.mp.num_scan_x, self.mp.timeScan)
-#		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
-		self.camFlir.startAcquisition()
 		self.camPtr=self.camFlir.getCamPointer()
 		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
 		self.numFramesFlir = num_scan_y*self.mp.num_scan_x 
@@ -3227,19 +3225,15 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					self.mp.anaOut.start()
 # =============================================================================
 					# here comes the flir cam methods
-#					time_before_loop = clock()
 					for self.index_scan_x in range(self.mp.num_scan_x):
 						self.ring_counter = self.ring_counter + 1
 						time_before_capture = clock()
-#						self.camFlir.grabImageOnTrigger()
 #						self.node_softwaretrigger_cmd.Execute()
 						self.captured_frame = self.camPtr.GetNextImage(1000)
-#						info('ring_counter= '+str(self.ring_counter))
+
 						self.storeFlirStackInThread()
 						
 						self.captured_frame.Release()
-#						if self.index_scan_x < num_scan_x-1:
-#							sleep(0.013)
 
 						info('Measurement info: BFP ring #'+str(self.index_scan_x+1)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
 					
@@ -3423,8 +3417,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			# save as .mat file
 		info('Wait! Saving HDF5 file for BFP-rings')
 		self.saveFlirStack()
-#		self.mp.saveFlirStackThread = thr.Thread(target=self.saveFlirStack)
-#		self.mp.saveFlirStackThread.start()		
+##		self.mp.saveFlirStackThread = thr.Thread(target=self.saveFlirStack)
+##		self.mp.saveFlirStackThread.start()		
 		#finalize measurement
 		self.finalizeMeasurement()
 		
@@ -4936,22 +4930,22 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
 		#=======================================================================
 #		self.mp.num_scan_x = int(self.mp.timeScan/10E-3) # assuming, one ring image saved in 10 ms
-#		self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
-#		self.mp.sampleNumberFlirRemaining = int(self.mp.sampleNumberScan % self.mp.num_scan_x)
+		self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
+		self.mp.sampleNumberFlirRemaining = int(self.mp.sampleNumberScan % self.mp.num_scan_x)
 		
-		self.mp.timeFlirHigh = 1E-3 # 1 ms of trigger signal
+		self.mp.timeFlirHigh = 1E-3 # 1 ms of trigger signal high
 		
 		self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
-		self.mp.sampleNumberFlirLow = self.mp.sampleNumberScan - self.mp.sampleNumberFlirHigh
+		self.mp.sampleNumberFlirLow = self.mp.sampleNumberFlirScanPiece - self.mp.sampleNumberFlirHigh
 
 		self.mp.flirHigh01 = N.ones((self.mp.sampleNumberFlirHigh,), dtype=int) # sampleNumberFlirHigh is same in all num_scan_x pieces
 		self.mp.flirLow01 = N.zeros((self.mp.sampleNumberFlirLow,), dtype=int)
-#		self.mp.flirRemaining01 = N.zeros((self.mp.sampleNumberFlirRemaining,), dtype=int)
+		self.mp.flirRemaining01 = N.zeros((self.mp.sampleNumberFlirRemaining,), dtype=int)
 		
 		
 		result = N.concatenate([self.mp.flirHigh01, self.mp.flirLow01])
 #		info(result.shape)
-#		result = N.tile(result, self.mp.num_scan_x)
+		result = N.tile(result, self.mp.num_scan_x)
 #		info(result.shape)
 		
 		self.mp.flirTriggerScan = N.concatenate([result, self.mp.flirRemaining01])
@@ -4980,7 +4974,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		info(self.mp.camTriggerVolt.shape)
 
 		#generate flir trigger
-		self.mp.flirTrigger = N.append(N.zeros(self.mp.sampleNumberWait), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+		self.mp.flirTrigger = N.append(N.append(N.zeros(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
 
 		self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
 #		info(self.mp.flirTriggerVolt.dtype)

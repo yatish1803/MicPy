@@ -1,4 +1,4 @@
-  #***** FLIR.py *****
+#***** FLIR.py *****
 
 # This file contains the definition of the FLIR/Point Grey Research class that can be
 # used to interface to PGR/FLIR cameras.
@@ -28,8 +28,7 @@ class FLIRCam(Camera):
     The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 1, binning = (1, 1), \
-       flipped = (False, False), sequentialMode = False): # initially: region = (0, 1199, 0, 1919) region = (300, 900, 660, 1260)
+    def __init__(self, settings, expTime = 1, binning = (1, 1), flipped = (False, False), sequentialMode = False): # initially: region = (0, 1199, 0, 1919) region = (300, 900, 660, 1260)
         """Constructor.
         note: expTime=100 means expTime=100*10^-3*10^6 us
         @param settings: Settings class in L{Settings}"""
@@ -115,20 +114,7 @@ class FLIRCam(Camera):
         # Retrieve transport layer Node Map
         self.nodemapTL = self.cam.GetTLDeviceNodeMap()
         # In order to access the node entries, they have to be casted to a pointer type (CEnumerationPtr here)
-        self.node_acquisition_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('AcquisitionMode'))
-
-        # Retrieve entry node from enumeration node
-        self.node_acquisition_mode_choice = self.node_acquisition_mode.GetEntryByName('Continuous') # SingleFrame or Continuous
-
-        # Retrieve integer value from entry node
-        self.acquisition_mode_choice = self.node_acquisition_mode_choice.GetValue()
-
-        # Set integer value from entry node as new value of enumeration node
-        self.node_acquisition_mode.SetIntValue(self.acquisition_mode_choice)
-        
-        #self.result &= self.print_device_info()
-
-        info('Acquisition mode set to your choice...')
+        self.setMode(acquisitionMode=1)
     
         # self.uid = self.bus.getCameraFromIndex(self.index)        
         # self.cam.connect(self.uid)
@@ -171,7 +157,7 @@ class FLIRCam(Camera):
         self.setAOI(self.region)
         self.setBufferHandling()
         self.setTriggerOn()
-#        self.cam.BeginAcquisition()
+        self.cam.BeginAcquisition()
         
     def finaliseFlirAcquisition(self):
 #        self.image.Release()
@@ -332,7 +318,7 @@ class FLIRCam(Camera):
         # Need to stop acquisition. Otherwise an error occurs!
         if self.acqStarted:
             self.cam.EndAcquisition()
-        self.setMode(acquisitionMode=2)
+        self.setMode(acquisitionMode=1)
         self.setExposureTime(expTime)
         self.setBinning(binning)
         self.setAOI(region)
@@ -373,22 +359,21 @@ class FLIRCam(Camera):
         return (self.height, self.width)
     
     def setFrameRate(self, frameRate):
-        '''
-        Theoretical possible frameRate
-        Bandwidth: possibly 370MB/s
-        BPP( Bites per Pixel): 8bit = 1BPP, 12bit = 1.5BPP, 16bit = 2BPP
-        FrameRate = (Bandwidth/ (W x H x BPP)) / Number of Cameras
-        Only reasonable in continuous mode.
-        '''
-        if self.sequentialMode:
-            info('Camera is running in sequential mode! FrameRate can not be set.')
-        else:
-            if (1./self.expTime) <= frameRate:
-                info('The FRAME_RATE exceeds the maximum possible RATE at the current EXPOSURE_TIME!')
-            else:
-                self.setProperty('FRAME_RATE', 'absValue', frameRate)
-                self.frameRate = frameRate
-                info('FRAME_RATE set to {}'.format(frameRate))
+
+        # Enable automatic frame rate adjustment
+        framerate_enable_node = PySpin.CBooleanPtr(self.nodemap.GetNode("AcquisitionFrameRateEnable"))
+        if not PySpin.IsAvailable(framerate_enable_node) or not PySpin.IsWritable(framerate_enable_node):
+            print("Unable to enable frame rate adjustment. Aborting...")
+
+        framerate_enable_node.SetValue(False)
+        # Set the acquisition frame rate to 'frameRate' fps
+        framerate_node = PySpin.CFloatPtr(self.nodemap.GetNode("AcquisitionFrameRate"))
+        if not PySpin.IsAvailable(framerate_node) or not PySpin.IsWritable(framerate_node):
+            print("Unable to set frame rate. Aborting...")
+
+        frameRate = framerate_node.SetValue(frameRate)
+        info('Acquisition Frame Rate is set to %s ...\n' % frameRate)
+#        return frameRate
     
     def checkAcquisitionReady(self):
         """
@@ -559,23 +544,6 @@ class FLIRCam(Camera):
             info('Error: %s' % ex)
         return self.frame.copy()
     
-#    def _getData(self):
-#        """
-#        Not used!
-#        Might be needed for the camera class
-#        """
-#        try:
-#            image = self.cam.retrieveBuffer()
-#            # Adapt to use the format specified
-#            newImage = image.convert(PyCap2.PIXEL_FORMAT.MONO16)
-#            
-#            self.frame = newImage.getData().reshape(-1, image.getCols())
-#        except PyCap2.Fc2error as fc2Err:
-#            print 'Error retrieving buffer : %s' % fc2Err
-#
-#        self.setAcquisitionTime()
-#        return self.frame.copy()
-    
     def setMode(self, acquisitionMode):
         """Sets the camera mode. If sequentialMode is True, single images are
         acquired. If False, images are acquired continuously.
@@ -620,13 +588,20 @@ class FLIRCam(Camera):
             info('Camera set to multiFrame mode!')
             
     def setMultiFrameParams(self, frameNum, scanTime):
-            self.cam.AcquisitionFrameCount.SetValue(frameNum)
-            info('Acquisition Frame Count set to %s ...\n' % frameNum) 
-            
-            timePeriod = scanTime/frameNum
-            frameRate = int(1.0/timePeriod)
-            self.cam.AcquisitionFrameRate.SetValue(frameRate)
-            info('Acquisition Frame Rate set to %s ...\n' % frameRate)
+#        info('Scan time is equal to %s ...\n' % scanTime)
+#        frameRate = self.setFrameRate()
+#        timePeriod = int(1.0/frameRate)
+#        info('Time Period set to %s ...\n' % timePeriod)
+#        frameNum = int(scanTime / timePeriod)
+#        self.cam.AcquisitionFrameCount.SetValue(frameNum)
+#        info('Acquisition Frame Count set to %s ...\n' % frameNum) 
+        self.cam.AcquisitionFrameCount.SetValue(frameNum)
+        info('Acquisition Frame Count set to %s ...\n' % frameNum) 
+        
+        timePeriod = scanTime/frameNum
+        frameRate = int(1.0/timePeriod)
+        info('Try setting Frame Rate to %s ...\n' % frameRate) 
+        self.setFrameRate(frameRate)
         
     def printBuildInfo(self):
         """
@@ -683,18 +658,6 @@ class FLIRCam(Camera):
         
         self.cam.setProperty(**settings)
     
-    def getParam(self):
-        '''
-        Not sure what is coming in here!
-        '''
-        pass
-    
-    def setParam(self):
-        '''
-        Not sure what is coming in here!
-        '''
-        pass
-    
     def setBufferHandling(self):
         
         sNodemap = self.cam.GetTLStreamNodeMap()
@@ -746,6 +709,11 @@ class FLIRCam(Camera):
     def printFrameCount(self):
         info('FrameCount: %d' %self.currentFrame)
         
+    def setEnumValue(self, node_name, entry_name):
+        node_to_set = PySpin.CEnumerationPtr(self.nodemap.GetNode(node_name))
+        entry_to_set = node_to_set.GetEntryByName(entry_name)
+        entry_value = entry_to_set.GetValue()
+        node_to_set.SetIntValue(entry_value)
     def setTriggerOn(self):
         """
         This function configures the camera to use a trigger. First, trigger mode is
@@ -766,57 +734,33 @@ class FLIRCam(Camera):
         # The trigger must be disabled in order to configure whether the source
         # is software or hardware.
 
-        node_trigger_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerMode'))
-
-        node_trigger_mode_off = node_trigger_mode.GetEntryByName('Off')
-
-        node_trigger_mode.SetIntValue(node_trigger_mode_off.GetValue())
+        self.setEnumValue("TriggerMode", "Off")
 
         info('Trigger mode disabled...')
 
         # Set TriggerSelector to FrameStart
         # For this example, the trigger selector should be set to frame start.
         # This is the default for most cameras.
-        node_trigger_selector= PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerSelector'))
-
-        node_trigger_selector_framestart = node_trigger_selector.GetEntryByName('FrameStart')
-
-        node_trigger_selector.SetIntValue(node_trigger_selector_framestart.GetValue())
+        self.setEnumValue("TriggerSelector", "FrameStart")
 
         info('Trigger selector set to frame start...')
-
-        # Select trigger source
-        # The trigger source must be set to hardware or software while trigger
-        # mode is off.
-        node_trigger_source = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerSource'))
-        node_trigger_activation = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerActivation')) # basically polarity
-        node_trigger_overlap = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerOverlap'))
         
         if self.chosenTrigger == 'software':
-            node_trigger_source_software = node_trigger_source.GetEntryByName('Software')
-
-            node_trigger_source.SetIntValue(node_trigger_source_software.GetValue())
+            self.setEnumValue("TriggerMode", "On")
+            info('Trigger mode turned back on...')
+            
+            self.setEnumValue("TriggerSource", "Software")
             info('Trigger source set to software...')
 
         elif self.chosenTrigger == 'hardware':
-            node_trigger_source_hardware = node_trigger_source.GetEntryByName('Line0')
-            node_trigger_source.SetIntValue(node_trigger_source_hardware.GetValue())
-            
-            node_trigger_activation_hardware = node_trigger_activation.GetEntryByName('RisingEdge')
-            node_trigger_activation.SetIntValue(node_trigger_activation_hardware.GetValue())
-            
+            self.setEnumValue("TriggerMode", "On")
+            info('Trigger mode turned back on...')
+            self.setEnumValue("TriggerSource", "Line3")
+            self.setEnumValue("TriggerActivation", "RisingEdge")
+            self.setEnumValue("TriggerOverlap","ReadOut")
+#            self.setEnumValue("LineSelector", "Line3")
+#            self.setEnumValue("LineMode", "Trigger")
             info('Trigger source set to hardware...')
-            
-            node_trigger_overlap_selector = node_trigger_overlap.GetEntryByName('ReadOut')
-            node_trigger_overlap.SetIntValue(node_trigger_overlap_selector.GetValue())
-        
-        # Turn trigger mode on
-        # Once the appropriate trigger source has been set, turn trigger mode
-        # on in order to retrieve images using the trigger.
-        node_trigger_mode_on = node_trigger_mode.GetEntryByName('On')
-
-        node_trigger_mode.SetIntValue(node_trigger_mode_on.GetValue())
-        info('Trigger mode turned back on...')
             
     def grabImageOnTrigger(self):
         """
