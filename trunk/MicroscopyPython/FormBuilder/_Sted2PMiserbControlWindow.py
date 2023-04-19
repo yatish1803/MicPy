@@ -18,7 +18,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	def __init__( self, parent ):
 		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"STED-MISERB Control Window", pos = wx.DefaultPosition, size = wx.Size( 675,444 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
 		
-		self.SetSizeHintsSz( wx.Size( 675,405 ), wx.Size( 675,-1 ) )
+		self.SetSizeHintsSz( wx.Size( 750,480 ), wx.Size( 750,-1 ) )
 		
 		smMainSizer = wx.BoxSizer( wx.VERTICAL )
 		
@@ -1429,8 +1429,16 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.b_stedTakePower = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Power", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.b_stedTakePower, 0, wx.LEFT|wx.RIGHT, 5 )
+		#edit on 19.04
+		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
+		self.m_staticText1041 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText1041.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText1041, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
+		self.tc_flirCamExp = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer61211.Add( self.tc_flirCamExp, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		########
 		fgSizer61211.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
 		fgSizer18.Add( fgSizer61211, 1, wx.EXPAND, 5 )
@@ -1735,6 +1743,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_galvoBPI.Bind( wx.EVT_TEXT_ENTER, self.onGalvoBPI )
 		self.tc_fluoCamExp.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExp )
 		self.tc_fluoCamExp.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExp )
+		#edited 19.04
+#		self.tc_flirCamExp.Bind( wx.EVT_KILL_FOCUS, self.onFlirCamExp )
+		self.tc_flirCamExp.Bind( wx.EVT_TEXT_ENTER, self.onFlirCamExp )
+		####
 		self.cb_measUseExc.Bind( wx.EVT_CHECKBOX, self.onMeasUseExc )
 		self.tc_powerExc.Bind( wx.EVT_KILL_FOCUS, self.onPowerExc )
 		self.tc_powerExc.Bind( wx.EVT_TEXT_ENTER, self.onPowerExc )
@@ -2176,7 +2188,11 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	
 	def onFluoCamExp( self, event ):
 		event.Skip()
-	
+		
+	#edited 19.04
+	def onFlirCamExp( self, event ):
+		event.Skip()
+	#######
 	
 	def onMeasUseExc( self, event ):
 		event.Skip()

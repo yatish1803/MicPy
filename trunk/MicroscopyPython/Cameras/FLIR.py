@@ -28,9 +28,9 @@ class FLIRCam(Camera):
     The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 1, binning = (1, 1), flipped = (False, False), sequentialMode = False): # initially: region = (0, 1199, 0, 1919) region = (300, 900, 660, 1260)
+    def __init__(self, settings, expTime = 0.08*1e+3, binning = (1, 1), flipped = (False, False), sequentialMode = False): # initially: region = (0, 1199, 0, 1919) region = (300, 900, 660, 1260)
         """Constructor.
-        note: expTime=100 means expTime=100*10^-3*10^6 us
+        note: it's in micro seconds
         @param settings: Settings class in L{Settings}"""
         
         # Initialize the base classs
@@ -45,9 +45,9 @@ class FLIRCam(Camera):
         self.expTime = expTime
         self.height = 32 * 19
         self.width = 32 * 19
-        self.offsetY = 0 #1200/2 - self.height/2
-        self.offsetX = 0 #1920/2 - self.width/2
-        self.region = N.asarray((self.offsetY, self.offsetY + self.height - 1, self.offsetX, self.offsetX + self.width - 1))
+        self.offsetY = 1200/2 - self.height/2
+        self.offsetX = 1920/2 - self.width/2
+        self.region = N.array([self.offsetY, self.offsetY + self.height - 1, self.offsetX, self.offsetX + self.width - 1])
         self.binning = N.asarray(binning)
         self.sequentialMode = sequentialMode
         self.flipped = flipped
@@ -149,13 +149,16 @@ class FLIRCam(Camera):
         # Deinitialize camera
         self.opened = False
         info('FLIR is closed')
-    def prepareFlirAcquisition(self):
+        
+    def initFlirAcquisition(self):
         self.defineCamera()
         self.open()
         self.setExposureTime(self.expTime)
         self.setBitDepth()
         self.setAOI(self.region)
         self.setBufferHandling()
+        
+    def prepareFlirAcquisition(self):
         self.setTriggerOn()
         self.cam.BeginAcquisition()
         
@@ -163,14 +166,14 @@ class FLIRCam(Camera):
 #        self.image.Release()
         self.setTriggerOff()
         self.cam.EndAcquisition()
-        self.cam.DeInit()
-        del self.cam
-        # Clear camera list before releasing system
-        self.cam_list.Clear()
+#        self.cam.DeInit()
+#        del self.cam
+#        # Clear camera list before releasing system
+#        self.cam_list.Clear()
         # Release system instance
 #        self.cam_system.ReleaseInstance()
         
-    def setExposureTime(self, expTime):
+    def setExposureTime(self, exposureTime):
         """Sets the exposure time.
         
         @param expTime: Exposure time in seconds.
@@ -199,10 +202,11 @@ class FLIRCam(Camera):
 
         # Ensure desired exposure time does not exceed the maximum
 #        exposure_time_to_set = 500000.0
-        self.expTime = min(self.cam.ExposureTime.GetMax(), self.expTime*1.e-03*1.e06)
-        info('exposure time(us) actually set='+str(expTime))
+        self.expTime = min(self.cam.ExposureTime.GetMax(), exposureTime)
+        info('exposure time(us) put for setting ='+str(exposureTime))
         self.cam.ExposureTime.SetValue(self.expTime)
         info('Shutter time set to %s us...\n' % self.expTime) 
+        return self.expTime
 #        self.expTime = expTime*1.e-03
     
     def setAOI(self,region):
@@ -794,11 +798,7 @@ class FLIRCam(Camera):
         :param nodemap: Transport layer device nodemap.
         :type nodemap: INodeMap
         """
-        node_trigger_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('TriggerMode'))
-
-        node_trigger_mode_off = node_trigger_mode.GetEntryByName('Off')
-
-        node_trigger_mode.SetIntValue(node_trigger_mode_off.GetValue())
+        self.setEnumValue("TriggerMode", "Off")
         
     def acquireToSaveFrames(self,frame_index):
         """

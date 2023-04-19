@@ -112,6 +112,7 @@ ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
 
 # ***** setup FLIR cam *****
 flir=FLIRCam(Settings.Cameras.Grasshopper3LabB4)
+flir.initFlirAcquisition()
 
 #flir.open() 
 #
@@ -136,11 +137,11 @@ flir=FLIRCam(Settings.Cameras.Grasshopper3LabB4)
 # ***** setup the PI motors *****
 stage = PI_C863_GCS2_Controller(Settings.Positioners.PI_C863_Controller.LabB4)
 #stage = Dummy_PI_C863_GCS2_Controller(Settings.Positioners.PI_C863_Controller.LabB4)
-stageCtrlWindow = PositionerControlWindow(stage, (1800,650), 'PI Stage Control')	
+stageCtrlWindow = PositionerControlWindow(stage, (int(1240/1.5),int(410/1.5)), 'PI Stage Control')	
 
 # ***** setup the rotator *****
 rotator = MotionController(0, Settings.Positioners.MotionController.LabB4, scopeWindow=None)
-rotCtrlWindow = RotatorControlWindow(rotator,(1295, 650),title = 'Rotator Control')
+rotCtrlWindow = RotatorControlWindow(rotator,(int(1970/1.5), int(950/1.5)),title = 'Rotator Control')
 
 
 # ***** setup the galvo *****
@@ -148,8 +149,8 @@ galvoPos = AnalogPositioner(Settings.Positioners.AnalogPositioner.LabB4.GalvoMir
 #galvoPos = DummyLaserScanner(None, Settings.Positioners.AnalogPositioner.LabB4.GalvoMirror)
 galvoPos.open()
 galvoPosCtrlWindow = PositionerControlWindow(galvoPos, \
-	(1540,650), 'Mirror Control (static)')
-galvoPosScanCtrlWindow = MiserbScanMirrorWindow(galvoPos, (2050 ,780), \
+	(int(1600/1.5), int(410/1.5)), 'Mirror Control (static)')
+galvoPosScanCtrlWindow = MiserbScanMirrorWindow(galvoPos, (int(2375/1.5) ,int(950/1.5)), \
 	mirrorGui = galvoPosCtrlWindow, title = 'Mirror Control (scan)')
 app.shellWindow.todoOnClose.extend([galvoPosScanCtrlWindow.Close])
 
@@ -193,7 +194,7 @@ sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microsc
 #sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, stage,\
 #				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 
-smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(1875, 950))
+smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(int(2700/1.5), int(1280/1.5)))
 
 #set Control window for laser to STED MISERB Control Window
 cob.controlWindow = smCtrlWin

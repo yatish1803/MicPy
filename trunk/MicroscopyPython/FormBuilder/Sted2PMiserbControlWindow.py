@@ -840,6 +840,14 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		except ValueError:
 			self.update('Measurement')
 			
+	##edit 19.04
+	def onFlirCamExp(self, event):
+		try: 
+			self.mic.setMeasPar( 'tExpFlir', float(self.tc_flirCamExp.GetValue())*1E+3)
+		except ValueError:
+			self.update('Measurement')
+	
+	#####
 	def onMeasUseExc(self, event):
 		try: 
 			self.mic.setMeasPar( 'useExc', bool(self.cb_measUseExc.GetValue()))
@@ -1201,6 +1209,9 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.tc_galvoBPI.SetValue(str(self.mic.mp.galvoBPI))
 			
 			self.tc_fluoCamExp.SetValue(str(self.mic.mp.tExp*1E3))
+			#edit 19.04
+			self.tc_flirCamExp.SetValue(str(self.mic.mp.tExpFlir*1E-3))
+			###
 			self.cb_measUseExc.SetValue(bool(self.mic.mp.useExc))
 			self.tc_powerExc.SetValue(str(self.mic.mp.powerExc*1E3))
 			self.tc_slitWidth.SetValue(str(self.mic.mp.slitWidth))			
