@@ -140,6 +140,9 @@ class HoloPar:
 			#	mirror=True, center=self.center, charge=self.charge, step=self.step)
 			holo.miserbLattice(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, \
 							self.refIndex, self.PairOfStripes, self.epsilon, self.zSLM, self.sampleFactor, self.krScaleFactor, mirror=True, center=self.center)
+		elif self.type == 'rectBessel':	
+			holo.rectBessel(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, \
+							self.refIndex, self.PairOfStripes, self.epsilon, self.zSLM, self.sampleFactor, self.krScaleFactor, mirror=True, center=self.center)
 	
 		else:
 			M.application.warning("HoloPar: Type of Hologram '%s' not supported. Abort!" %(self.type))
@@ -5484,10 +5487,13 @@ class STED_MISERB_SLM_D2D:
 		
 		
 		#create the two hologram objects, one for each beam, and initialize
-		self.H491 = Holograms.MiserbHologram(self.holoSize, self.settings.center491nm, \
-						self.settings.angleToNormal, self.settings.maxPhase491nm)
-						#self.settings.angleToNormal, self.settings.maxPhase491nm+1)
-		
+#		self.H491 = Holograms.MiserbHologram(self.holoSize, self.settings.center491nm, \
+#						self.settings.angleToNormal, self.settings.maxPhase491nm)
+#						#self.settings.angleToNormal, self.settings.maxPhase491nm+1)
+		self.H491 = Holograms.Beam(self.holoSize, self.settings.center491nm, \
+				self.settings.angleToNormal, self.settings.maxPhase491nm)
+				#self.settings.angleToNormal, self.settings.maxPhase491nm+1)
+						
 		self.H560 = Holograms.MiserbHologram(self.holoSize, self.settings.center560nm, \
 						self.settings.angleToNormal, self.settings.maxPhase560nm)
 						#self.settings.angleToNormal, self.settings.maxPhase560nm+1)
