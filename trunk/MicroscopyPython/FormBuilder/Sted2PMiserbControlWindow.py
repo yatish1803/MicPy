@@ -290,6 +290,40 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		except ValueError:
 			self.update('HoloPars')"""
 			#########
+	def onSmHpExGaussFilt(self, event):
+		try: 
+			if event.GetEventType() == wx.wxEVT_COMMAND_TEXT_ENTER:
+				self.mic.setHoloPar('ex','gaussFilter', float(self.tc_smHpExGaussFilt.GetValue()), \
+					self.cb_smHpAutoApplyHa.GetValue(),self.cb_smApplyCorrHoloHa.GetValue())
+			elif event.GetEventType() == wx.wxEVT_KILL_FOCUS:
+				self.mic.setHoloPar('ex','gaussFilter', float(self.tc_smHpExGaussFilt.GetValue()), \
+					False)
+		except ValueError:
+			self.update('HoloPars')
+	
+	
+	def onSmHpExBeamCentre(self, event):
+		try: 
+			if event.GetEventType() == wx.wxEVT_COMMAND_TEXT_ENTER:
+				self.mic.setHoloPar('ex','zCentre', float(self.tc_smHpExBeamCentre.GetValue()), \
+					self.cb_smHpAutoApplyHa.GetValue(),self.cb_smApplyCorrHoloHa.GetValue())
+			elif event.GetEventType() == wx.wxEVT_KILL_FOCUS:
+				self.mic.setHoloPar('ex','zCentre', float(self.tc_smHpExBeamCentre.GetValue()), \
+					False)
+		except ValueError:
+			self.update('HoloPars')
+			
+	def onSmHpExBeamLength(self, event):
+		try: 
+			if event.GetEventType() == wx.wxEVT_COMMAND_TEXT_ENTER:
+				self.mic.setHoloPar('ex','zLength', float(self.tc_smHpExBeamLength.GetValue()), \
+					self.cb_smHpAutoApplyHa.GetValue(),self.cb_smApplyCorrHoloHa.GetValue())
+			elif event.GetEventType() == wx.wxEVT_KILL_FOCUS:
+				self.mic.setHoloPar('ex','zLength', float(self.tc_smHpExBeamLength.GetValue()), \
+					False)
+		except ValueError:
+			self.update('HoloPars')
+						
 	def onSmHpStedPAx(self, event):
 		try: 
 			if event.GetEventType() == wx.wxEVT_COMMAND_TEXT_ENTER:
@@ -947,6 +981,9 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.tc_smHpExPy.ChangeValue(str(self.mic.hpEx.py))
 			self.tc_smHpExOffset.ChangeValue(str(self.mic.hpEx.offset/N.pi))
 			self.tc_smHpExPAx.ChangeValue(str(self.mic.hpEx.pAx))
+			self.tc_smHpExBeamCentre.ChangeValue(str(self.mic.hpEx.zCentre))
+			self.tc_smHpExBeamLength.ChangeValue(str(self.mic.hpEx.zLength))
+			self.tc_smHpExGaussFilt.ChangeValue(str(self.mic.hpEx.gaussFilter))
 			#edit yatish
 			self.tc_smHpExNAex.SetValue(str(self.mic.getBeamNAex()))
 			###

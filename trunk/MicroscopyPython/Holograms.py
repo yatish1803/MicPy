@@ -10,6 +10,7 @@ import scipy as Scip
 from scipy.special.orthogonal import genlaguerre
 from scipy.special import airy
 from scipy import misc
+from scipy import ndimage
 
 
 from MicroscopyPython.Core import info, warning	
@@ -578,14 +579,14 @@ class Hologram(object):
 		In this way the grating in x and y direction can be steered separately.
 		
 		Warning: Calculation of pGr aGr and is wrong! (x and y direction can not be steered separately!!!!) I didn't change it to avoid manipulation of running microscopes or scripts. 
-		See method "genGrating" in class "MiserbHologram" for correct calculation of pGr and aGr!     
+		See method "genGrating" in class "MiserbHologram" for correct calculation of pGr and aGr!	 
 		
 		NOTE: 	if slope is True see self.generateBlazedGrating 
 				if slope is False see self.genGratingWOSlope
 		
 		Parameters
 		----------
-    	px :	float
+		px :	float
 				period of grating in x - direction, in pixels
 		py:		float
 				period of grating in y - direction, in pixels
@@ -917,7 +918,62 @@ class Hologram(object):
 		self.dataArray = axicon.astype(N.float32)
 		return self
 
-	
+	def genRectBessel(self, pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, gaussFilter, magnification, sampleFactor, center=None):
+		self.convertToRadians()
+		
+		kx,ky=self.getCoordinateSystemKSpace()
+		dkx=2*N.pi/(self.size[0]*pixelPitch)/sampleFactor
+		dky=2*N.pi/(self.size[1]*pixelPitch)/sampleFactor
+		kr=N.sqrt((kx*dkx)**2+(ky*dky)**2)
+		
+		k0=2.0*N.pi/wavelength
+		kz=N.sqrt(N.array(k0**2-kr**2,dtype=complex))
+
+		zCentreSLM=zCentre*10**-6/magnification**2
+		zLengthSLM=zLength*10**-6/magnification**2
+		gaussFilterSLM=gaussFilter*10**-6/magnification**2
+		
+		NA = refIndex*N.sin(N.arctan(wavelength / (pAx * pixelPitch)))
+		info('NA= '+str(NA))
+		#NAMaxSLM=gaussFilter*magnification
+		NASLM=NA*magnification
+		
+		kz0=k0*N.sqrt((1-NASLM**2))	
+		#kzMin=k0*N.sqrt((1-NAMaxSLM**2))		
+		self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zCentreSLM)*N.exp(-(kz-kz0)**2*gaussFilterSLM**2/4)
+		#self.hannFilter=0.5*(1+N.cos((kz-kz0)*N.pi/(kzMin-kz0)))*((kz>(kzMin))*1.0)*((kz<(2*kz0-kzMin))*1.0)
+		#self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zSLM)*self.hannFilter
+		info('EFieldFT_max= '+str(self.EFieldFT.max()))
+		self.EField=N.fft.ifftshift(N.fft.fft2(N.fft.fftshift(self.EFieldFT)))
+		
+		sizePart0=self.size[0]/sampleFactor
+		sizePart1=self.size[1]/sampleFactor
+		
+		EFieldAbs=N.abs(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])
+		EFieldAbs=EFieldAbs/EFieldAbs.max()
+		info('EFieldAbs.max()= '+str(EFieldAbs.max()))
+		EFieldAngle=-N.angle(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])	
+				
+		EFieldAbs=misc.imresize(EFieldAbs,self.size)
+		EFieldAngle=2.0*N.pi*misc.imresize(EFieldAngle,self.size)/255.0
+				
+	#self.test1=EFieldAbs
+	#self.test2=EFieldAngle
+				
+		hologramPosition=[center[0], center[1]]
+		shiftX=N.round(self.size[1]/2-hologramPosition[1])
+		shiftY=N.round(self.size[0]/2-hologramPosition[0])
+		EFieldAbs=ndimage.interpolation.shift(EFieldAbs,[-shiftY,-shiftX])
+		EFieldAngle=ndimage.interpolation.shift(EFieldAngle,[-shiftY,-shiftX])
+
+		self.hMask=(EFieldAbs**0.5)
+		self.hMask=self.setMasks().random(self.hMask)	#create a mask object and then randomize it					
+		
+				
+		self.dataArray=N.array(EFieldAngle,dtype=RAD)  # final thing before further modifications
+		
+		return self
+		
 	def generateFromZernikePolynomials(self, coefficients, size=None, order=12):
 		"""Generates a hologram from an array of Zernike polynomials weighted 
 		with coefficients. 
@@ -1127,9 +1183,9 @@ class Hologram(object):
 		
 		Parameters
 		----------
-	    clipHologram:	numpy array or float
-	    				Hologram for the pixels in the rectangle, if it is a scalar, 
-	    				this constant value is assigned, done in dtype Type.
+		clipHologram:	numpy array or float
+						Hologram for the pixels in the rectangle, if it is a scalar, 
+						this constant value is assigned, done in dtype Type.
 		X =(x, dx):		2-tuple of integers
 						x: position of pixel on x axis where the rectangle begins
 						dx: height of rectangle (positive -> under, negative -> over of x)
@@ -1335,7 +1391,7 @@ class Hologram(object):
 		# extract phase and crop if needed
 		self.EFieldAngle = -N.angle(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2]) 
 		# interpolation to holo size
-		self.EFieldAngle = 2.0*N.pi*Scip.misc.imresize(self.EFieldAngle,self.size)/255.0
+		self.EFieldAngle = 2.0*N.pi*misc.imresize(self.EFieldAngle,self.size)/255.0
 		
 		# shift phase to center of hologram
 		self.latticePhase = N.roll(self.EFieldAngle, 206, 1)
@@ -1435,12 +1491,12 @@ class MiserbHologram(Hologram):
 		
 		Parameters
 		----------
-	    p :		float
-	    		pixels per 2pi shift of Axicon
-	    rI:		float
-	    		inner radius of a circle
-	    rO: 	float
-	    		outer radius of a circle
+		p :		float
+				pixels per 2pi shift of Axicon
+		rI:		float
+				inner radius of a circle
+		rO: 	float
+				outer radius of a circle
 		rLP:	float		
 				width of exponential decay function in lowPass mask 
 		px:		float
@@ -1454,13 +1510,13 @@ class MiserbHologram(Hologram):
 				position of the center of axis in pixels.
 		charge: int
 				charge (or order of the Bessel beam)
-		       
+			   
 		Returns
 		-------
-	    out : 	numpy array
-	    		axicon, multiplied by a grating, low-pass-filtered at the edges with the possibility
-	    		of correcting an elliptic-gaussian input-beam profile 
-	    '''
+		out : 	numpy array
+				axicon, multiplied by a grating, low-pass-filtered at the edges with the possibility
+				of correcting an elliptic-gaussian input-beam profile 
+		'''
 				
 		if not center: center=self.axisPosition
 		
@@ -1483,7 +1539,7 @@ class MiserbHologram(Hologram):
 		
 		return self
 		
-	def miserbRectBessel(self, pAx, px, py, pixelPitch, wavelength, refIndex, zLength, zCentre, \
+	def rectBessel(self, pAx, rI, rO, rLP, px, py, pixelPitch, wavelength, refIndex, zLength, zCentre, \
 						gaussFilter, magnification, sampleFactor, mirror=True,center=None):
 		'''
 		pAx: 		float
@@ -1506,65 +1562,21 @@ class MiserbHologram(Hologram):
 		'''
 		if not center: center=self.axisPosition
 		
-		kx,ky=self.getCoordinateSystemKSpace()
-		dkx=2*N.pi/(self.size[0]*pixelPitch)/sampleFactor
-		dky=2*N.pi/(self.size[1]*pixelPitch)/sampleFactor
-		kr=N.sqrt((kx*dkx)**2+(ky*dky)**2)
-		
-		k0=(2.0*N.pi/(wavelength*10**-9))
-		kz=N.sqrt(N.array(k0**2-kr**2,dtype=complex))
-		
-		zCentreSLM=zCentre/magnification**2
-		zLengthSLM=zLength/magnification**2
-		gaussFilterSLM=gaussFilter*10**-6/magnification**2
-		
-		NA = refIndex*N.sin(N.arctan(wavelength / (pAx * pixelPitch)))
-		#NAMaxSLM=gaussFilter*magnification
-		NASLM=NA*magnification
-		
-		kz0=k0*N.sqrt((1-NASLM**2))	
-		#kzMin=k0*N.sqrt((1-NAMaxSLM**2))		
-		self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zCentreSLM)*N.exp(-(kz-kz0)**2*gaussFilterSLM**2/4)
-		#self.hannFilter=0.5*(1+N.cos((kz-kz0)*N.pi/(kzMin-kz0)))*((kz>(kzMin))*1.0)*((kz<(2*kz0-kzMin))*1.0)
-		#self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zSLM)*self.hannFilter
-				
-		self.EField=N.fft.ifftshift(N.fft.fft2(N.fft.fftshift(self.EFieldFT)))
-		
-		sizePart0=self.size[0]/sampleFactor
-		sizePart1=self.size[1]/sampleFactor
-		
-		EFieldAbs=N.abs(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])
-		EFieldAbs=EFieldAbs/EFieldAbs.max()
-		EFieldAngle=-N.angle(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])	
-				
-		EFieldAbs=Scip.misc.imresize(EFieldAbs,self.size)
-		EFieldAngle=2.0*N.pi*Scip.misc.imresize(EFieldAngle,self.size)/255.0
-				
-  		#self.test1=EFieldAbs
-    	#self.test2=EFieldAngle
-				
-		hologramPosition=[center[0], center[1]]
-		shiftX=N.round(self.size[1]/2-hologramPosition[1])
-		shiftY=N.round(self.size[0]/2-hologramPosition[0])
-		EFieldAbs=Scip.ndimage.interpolation.shift(EFieldAbs,[-shiftY,-shiftX])
-		EFieldAngle=Scip.ndimage.interpolation.shift(EFieldAngle,[-shiftY,-shiftX])
-
-		self.hMask=(EFieldAbs**0.5)
-		self.hMask=self.setMasks().random(self.hMask)	#create a mask object and then randomize it					
-		
-				
-		self.dataArray=N.array(EFieldAngle,dtype=RAD)  # final thing before further modifications
-				
-		self.hPhasePattern=self.copy() 
+		width=rO-rI
+		hImprove=self.setMasks().random(\
+		self.setMasks().lowPass(self.setMasks().circle(rI, width,center=center), rLP))
 		
 		self.genGrating(px, py, mirror)
-		self.hGrate=self.copy()
+		hGrate=self.copy()
 		
-		hPhaseTotal=self.hPhasePattern.copy().add(self.hGrate.copy()).copy()
-				
-		self.dataArray=hPhaseTotal.maskMultiply(self.hMask).dataArray.copy()
+		self.genRectBessel(pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, gaussFilter, magnification, sampleFactor,center=center) 
+		##probably  r*1.4 is enough but this is safe, 
+		##it just has to exceed the radius of hImprove1 (rO)
+		self.add(hGrate)
+		self.maskMultiply(self.hMask)
 		
 		return self
+
 		
 	def miserbAxiconEllipse(self, p,rI,rO,rLP,px,py,dx,dy,mirror=True,center=None,ae=0):
 		''' generates an axicon with a lowPass, circle and random mask and
@@ -1572,18 +1584,18 @@ class MiserbHologram(Hologram):
 		
 		Parameters
 		----------
-	    p , rI, rO, rLP, px, py, mirror, center: look @ miserbAxicon 
+		p , rI, rO, rLP, px, py, mirror, center: look @ miserbAxicon 
 		dx,dy:	float
-    			semi-minor and semi-major axis respectively
+				semi-minor and semi-major axis respectively
 		ae:		float, degree
 				angle of the x-axis with respect to vertical axis, clockwise 
-		            
+					
 		Returns
 		-------
-	    out : 	numpy array
-	    		Axicon, multiplied by a grating, low-pass-filtered at the edges with the possibility
-	    		of correcting an elliptic-gaussian input-beam profile 
-	    '''
+		out : 	numpy array
+				Axicon, multiplied by a grating, low-pass-filtered at the edges with the possibility
+				of correcting an elliptic-gaussian input-beam profile 
+		'''
 				
 		if not center: center=self.axisPosition
 			
@@ -1991,7 +2003,7 @@ class MiserbHologram(Hologram):
 		
 		Parameters
 		----------
-    	px :	float
+		px :	float
 				period of grating in x - direction, in pixels
 		py:		float
 				period of grating in y - direction, in pixels
@@ -2706,12 +2718,12 @@ class Mask(object):
 		exp(-(x/sigma)^expDecay) which is convoluted with the "array",
 		the type of the hologram data is float32
 		
-		param array:        the array you want to perform an LowPass mask/filter on
-		type array:            numpy.ndarray of self.size "self.size"
-		param sigma:        Width of exponential decay function 
-		type sigma:            int
-		param expDecay:        by default the exponential decay is quadratic, change if required 
-		type expDecay:        int
+		param array:		the array you want to perform an LowPass mask/filter on
+		type array:			numpy.ndarray of self.size "self.size"
+		param sigma:		Width of exponential decay function 
+		type sigma:			int
+		param expDecay:		by default the exponential decay is quadratic, change if required 
+		type expDecay:		int
 		"""
 		
 		if sigma==0:
@@ -2831,18 +2843,18 @@ class Mask(object):
 		
 		Parameters
 		----------
-    	dx,dy:	float
-    			semi-minor and semi-major axis respectively
-    	rot:	float, degree
-    			rotation axis of ellipse, if 0 major axis is horizontal, clockwise
-    	rG:		float
-    			width of gaussion decay, if gauss = False, negtect
-    	gauss:	boolean
-    			if true the decay of circle and ellipse is gaussian, 
-    			if false ~r
-    	center:	2-tuple
-    			Position of the center of circle and ellipse
-    	"""
+		dx,dy:	float
+				semi-minor and semi-major axis respectively
+		rot:	float, degree
+				rotation axis of ellipse, if 0 major axis is horizontal, clockwise
+		rG:		float
+				width of gaussion decay, if gauss = False, negtect
+		gauss:	boolean
+				if true the decay of circle and ellipse is gaussian, 
+				if false ~r
+		center:	2-tuple
+				Position of the center of circle and ellipse
+		"""
 		if not center: center=[self.axisPosition[0],self.axisPosition[1]]
 		
 		x,y=self.getCoordinateSystem(center=center)
@@ -3898,9 +3910,9 @@ class GaussLS(Beam):
 #		Parameters
 #		----------
 #		liveImg:	live image source of camera used for this Algorithm
-#	    goal :		2D NumPy array of integers or floats 
-#	    			the image the SLM would display generate in the BFP if there where
-#	    			no deformations (HAS TO BE THE SAME SIZE AS THE HOLOGRAM)
+#		goal :		2D NumPy array of integers or floats 
+#					the image the SLM would display generate in the BFP if there where
+#					no deformations (HAS TO BE THE SAME SIZE AS THE HOLOGRAM)
 #		iterations:	integer
 #					the maximum number of iterations for the algorithm
 #		minEff:		float		

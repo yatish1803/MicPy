@@ -98,7 +98,7 @@ class HoloPar:
 		self.refIndex = 1.33 # ref index
 		self.pixelPitch = self.slm.settings.pixelSize	# pixel pitch SLM 
 		self.wavelength = 491E-9							# wavelength in m
-		self.magnification = 97.0							# magnification in illumination
+		self.magnification = 1/97.0							# magnification in illumination
 		
 		self.PairOfStripes = 2		# stripes in BFP + center stripe
 		self.krScaleFactor = 0.8	# scaling factor for stripes; 1 means 100% of krmax
@@ -108,8 +108,8 @@ class HoloPar:
 		
 		#variables only for rectBessel
 		self.zLength = 100.0
-		self.zCentre=-self.zLength/2.0
-		self.gaussFilter=2.0  #*10**-6/magnification**2
+		self.zCentre=100.0
+		self.gaussFilter=2.0
 		
 	def genHolo(self):
 		
@@ -131,7 +131,7 @@ class HoloPar:
 			holo.miserbAxicon(self.pAx, self.rI, self.rO, self.rLP,\
 				self.px, self.py, center = self.center, charge = self.charge)
 		elif self.type == 'rectBessel':	
-			holo.rectBessel(self.pAx, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
+			holo.rectBessel(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
 						self.zCentre, self.gaussFilter, self.magnification, self.sampleFactor, mirror=True, center=self.center)
 		elif self.type == 'miserbLens':
 			holo.miserbLens(self.phase, self.rLens, self.rMask, self.rLP, \
@@ -952,6 +952,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		config.set('STED-2P MISERB', 'hpEx.rMask', str(self.hpEx.rMask))	
 		config.set('STED-2P MISERB', 'hpEx.offset', str(self.hpEx.offset))
 		config.set('STED-2P MISERB', 'hpEx.charge', str(self.hpEx.charge))
+		config.set('STED-2P MISERB', 'hpEx.gaussFilter', str(self.hpEx.gaussFilter))
+		config.set('STED-2P MISERB', 'hpEx.zCentre', str(self.hpEx.zCentre))
+		config.set('STED-2P MISERB', 'hpEx.zLength', str(self.hpEx.zLength))
 		
 		config.set('STED-2P MISERB', 'hpSted.Type', str(self.hpSted.type))
 		config.set('STED-2P MISERB', 'hpSted.centerX', str(self.hpSted.center[0]))
@@ -1008,6 +1011,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.hpEx.rMask = int(config.get('STED-2P MISERB', 'hpEx.rMask'))		
 		self.hpEx.offset = float(config.get('STED-2P MISERB', 'hpEx.offset'))
 		self.hpEx.charge = int(config.get('STED-2P MISERB', 'hpEx.charge'))
+		self.hpEx.gaussFilter = float(config.get('STED-2P MISERB', 'hpEx.gaussFilter'))
+		self.hpEx.zCentre = float(config.get('STED-2P MISERB', 'hpEx.zCentre'))
+		self.hpEx.zLength = float(config.get('STED-2P MISERB', 'hpEx.zLength'))
 		
 		self.hpSted.type = config.get('STED-2P MISERB', 'hpSted.Type')
 		self.hpSted.center[0] = float(config.get('STED-2P MISERB', 'hpSted.centerX'))
@@ -2668,8 +2674,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			return 0	# no NA for this type of hologram
 		elif self.hpEx.type == 'grating':
 			return 0	# no NA for this type of hologram
-		elif self.hpEx.type == 'miserbAxicon' or self.hpEx.type == 'miserbSectBesselLP':
-			# for explanation see lab jounral Luis 2016-07-04
+		elif self.hpEx.type == 'miserbAxicon' or self.hpEx.type == 'miserbSectBesselLP' or self.hpEx.type == 'rectBessel':
+			# for explanation see lab jounral Luis 2016-07-04s
 			NAex = 1.33*N.sin(1/self.settings.illMag*N.arctan(self.excLaser.waveLength/(self.slm.settings.pixelSize * self.hpEx.pAx)))
 		elif self.hpEx.type == 'miserbLens' or self.hpEx.type == 'miserbLGLens':
 			# for explanation see lab jounral Luis 2016-07-04

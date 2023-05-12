@@ -265,6 +265,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_smHpExRlp = wx.TextCtrl( self.smBeamCtrlPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer3.Add( self.tc_smHpExRlp, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
 		
+#		self.m_staticText22 = wx.StaticText( self.smBeamCtrlPanel, wx.ID_ANY, u"Gauss-Filt", wx.DefaultPosition, wx.DefaultSize, wx.ALIGN_RIGHT )
+#		self.m_staticText22.Wrap( -1 )
+#		fgSizer3.Add( self.m_staticText22, 0, wx.ALIGN_RIGHT|wx.ALL, 5 )
+#		
+#		self.tc_smHpExGaussFilt = wx.TextCtrl( self.smBeamCtrlPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+#		fgSizer3.Add( self.tc_smHpExGaussFilt, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
 		
 		fgSizer3.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
@@ -435,7 +441,26 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		fgSizer4.Add( self.b_smHpGenerateHa, 0, wx.ALL, 5 )
 		
 		fgSizer1.Add( fgSizer4, 1, wx.EXPAND, 5 )
+		###########edit yatish start
+		self.m_staticText22 = wx.StaticText( self.smBeamCtrlPanel, wx.ID_ANY, u"Gauss-Filt", wx.DefaultPosition, wx.DefaultSize, wx.ALIGN_RIGHT )
+		self.m_staticText22.Wrap( -1 )
+		fgSizer3.Add( self.m_staticText22, 0, wx.ALIGN_RIGHT|wx.ALL, 5 )
 		
+		self.tc_smHpExGaussFilt = wx.TextCtrl( self.smBeamCtrlPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer3.Add( self.tc_smHpExGaussFilt, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
+		
+		fgSizer3.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
+		
+		self.m_staticText23 = wx.StaticText( self.smBeamCtrlPanel, wx.ID_ANY, u"Beam-Centre / Beam-Length", wx.DefaultPosition, wx.DefaultSize, wx.ALIGN_RIGHT )
+		self.m_staticText23.Wrap( -1 )
+		fgSizer3.Add( self.m_staticText23, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALIGN_RIGHT|wx.ALL, 5 )
+		
+		self.tc_smHpExBeamCentre = wx.TextCtrl( self.smBeamCtrlPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer3.Add( self.tc_smHpExBeamCentre, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
+		
+		self.tc_smHpExBeamLength = wx.TextCtrl( self.smBeamCtrlPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer3.Add( self.tc_smHpExBeamLength, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		###############edit yatish end
 		bSizer2 = wx.BoxSizer( wx.VERTICAL )
 		
 		self.b_AddHolo2 = wx.Button( self.smBeamCtrlPanel, wx.ID_ANY, u"Add to Measurement", wx.DefaultPosition, wx.DefaultSize, 0 )
@@ -1575,6 +1600,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_smHpExOffset.Bind( wx.EVT_TEXT_ENTER, self.onSmHpExOffset )
 		self.tc_smHpExPAx.Bind( wx.EVT_KILL_FOCUS, self.onSmHpExPAx )
 		self.tc_smHpExPAx.Bind( wx.EVT_TEXT_ENTER, self.onSmHpExPAx )
+		self.tc_smHpExGaussFilt.Bind( wx.EVT_KILL_FOCUS, self.onSmHpExGaussFilt )
+		self.tc_smHpExGaussFilt.Bind( wx.EVT_TEXT_ENTER, self.onSmHpExGaussFilt )
+		self.tc_smHpExBeamCentre.Bind( wx.EVT_KILL_FOCUS, self.onSmHpExBeamCentre )
+		self.tc_smHpExBeamCentre.Bind( wx.EVT_TEXT_ENTER, self.onSmHpExBeamCentre )
+		self.tc_smHpExBeamLength.Bind( wx.EVT_KILL_FOCUS, self.onSmHpExBeamLength )
+		self.tc_smHpExBeamLength.Bind( wx.EVT_TEXT_ENTER, self.onSmHpExBeamLength )
 		self.tc_smHpExRi.Bind( wx.EVT_KILL_FOCUS, self.onSmHpExRi )
 		self.tc_smHpExRi.Bind( wx.EVT_TEXT_ENTER, self.onSmHpExRi )
 		self.tc_smHpExRo.Bind( wx.EVT_KILL_FOCUS, self.onSmHpExRo )
@@ -1828,6 +1859,18 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		event.Skip()
 	
 	
+	def onSmHpExGaussFilt(self, event):
+		event.Skip()
+		
+	
+	def onSmHpExBeamCentre(self, event):
+		event.Skip()
+	
+	
+	def onSmHpExBeamLength(self, event):
+		event.Skip()
+		
+		
 	def onSmHpExRi( self, event ):
 		event.Skip()
 	
