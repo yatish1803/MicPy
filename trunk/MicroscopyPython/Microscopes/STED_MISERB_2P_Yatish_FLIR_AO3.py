@@ -98,14 +98,18 @@ class HoloPar:
 		self.refIndex = 1.33 # ref index
 		self.pixelPitch = self.slm.settings.pixelSize	# pixel pitch SLM 
 		self.wavelength = 491E-9							# wavelength in m
-		magnification = 97.0							# magnification in illumination
+		self.magnification = 97.0							# magnification in illumination
 		
 		self.PairOfStripes = 2		# stripes in BFP + center stripe
 		self.krScaleFactor = 0.8	# scaling factor for stripes; 1 means 100% of krmax
 		self.sampleFactor = 1
 		self.epsilon = 0.9			# 
-		self.zSLM = 100.0/magnification**2				# beam length in um (in sample)
+		self.zLengthSLM = 100.0/self.magnification**2				# beam length in um (in sample)
 		
+		#variables only for rectBessel
+		self.zLength = 100.0
+		self.zCentre=-self.zLength/2.0
+		self.gaussFilter=2.0  #*10**-6/magnification**2
 		
 	def genHolo(self):
 		
@@ -126,6 +130,9 @@ class HoloPar:
 		elif self.type == 'miserbAxicon':
 			holo.miserbAxicon(self.pAx, self.rI, self.rO, self.rLP,\
 				self.px, self.py, center = self.center, charge = self.charge)
+		elif self.type == 'rectBessel':	
+			holo.rectBessel(self.pAx, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
+						self.zCentre, self.gaussFilter, self.magnification, self.sampleFactor, mirror=True, center=self.center)
 		elif self.type == 'miserbLens':
 			holo.miserbLens(self.phase, self.rLens, self.rMask, self.rLP, \
 				self.px, self.py, center = self.center, charge = self.charge)
@@ -139,10 +146,7 @@ class HoloPar:
 			#holo.miserbLattice(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.sec, self.rotate, \
 			#	mirror=True, center=self.center, charge=self.charge, step=self.step)
 			holo.miserbLattice(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, \
-							self.refIndex, self.PairOfStripes, self.epsilon, self.zSLM, self.sampleFactor, self.krScaleFactor, mirror=True, center=self.center)
-		elif self.type == 'rectBessel':	
-			holo.rectBessel(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, \
-							self.refIndex, self.PairOfStripes, self.epsilon, self.zSLM, self.sampleFactor, self.krScaleFactor, mirror=True, center=self.center)
+							self.refIndex, self.PairOfStripes, self.epsilon, self.zLengthSLM, self.sampleFactor, self.krScaleFactor, mirror=True, center=self.center)
 	
 		else:
 			M.application.warning("HoloPar: Type of Hologram '%s' not supported. Abort!" %(self.type))
@@ -187,6 +191,8 @@ class HoloPar:
 		elif self.type == 'miserbSectBesselLP':
 			label = label + 'axicon, l=' + str(self.charge) + ', pAx=' + "%0.2f" %(self.pAx) + \
 						', (rI/rO)=(' + str(self.rI)+ '/' + str(self.rO) + '), sec=' + str(self.sec) + ', rot=' + str(self.rotate) + ')'
+		elif self.type == 'rectBessel':
+			label = label + 'rectBessel, pAx=' + "%0.2f" %(self.pAx) + ', (zCentre/zLength)=(' + str(self.zCentre)+ '/' + str(self.zLength) + ')'
 		else:
 			M.application.warning("HoloPar: Type of Hologram '%s' not supported. Abort!" %(self.type))
 			return None
@@ -5487,12 +5493,9 @@ class STED_MISERB_SLM_D2D:
 		
 		
 		#create the two hologram objects, one for each beam, and initialize
-#		self.H491 = Holograms.MiserbHologram(self.holoSize, self.settings.center491nm, \
-#						self.settings.angleToNormal, self.settings.maxPhase491nm)
-#						#self.settings.angleToNormal, self.settings.maxPhase491nm+1)
-		self.H491 = Holograms.Beam(self.holoSize, self.settings.center491nm, \
-				self.settings.angleToNormal, self.settings.maxPhase491nm)
-				#self.settings.angleToNormal, self.settings.maxPhase491nm+1)
+		self.H491 = Holograms.MiserbHologram(self.holoSize, self.settings.center491nm, \
+						self.settings.angleToNormal, self.settings.maxPhase491nm)
+						#self.settings.angleToNormal, self.settings.maxPhase491nm+1)
 						
 		self.H560 = Holograms.MiserbHologram(self.holoSize, self.settings.center560nm, \
 						self.settings.angleToNormal, self.settings.maxPhase560nm)

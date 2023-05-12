@@ -1482,7 +1482,90 @@ class MiserbHologram(Hologram):
 		self.maskMultiply(hImprove)
 		
 		return self
-	
+		
+	def miserbRectBessel(self, pAx, px, py, pixelPitch, wavelength, refIndex, zLength, zCentre, \
+						gaussFilter, magnification, sampleFactor, mirror=True,center=None):
+		'''
+		pAx: 		float
+					Pixels per 2*pi shift
+		px:			float
+					period of grating in x - direction
+		py:			float
+					period of grating in y - direction
+		zCentre:	float 
+					Centre of rect bessem beam
+		zLength:	float 
+					Length of rect bessel beam
+		gaussFilter:float
+				 	a factor in the damping term (Meinert thesis: eqn.2.11)
+		mirror: 	boolean 
+					due to the arctangent, the angle of the grating can only be 
+					used in two quadrants, to switch to the other two, set to False
+		center: 	2-tuple
+					position of the center of axis in pixels.
+		'''
+		if not center: center=self.axisPosition
+		
+		kx,ky=self.getCoordinateSystemKSpace()
+		dkx=2*N.pi/(self.size[0]*pixelPitch)/sampleFactor
+		dky=2*N.pi/(self.size[1]*pixelPitch)/sampleFactor
+		kr=N.sqrt((kx*dkx)**2+(ky*dky)**2)
+		
+		k0=(2.0*N.pi/(wavelength*10**-9))
+		kz=N.sqrt(N.array(k0**2-kr**2,dtype=complex))
+		
+		zCentreSLM=zCentre/magnification**2
+		zLengthSLM=zLength/magnification**2
+		gaussFilterSLM=gaussFilter*10**-6/magnification**2
+		
+		NA = refIndex*N.sin(N.arctan(wavelength / (pAx * pixelPitch)))
+		#NAMaxSLM=gaussFilter*magnification
+		NASLM=NA*magnification
+		
+		kz0=k0*N.sqrt((1-NASLM**2))	
+		#kzMin=k0*N.sqrt((1-NAMaxSLM**2))		
+		self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zCentreSLM)*N.exp(-(kz-kz0)**2*gaussFilterSLM**2/4)
+		#self.hannFilter=0.5*(1+N.cos((kz-kz0)*N.pi/(kzMin-kz0)))*((kz>(kzMin))*1.0)*((kz<(2*kz0-kzMin))*1.0)
+		#self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zSLM)*self.hannFilter
+				
+		self.EField=N.fft.ifftshift(N.fft.fft2(N.fft.fftshift(self.EFieldFT)))
+		
+		sizePart0=self.size[0]/sampleFactor
+		sizePart1=self.size[1]/sampleFactor
+		
+		EFieldAbs=N.abs(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])
+		EFieldAbs=EFieldAbs/EFieldAbs.max()
+		EFieldAngle=-N.angle(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])	
+				
+		EFieldAbs=Scip.misc.imresize(EFieldAbs,self.size)
+		EFieldAngle=2.0*N.pi*Scip.misc.imresize(EFieldAngle,self.size)/255.0
+				
+  		#self.test1=EFieldAbs
+    	#self.test2=EFieldAngle
+				
+		hologramPosition=[center[0], center[1]]
+		shiftX=N.round(self.size[1]/2-hologramPosition[1])
+		shiftY=N.round(self.size[0]/2-hologramPosition[0])
+		EFieldAbs=Scip.ndimage.interpolation.shift(EFieldAbs,[-shiftY,-shiftX])
+		EFieldAngle=Scip.ndimage.interpolation.shift(EFieldAngle,[-shiftY,-shiftX])
+
+		self.hMask=(EFieldAbs**0.5)
+		self.hMask=self.setMasks().random(self.hMask)	#create a mask object and then randomize it					
+		
+				
+		self.dataArray=N.array(EFieldAngle,dtype=RAD)  # final thing before further modifications
+				
+		self.hPhasePattern=self.copy() 
+		
+		self.genGrating(px, py, mirror)
+		self.hGrate=self.copy()
+		
+		hPhaseTotal=self.hPhasePattern.copy().add(self.hGrate.copy()).copy()
+				
+		self.dataArray=hPhaseTotal.maskMultiply(self.hMask).dataArray.copy()
+		
+		return self
+		
 	def miserbAxiconEllipse(self, p,rI,rO,rLP,px,py,dx,dy,mirror=True,center=None,ae=0):
 		''' generates an axicon with a lowPass, circle and random mask and
 		an overlaying grating
