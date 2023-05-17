@@ -155,7 +155,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.cb_smHpExBlockbySLM = wx.CheckBox( self.smBeamCtrlPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer3.Add( self.cb_smHpExBlockbySLM, 0, wx.ALIGN_CENTER_HORIZONTAL|wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
 		######edit yatish
-		c_smHpExTypeChoices = [ u"constant", u"grating", u"miserbAxicon", u"miserbLens", u"miserbLGLens", u"miserbSectBesselLP", u"rectBessel" ]
+		c_smHpExTypeChoices = [ u"constant", u"grating", u"miserbAxicon", u"miserbLens", u"miserbLGLens", u"miserbSectBesselLP", u"rectBessel", u"Bessel" ]
 		######
 		self.c_smHpExType = wx.Choice( self.smBeamCtrlPanel, wx.ID_ANY, wx.DefaultPosition, wx.Size( 100,-1 ), c_smHpExTypeChoices, 0 )
 		self.c_smHpExType.SetSelection( 2 )

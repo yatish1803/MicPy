@@ -130,6 +130,9 @@ class HoloPar:
 		elif self.type == 'miserbAxicon':
 			holo.miserbAxicon(self.pAx, self.rI, self.rO, self.rLP,\
 				self.px, self.py, center = self.center, charge = self.charge)
+		elif self.type == 'Bessel':	
+			holo.Bessel(self.pAx, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
+						self.zCentre, self.rLP, self.magnification, mirror=True, center=self.center)
 		elif self.type == 'rectBessel':	
 			holo.rectBessel(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
 						self.zCentre, self.gaussFilter, self.magnification, self.sampleFactor, mirror=True, center=self.center)
@@ -191,6 +194,8 @@ class HoloPar:
 		elif self.type == 'miserbSectBesselLP':
 			label = label + 'axicon, l=' + str(self.charge) + ', pAx=' + "%0.2f" %(self.pAx) + \
 						', (rI/rO)=(' + str(self.rI)+ '/' + str(self.rO) + '), sec=' + str(self.sec) + ', rot=' + str(self.rotate) + ')'
+		elif self.type == 'Bessel':
+			label = label + 'Bessel, pAx=' + "%0.2f" %(self.pAx) + ', (zCentre/zLength)=(' + str(self.zCentre)+ '/' + str(self.zLength) + ')'
 		elif self.type == 'rectBessel':
 			label = label + 'rectBessel, pAx=' + "%0.2f" %(self.pAx) + ', (zCentre/zLength)=(' + str(self.zCentre)+ '/' + str(self.zLength) + ')'
 		else:
@@ -1002,7 +1007,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.hpEx.px = float(config.get('STED-2P MISERB', 'hpEx.px'))
 		self.hpEx.py = float(config.get('STED-2P MISERB', 'hpEx.py'))
 		self.hpEx.pAx = float(config.get('STED-2P MISERB', 'hpEx.pAx'))
-		#self.hpEx.NAex = float(config.get('STED-2P MISERB', 'hpEx.NAex'))
 		self.hpEx.rI = int(config.get('STED-2P MISERB', 'hpEx.rI'))
 		self.hpEx.rO = int(config.get('STED-2P MISERB', 'hpEx.rO'))
 		self.hpEx.rLP = int(config.get('STED-2P MISERB', 'hpEx.rLP'))
