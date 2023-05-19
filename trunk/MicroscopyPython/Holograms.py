@@ -963,7 +963,7 @@ class Hologram(object):
 		zLengthSLM=zLength*10**-6/magnification**2
 		gaussFilterSLM=gaussFilter*10**-6/magnification**2
 		
-		NA = refIndex*N.sin(N.arctan(wavelength / (pAx * pixelPitch)))
+		NA = refIndex*N.sin((1/magnification)*N.arctan(wavelength / (pAx * pixelPitch)))
 		info('NA= '+str(NA))
 		#NAMaxSLM=gaussFilter*magnification
 		NASLM=NA*magnification
