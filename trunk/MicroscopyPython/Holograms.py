@@ -918,35 +918,35 @@ class Hologram(object):
 		self.dataArray = axicon.astype(N.float32)
 		return self
 	
-	def genBesselMask(self, pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, rLP, magnification, center=None):
-		
-		NA = refIndex*N.sin(N.arctan(wavelength / (pAx * pixelPitch)))
-		NASLM=NA*magnification
-		
-		zLengthSLM=zLength*10**-6/magnification**2
-		
-		zStart=zCentre-zLength/2.0  # in microns
-		zStartSLM = zStart*10**-6/magnification**2  # in meters
-		rin=zStartSLM/(refIndex*pixelPitch/NASLM)
-		# rin=zStart/(1.33*magnification*pixelPitch/NA)
-		if rin < 0:
-			rin=0.0
-			info('Bessel Beam: Beam to long: rin set to 0.')
-		deltaR=zLengthSLM/(refIndex*pixelPitch/NASLM)
-		
-		hologramPosition=[center[0], center[1]]
-		
-		self.hMask = Mask(self.size, self.axisAngle = None, self.axisPosition)
-		self.hMask=self.hMask.circle(rin, deltaR,center=hologramPosition)#/N.sqrt(r)
-		
-		
-		self.hMask=self.setMasks().lowPass(self.hMask, rLP)
-		self.hMask=self.setMasks().random(self.hMask)
-		
-		#store data array
-		self.dataArray=self.hMask
-		
-		return self
+#	def genBesselMask(self, pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, rLP, magnification, center=None):
+#		
+#		NA = refIndex*N.sin(N.arctan(wavelength / (pAx * pixelPitch)))
+#		NASLM=NA*magnification
+#		
+#		zLengthSLM=zLength*10**-6/magnification**2
+#		
+#		zStart=zCentre-zLength/2.0  # in microns
+#		zStartSLM = zStart*10**-6/magnification**2  # in meters
+#		rin=zStartSLM/(refIndex*pixelPitch/NASLM)
+#		# rin=zStart/(1.33*magnification*pixelPitch/NA)
+#		if rin < 0:
+#			rin=0.0
+#			info('Bessel Beam: Beam to long: rin set to 0.')
+#		deltaR=zLengthSLM/(refIndex*pixelPitch/NASLM)
+#		
+#		hologramPosition=[center[0], center[1]]
+#		
+#		self.hMask = Mask(self.size, self.axisAngle = None, self.axisPosition)
+#		self.hMask=self.hMask.circle(rin, deltaR,center=hologramPosition)#/N.sqrt(r)
+#		
+#		
+#		self.hMask=self.setMasks().lowPass(self.hMask, rLP)
+#		self.hMask=self.setMasks().random(self.hMask)
+#		
+#		#store data array
+#		self.dataArray=self.hMask
+#		
+#		return self
 			
 	def genRectBessel(self, pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, gaussFilter, magnification, sampleFactor, center=None):
 		self.convertToRadians()
@@ -1570,35 +1570,38 @@ class MiserbHologram(Hologram):
 		return self
 	
 	def Bessel(self, pAx, px, py, pixelPitch, wavelength, refIndex, zLength, zCentre, rLP, magnification, mirror=True,center=None):
-		'''
-		pAx: 		float
-					Pixels per 2*pi shift
-		px:			float
-					period of grating in x - direction
-		py:			float
-					period of grating in y - direction
-		zCentre:	float 
-					Centre of rect bessem beam
-		zLength:	float 
-					Length of rect bessel beam
-		gaussFilter:float
-				 	a factor in the damping term (Meinert thesis: eqn.2.11)
-		mirror: 	boolean 
-					due to the arctangent, the angle of the grating can only be 
-					used in two quadrants, to switch to the other two, set to False
-		center: 	2-tuple
-					position of the center of axis in pixels.
-		'''
-		if not center: center=self.axisPosition
 
-		self.genBesselMask(pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, rLP, magnification, center=center) 
-		besselAnnularMask = self.copy()	
+		if not center: center=self.axisPosition
+		
+		NA = refIndex*N.sin((1/magnification)*N.arctan(wavelength / (pAx * pixelPitch)))
+#		NASLM=NA*magnification
+		
+#		zLengthSLM=zLength*10**-6/magnification**2
+		
+		zStart=zCentre-zLength/2.0  # in microns
+#		zStartSLM = zStart*10**-6/magnification**2  # in meters
+		rIn=zStart*10**-6/(refIndex*magnification*pixelPitch/NA)
+		# rin=zStart/(1.33*magnification*pixelPitch/NA)
+		if rIn < 0:
+			rIn=0.0
+			info('Bessel Beam: Beam to long: rIn set to 0.')
+		deltaR=zLength*10**-6/(refIndex*magnification*pixelPitch/NA)
+		#=======================================================================
+		#rin=zStart/(nImersion*magnification*pixelPitch/NA)
+		# if rin < 0:
+		#	rin=0.0
+		#	info('Bessel Beam: Beam to long: rin set to 0.')
+		# deltaR=zLength/(nImersion*magnification*pixelPitch/NA)
+		#=======================================================================
+		rOut = rIn + deltaR
+		besselAnnularMask=self.setMasks().random(\
+		self.setMasks().lowPass(self.setMasks().circle(rIn, deltaR, center=center), rLP))
 
 		#generate Phase
 		self.genGrating(px, py, mirror)
 		hGrate=self.copy()
 		
-		self.genAxicon(pAx, rAxicon=self.size[0], center=center)
+		self.genAxicon(pAx, rAxicon=rOut*2, center=center)
 			
 		self.add(hGrate)
 		self.maskMultiply(besselAnnularMask)	

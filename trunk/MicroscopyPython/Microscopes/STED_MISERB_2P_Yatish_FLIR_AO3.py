@@ -98,13 +98,13 @@ class HoloPar:
 		self.refIndex = 1.33 # ref index
 		self.pixelPitch = self.slm.settings.pixelSize	# pixel pitch SLM 
 		self.wavelength = 491E-9							# wavelength in m
-		self.magnification = 1/97.0							# magnification in illumination
-		
+#		self.magnification = 1/97.0							# magnification in illumination
+		self.magnification = self.slm.settings.magnification
 		self.PairOfStripes = 2		# stripes in BFP + center stripe
 		self.krScaleFactor = 0.8	# scaling factor for stripes; 1 means 100% of krmax
 		self.sampleFactor = 1
 		self.epsilon = 0.9			# 
-		self.zLengthSLM = 100.0/self.magnification**2				# beam length in um (in sample)
+		self.zLengthSLM = 100.0/self.slm.settings.magnification**2				# beam length in um (in sample)
 		
 		#variables only for rectBessel
 		self.zLength = 100.0
@@ -2678,7 +2678,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			return 0	# no NA for this type of hologram
 		elif self.hpEx.type == 'grating':
 			return 0	# no NA for this type of hologram
-		elif self.hpEx.type == 'miserbAxicon' or self.hpEx.type == 'miserbSectBesselLP' or self.hpEx.type == 'rectBessel':
+		elif self.hpEx.type == 'miserbAxicon' or self.hpEx.type == 'miserbSectBesselLP' or self.hpEx.type == 'rectBessel' or self.hpEx.type == 'Bessel':
 			# for explanation see lab jounral Luis 2016-07-04s
 			NAex = 1.33*N.sin(1/self.settings.illMag*N.arctan(self.excLaser.waveLength/(self.slm.settings.pixelSize * self.hpEx.pAx)))
 		elif self.hpEx.type == 'miserbLens' or self.hpEx.type == 'miserbLGLens':

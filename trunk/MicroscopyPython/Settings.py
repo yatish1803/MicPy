@@ -762,7 +762,7 @@ class Devices:
 				center491nm = [dimensions[0]/2, dimensions[1]/2]#[540, 960] #for now in px
 				
 				regionSize491nm = dimensions#[1080, 1920] #for now in px
-				
+				magnification = 1/92.233
 				
 				
 				
@@ -794,6 +794,7 @@ class Devices:
 				center560nm = [300, 200] #for now in px
 				regionSize491nm = [600, 400] #for now in px
 				regionSize560nm = [600, 400] #for now in px
+				magnification = 1/92.233
 			
 
 	class TemperatureSensor:
