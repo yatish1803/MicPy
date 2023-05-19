@@ -966,7 +966,7 @@ class Hologram(object):
 		NA = refIndex*N.sin((1/magnification)*N.arctan(wavelength / (pAx * pixelPitch)))
 		info('NA= '+str(NA))
 		#NAMaxSLM=gaussFilter*magnification
-		NASLM=NA*magnification
+		NASLM=refIndex*N.sin(N.arctan(wavelength / (pAx * pixelPitch)))
 		
 		kz0=k0*N.sqrt((1-NASLM**2))	
 		#kzMin=k0*N.sqrt((1-NAMaxSLM**2))		
@@ -1574,6 +1574,7 @@ class MiserbHologram(Hologram):
 		if not center: center=self.axisPosition
 		
 		NA = refIndex*N.sin((1/magnification)*N.arctan(wavelength / (pAx * pixelPitch)))
+		info('NA=' + str(NA))
 #		NASLM=NA*magnification
 		
 #		zLengthSLM=zLength*10**-6/magnification**2
