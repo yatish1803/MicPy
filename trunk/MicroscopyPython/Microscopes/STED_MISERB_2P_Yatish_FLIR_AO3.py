@@ -134,7 +134,7 @@ class HoloPar:
 			holo.Bessel(self.pAx, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
 						self.zCentre, self.rLP, self.magnification, mirror=True, center=self.center)
 		elif self.type == 'rectBessel':	
-			holo.rectBessel(self.pAx, self.rI, self.rO, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
+			holo.rectBessel(self.pAx, self.rLP, self.px, self.py, self.pixelPitch, self.wavelength, self.refIndex, self.zLength, \
 						self.zCentre, self.gaussFilter, self.magnification, self.sampleFactor, mirror=True, center=self.center)
 		elif self.type == 'miserbLens':
 			holo.miserbLens(self.phase, self.rLens, self.rMask, self.rLP, \
@@ -2680,7 +2680,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			return 0	# no NA for this type of hologram
 		elif self.hpEx.type == 'miserbAxicon' or self.hpEx.type == 'miserbSectBesselLP' or self.hpEx.type == 'rectBessel' or self.hpEx.type == 'Bessel':
 			# for explanation see lab jounral Luis 2016-07-04s
-			NAex = 1.33*N.sin(1/self.settings.illMag*N.arctan(self.excLaser.waveLength/(self.slm.settings.pixelSize * self.hpEx.pAx)))
+			NAex = 1.33*N.sin(N.arctan((1/self.settings.illMag)*self.excLaser.waveLength/(self.slm.settings.pixelSize * self.hpEx.pAx)))
 		elif self.hpEx.type == 'miserbLens' or self.hpEx.type == 'miserbLGLens':
 			# for explanation see lab jounral Luis 2016-07-04
 			NAex = 1.33*N.sin(1/self.settings.illMag*N.arctan(self.hpEx.rMask*self.slm.settings.pixelSize/(2*(self.hpEx.rLens*self.slm.settings.pixelSize)**2/(self.hpEx.phase/N.pi*self.excLaser.waveLength)+(self.hpEx.phase/N.pi*self.excLaser.waveLength)/2)))

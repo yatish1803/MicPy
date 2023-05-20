@@ -11,7 +11,7 @@ from scipy.special.orthogonal import genlaguerre
 from scipy.special import airy
 from scipy import misc
 from scipy import ndimage
-
+import matplotlib.pyplot as plt
 
 from MicroscopyPython.Core import info, warning	
 from MicroscopyPython.Displays.Direct2dWindow import numpyArrayToBitmap
@@ -948,7 +948,7 @@ class Hologram(object):
 #		
 #		return self
 			
-	def genRectBessel(self, pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, gaussFilter, magnification, sampleFactor, center=None):
+	def genRectBessel(self, pAx, pixelPitch, rLP, wavelength, refIndex, zLength, zCentre, gaussFilter, magnification, sampleFactor, center=None):
 		self.convertToRadians()
 		
 		kx,ky=self.getCoordinateSystemKSpace()
@@ -970,7 +970,9 @@ class Hologram(object):
 		
 		kz0=k0*N.sqrt((1-NASLM**2))	
 		#kzMin=k0*N.sqrt((1-NAMaxSLM**2))		
-		self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zCentreSLM)*N.exp(-(kz-kz0)**2*gaussFilterSLM**2/4)
+		self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(1j*(kz-kz0)*zCentreSLM)*N.exp(-(kz-kz0)**2*gaussFilterSLM**2/4)
+		plt.figure()
+		plt.imshow(N.abs(self.EFieldFT))
 		#self.hannFilter=0.5*(1+N.cos((kz-kz0)*N.pi/(kzMin-kz0)))*((kz>(kzMin))*1.0)*((kz<(2*kz0-kzMin))*1.0)
 		#self.EFieldFT=(zLengthSLM/kz)*N.sinc(((kz-kz0)*zLengthSLM/2)/N.pi)*N.exp(-1j*(kz-kz0)*zSLM)*self.hannFilter
 		info('EFieldFT_max= '+str(self.EFieldFT.max()))
@@ -981,7 +983,7 @@ class Hologram(object):
 		
 		EFieldAbs=N.abs(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])
 		EFieldAbs=EFieldAbs/EFieldAbs.max()
-		info('EFieldAbs.max()= '+str(EFieldAbs.max()))
+
 		EFieldAngle=-N.angle(self.EField[(sampleFactor-1)*sizePart0/2:(sampleFactor+1)*sizePart0/2,(sampleFactor-1)*sizePart1/2:(sampleFactor+1)*sizePart1/2])	
 				
 		EFieldAbs=misc.imresize(EFieldAbs,self.size)
@@ -994,10 +996,13 @@ class Hologram(object):
 		shiftX=N.round(self.size[1]/2-hologramPosition[1])
 		shiftY=N.round(self.size[0]/2-hologramPosition[0])
 		EFieldAbs=ndimage.interpolation.shift(EFieldAbs,[-shiftY,-shiftX])
+
 		EFieldAngle=ndimage.interpolation.shift(EFieldAngle,[-shiftY,-shiftX])
 
 		self.hMask_rB=(EFieldAbs**0.5)
-		self.hMask_rB=self.setMasks().random(self.hMask_rB)	#create a mask object and then randomize it					
+		plt.figure()
+		plt.imshow(self.hMask_rB)
+		self.hMask_rB=self.setMasks().random(self.hMask_rB) #create a mask object and then randomize it					
 		
 				
 		self.dataArray=N.array(EFieldAngle,dtype=RAD)  # final thing before further modifications
@@ -1587,6 +1592,8 @@ class MiserbHologram(Hologram):
 			rIn=0.0
 			info('Bessel Beam: Beam to long: rIn set to 0.')
 		deltaR=zLength*10**-6/(refIndex*magnification*pixelPitch/NA)
+#		NA_effective=(refIndex*magnification*pixelPitch*deltaR)/zLength*10**-6
+#		info('NA_effective=' + str(NA_effective))
 		#=======================================================================
 		#rin=zStart/(nImersion*magnification*pixelPitch/NA)
 		# if rin < 0:
@@ -1609,7 +1616,7 @@ class MiserbHologram(Hologram):
 		
 		return self
 	
-	def rectBessel(self, pAx, rI, rO, rLP, px, py, pixelPitch, wavelength, refIndex, zLength, zCentre, \
+	def rectBessel(self, pAx, rLP, px, py, pixelPitch, wavelength, refIndex, zLength, zCentre, \
 						gaussFilter, magnification, sampleFactor, mirror=True,center=None):
 		'''
 		pAx: 		float
@@ -1632,18 +1639,20 @@ class MiserbHologram(Hologram):
 		'''
 		if not center: center=self.axisPosition
 		
-		width=rO-rI
-		hImprove=self.setMasks().random(\
-		self.setMasks().lowPass(self.setMasks().circle(rI, width,center=center), rLP))
+#		width=rO-rI
+#		hImprove=self.setMasks().random(\
+#		self.setMasks().lowPass(self.setMasks().circle(rI, width,center=center), rLP))
 		
 		self.genGrating(px, py, mirror)
 		hGrate=self.copy()
 		
-		self.genRectBessel(pAx, pixelPitch, wavelength, refIndex, zLength, zCentre, gaussFilter, magnification, sampleFactor,center=center)
+		self.genRectBessel(pAx, pixelPitch, rLP, wavelength, refIndex, zLength, zCentre, gaussFilter, magnification, sampleFactor,center=center)
 		##probably  r*1.4 is enough but this is safe, 
 		##it just has to exceed the radius of hImprove1 (rO)
 		self.add(hGrate)
 		self.maskMultiply(self.hMask_rB)
+		plt.figure()
+		plt.imshow(self.hMask_rB)
 		
 		return self
 
