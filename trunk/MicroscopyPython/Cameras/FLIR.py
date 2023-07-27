@@ -43,8 +43,8 @@ class FLIRCam(Camera):
         self.mode = settings.mode        
         self.camIndex = settings.index        
         self.expTime = expTime
-        self.height = 32 * 19
-        self.width = 32 * 19
+        self.height = 32*19
+        self.width = 32*19
         self.offsetY = 1200/2 - self.height/2
         self.offsetX = 1920/2 - self.width/2
         self.region = N.array([self.offsetY, self.offsetY + self.height - 1, self.offsetX, self.offsetX + self.width - 1])

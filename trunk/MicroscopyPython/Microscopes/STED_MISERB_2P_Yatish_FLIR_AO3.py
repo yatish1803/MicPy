@@ -3205,15 +3205,18 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#compute anaOut data
 		self.calcAnaOutDataLightSheet()  
 		
-		self.camPtr=self.camFlir.getCamPointer()
-		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
-		self.numFramesFlir = num_scan_y*self.mp.num_scan_x 
-#			# Create a 4D dataset to store the 2D image stack
-		self.mp.flirStack = N.empty((self.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
-
+		record_BFP = True
+		
+		if record_BFP:
+			self.camPtr=self.camFlir.getCamPointer()
+			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
+			self.numFramesFlir = num_scan_y*self.mp.num_scan_x 
+	#			# Create a 4D dataset to store the 2D image stack
+			self.mp.flirStack = N.empty((self.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+			self.ring_counter = 0
 #		self.camFlir.setTriggerOn()
 		counter = 0
-		self.ring_counter = 0
+		
 		#meaurement loop
 		M.getApp().info('Measurement info: Start measurement')
 		
@@ -3251,18 +3254,19 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					self.mp.anaOut.start()
 # =============================================================================
 					# here comes the flir cam methods
-					for self.index_scan_x in range(self.mp.num_scan_x):
-						
-						time_before_capture = clock()
-#						self.node_softwaretrigger_cmd.Execute()
-						self.captured_frame = self.camPtr.GetNextImage(1000)
-
-						self.storeFlirStack()
-						
-						self.captured_frame.Release()
-						self.ring_counter = self.ring_counter + 1
-
-						info('Measurement info: BFP ring #'+str(self.index_scan_x+1)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
+					if record_BFP:
+						for self.index_scan_x in range(self.mp.num_scan_x):
+							
+							time_before_capture = clock()
+	#						self.node_softwaretrigger_cmd.Execute()
+							self.captured_frame = self.camPtr.GetNextImage(1000)
+	
+							self.storeFlirStack()
+							
+							self.captured_frame.Release()
+							self.ring_counter = self.ring_counter + 1
+	
+							info('Measurement info: BFP ring #'+str(self.index_scan_x+1)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
 					
 # =============================================================================
 					#wait for exposure finished
@@ -3437,15 +3441,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		# reset events to avoid complications if measurement routine is restarted
 		if self.mp.syncEventExposureFinished.isSet():
 			self.mp.syncEventExposureFinished.clear()
+			
 		if self.mp.syncEventARMHigh.isSet():
 			self.mp.syncEventARMHigh.clear()
 			
-		self.camFlir.finaliseFlirAcquisition()
-			# save as .mat file
-		info('Wait! Saving HDF5 file for BFP-rings')
-		self.saveFlirStack()
-##		self.mp.saveFlirStackThread = thr.Thread(target=self.saveFlirStack)
-##		self.mp.saveFlirStackThread.start()		
+		if record_BFP:	
+			self.camFlir.finaliseFlirAcquisition()
+			info('Wait! Saving HDF5 file for BFP-rings')
+			self.saveFlirStack()
 		#finalize measurement
 		self.finalizeMeasurement()
 		
@@ -3540,11 +3543,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 #		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
 #		self.camFlir.startAcquisition()
-		self.camPtr=self.camFlir.getCamPointer()
-		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
-		self.numFramesFlir = self.mp.numFramesPerHolo
-#			# Create a 4D dataset to store the 2D image stack
-		self.mp.flirStack = N.empty((self.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		record_BFP = True
+		
+		if record_BFP:
+			self.camPtr=self.camFlir.getCamPointer()
+			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
+			self.numFramesFlir = self.mp.numFramesPerHolo
+	#			# Create a 4D dataset to store the 2D image stack
+			self.mp.flirStack = N.empty((self.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
 		
 		counter = 0
 		#meaurement loop
@@ -3578,25 +3584,27 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 								callbackFunc=self._holoHoThreadFinished)					
 						self.mp.syncEventHoloHoReady.wait() # wait for the Holoeye hologram to be displayed
 						#comment below if needed since it's for slow scan working with flir
-						self.calcAnaOutDataAreaModeSlow(counter)
+#						self.calcAnaOutDataAreaModeSlow(counter)
+						self.calcAnaOutDataAreaMode()
 						#trigger cam and move mirror
 						self.mp.anaOut.stop()
 						self.shutter.open()		# open shutter for light exposure
 						timeShutterOpens = clock()
 						self.mp.anaOut.start()
 # =============================================================================
-					# here comes the flir cam methods
-						self.ring_counter = counter-1
-						time_before_capture = clock()
-#						self.camFlir.grabImageOnTrigger()
-						self.node_softwaretrigger_cmd.Execute()
-						self.captured_frame = self.camPtr.GetNextImage(1000)
-						
-						self.storeFlirStackInThread()
-						
-						self.captured_frame.Release()
-
-						info('Measurement info: BFP ring #'+str(counter)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
+						if record_BFP:
+						# here comes the flir cam methods
+							self.ring_counter = counter-1
+							time_before_capture = clock()
+	#						self.camFlir.grabImageOnTrigger()
+							self.node_softwaretrigger_cmd.Execute()
+							self.captured_frame = self.camPtr.GetNextImage(1000)
+							
+							self.storeFlirStack()
+							
+							self.captured_frame.Release()
+	
+							info('Measurement info: BFP ring #'+str(counter)+' took {:0.1f} ms'.format((clock() - time_before_capture)*1e3))
 					
 # =============================================================================						
 						#wait for exposure finished
@@ -3769,11 +3777,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.syncEventExposureFinished.clear()
 		if self.mp.syncEventARMHigh.isSet():
 			self.mp.syncEventARMHigh.clear()
-			
-		self.camFlir.finaliseFlirAcquisition()
-			# save as .mat file
-		info('Wait! Saving HDF5 file for BFP-rings')
-		self.saveFlirStack()
+		
+		if record_BFP:	
+			self.camFlir.finaliseFlirAcquisition()
+			info('Wait! Saving HDF5 file for BFP-rings')
+			self.saveFlirStack()
 		#finalize measurement
 		self.finalizeMeasurement()
 	
@@ -4369,7 +4377,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			return False
 		
 		#prepare NIDAQ Tasks
-		self.prepareNIDAQTasks()
+		self.prepareNIDAQTasksLightSheetMode()
 		
 		#wait for all preparations to be complete
 		self.mp.syncEventStageMovementDone.wait()
@@ -4448,7 +4456,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			return False
 		
 		#prepare NIDAQ Tasks
-		self.prepareNIDAQTasks()
+		self.prepareNIDAQTasksAreaMode()
 		
 		#wait for all preparations to be complete
 		self.mp.syncEventStageMovementDone.wait()
@@ -4587,7 +4595,32 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.finalizeMeasurement()
 		
 
-	def prepareNIDAQTasks(self):
+	def prepareNIDAQTasksAreaMode(self):
+		"""
+		function to create the input and output tasks for camera triggering 
+		"""
+	
+		#create output task
+		self.mp.sampleNoMaxOut = 2*self.mp.tExp*self.mp.sampleRateOut;
+#		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
+#		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
+		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0]]
+		channelRanges = N.array([[-10,10],[-10,10]])		
+		
+		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
+			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
+					
+		#create input task for readout of ARM signal and start polling
+		channelRanges = N.array([[-10,10],[-10,10]])
+		
+		self.mp.anaIn = NIDAQmx.NIDAQmxInputTask('anaIn', 1, \
+			self.camFluo.settings.channelsIn, channelRanges, \
+			self.mp.sampleRateIn, self.mp.sampleNoMaxIn, finite=False, mode=None)
+		
+		self.startAnaInPolling()
+		
+	
+	def prepareNIDAQTasksLightSheetMode(self):
 		"""
 		function to create the input and output tasks for camera triggering 
 		"""
@@ -4596,8 +4629,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.sampleNoMaxOut = 2*self.mp.tExp*self.mp.sampleRateOut;
 		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
 		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
-#		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0]]
-#		channelRanges = N.array([[-10,10],[-10,10]])		
 		
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
 			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
@@ -5091,17 +5122,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		gAmpDeltaSteps = self.mp.galvoDeltaSteps[0]*N.asarray(self.galvoPos.coordinateToChannelMapping)[0][0]
 		
 		
-		gDataWaitStart = gAmpStart*N.ones(int(samplesWaitStart))
+		gDataWaitStart = gAmpStart*N.ones((int(samplesWaitStart),), dtype='uint64')
 		gDataDeltaBeams = N.array([])
 		for it in range(self.mp.galvoBPI):
-			gDataBeam = gAmpStart + it * gAmpDeltaBeams * N.ones(int(samplesBeamStat))
+			gDataBeam = gAmpStart + it * gAmpDeltaBeams * N.ones((int(samplesBeamStat),), dtype='uint64')
 			gDataDeltaBeams = N.concatenate((gDataDeltaBeams,gDataBeam))
 		
 		if len(gDataDeltaBeams) != samplesScan:
 			gDataDeltaBeams = N.concatenate((gDataDeltaBeams, \
-								(self.mp.galvoBPI-1)*gAmpDeltaBeams*N.ones(int(samplesScan-len(gDataDeltaBeams)))  ))
+								(self.mp.galvoBPI-1)*gAmpDeltaBeams*N.ones((int(samplesScan-len(gDataDeltaBeams)),), dtype='uint64')  ))
 										
-		gDataWaitMed = gDataDeltaBeams[-1]*N.ones(int(samplesWaitMed))
+		gDataWaitMed = gDataDeltaBeams[-1]*N.ones((int(samplesWaitMed),), dtype='uint64')
 		
 		gDataWaitMed[-1] = gAmpStart+gAmpDeltaSteps
 		
@@ -5113,13 +5144,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		# for Triggering mode: External Exposure
 		#samplesTrig = N.round(self.mp.tExp*self.mp.sampleRateOut)
 		
-		tDataTrig = self.camFluo.settings.triggerVoltage*N.ones(int(samplesTrig))
-		tDataWait = N.zeros(int(samplesTot-samplesTrig))
+		tDataTrig = self.camFluo.settings.triggerVoltage*N.ones((int(samplesTrig),), dtype='uint64')
+		tDataWait = N.zeros((int(samplesTot-samplesTrig),), dtype='uint64')
 		
 		tData = N.concatenate((tDataTrig,tDataWait))
 		
 		#send anaOut data 	
-		self.mp.anaOutData = N.array([gData,tData])
+		self.mp.anaOutData = N.array([gData,tData]).astype(float)
 		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)				
 		
 				

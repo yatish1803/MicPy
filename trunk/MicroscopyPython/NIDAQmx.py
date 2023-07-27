@@ -239,7 +239,9 @@ class NIDAQmxTask:
 		else:	# continuous
 			mode = defs.DAQmx_Val_ContSamps
 		
-		self.numberOfSamples = int(numberOfSamples)
+#		self.numberOfSamples = int(numberOfSamples)
+		self.numberOfSamples = N.array([numberOfSamples], dtype=N.int32)[0]
+
 		self.finite = finite
 		self.clock=clock
 		
@@ -957,7 +959,8 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 #				self.scopeWindow.setYRange(i, \
 #					[-constants['outputRange'], constants['outputRange']])
 		
-		numberOfSamples = int(numberOfSamples)
+#		numberOfSamples = int(numberOfSamples)
+		numberOfSamples = N.array([numberOfSamples], dtype=N.int32)[0]
 		self.setTiming(sampleRate, numberOfSamples, finite, self.clock)
 		
 		self.setTaskStartEventThreshold()
@@ -967,7 +970,7 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		data = ranges.mean(1).astype(N.float64)
 		data = data.repeat(numberOfSamples, 0).T.copy()
 		
-		written = C.c_int32(0)
+		written = C.c_int64(0)
 		self.errCheck(self.dll.DAQmxWriteAnalogF64( \
 			self.handle, \
 			numberOfSamples, \
@@ -1072,7 +1075,7 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		self.setTiming(self.sampleRate, \
 		    numberOfSamples = data.shape[1], finite = self.finite, clock=self.clock)
 		
-		written = C.c_int32(0)
+		written = C.c_int64(0)
 		
 		self.errCheck( \
 		    self.dll.DAQmxWriteAnalogF64( \
