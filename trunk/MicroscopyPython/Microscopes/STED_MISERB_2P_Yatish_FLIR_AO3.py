@@ -520,6 +520,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			#considering 32 rows,and each row maximum readout time is 1 ms. So, 0.032 seconds
 			self.tExp = 0.001			# Exposure Time of a single line in seconds min. 0.001 (~500ms full frame at slitWidth = 4)
 			self.tExpFlir = 0.08*1e+3 # in micro-seconds
+			self.repeatFlirFlag = True
 			self.measFanSpeed = "Off"   # Andor Neo Only
 			self.oldFanSpeed = "On"		# Andor Neo Only
 			self.fanAdaptTime = 2		# wait for fanSpeed to settle. Andor Neo Only
@@ -752,6 +753,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camScat = cmScat.camera	#camera used for detection of scattered light (currently PhotonFocus)
 #		self.cmFlir = cmFlir
 		self.camFlir = flir
+
 		self.stage = stage
 		self.rotator = rotator
 		self.galvoPos = galvoPos
@@ -3192,9 +3194,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.holoInd = []
 		
 		# self.generateWorkingDirectoryByDate()
-		self.camFlir.prepareFlirAcquisition()
+#		self.camFlir.prepareFlirAcquisition()
 
-		info('flir stack measurement starts now')
 #		height = self.camFlir.getFrameSizeFromCamera()[0]
 #		width = self.camFlir.getFrameSizeFromCamera()[1]
 #		self.height = 32*19
@@ -3206,10 +3207,18 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.calcAnaOutDataLightSheet()  
 		
 		record_BFP = True
-		
-		if record_BFP:
+
+		# the conditional below runs only for the first acquisition
+		if record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
 			self.camPtr=self.camFlir.getCamPointer()
 			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
+			self.camFlir.prepareFlirAcquisition()
+			info('first flir stack measurement starts now')
+			self.mp.repeatFlirFlag = False
+			
+		info('subsequent flir stack measurement starts now')	
+		
+		if record_BFP:
 			self.numFramesFlir = num_scan_y*self.mp.num_scan_x 
 	#			# Create a 4D dataset to store the 2D image stack
 			self.mp.flirStack = N.empty((self.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
@@ -3255,8 +3264,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 # =============================================================================
 					# here comes the flir cam methods
 					if record_BFP:
+#						info('Trigger is turned On!')
 						for self.index_scan_x in range(self.mp.num_scan_x):
-							
+#							info('fine!')
 							time_before_capture = clock()
 	#						self.node_softwaretrigger_cmd.Execute()
 							self.captured_frame = self.camPtr.GetNextImage(1000)
@@ -3446,7 +3456,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.syncEventARMHigh.clear()
 			
 		if record_BFP:	
-			self.camFlir.finaliseFlirAcquisition()
+#			self.camFlir.finaliseFlirAcquisition()
 			info('Wait! Saving HDF5 file for BFP-rings')
 			self.saveFlirStack()
 		#finalize measurement
@@ -3543,8 +3553,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 #		self.camFlir.stopAcquisition(deInit=False) # don't deinitialize
 #		self.camFlir.startAcquisition()
-		record_BFP = True
-		
+		record_BFP = False
+		self.numFramesFlir = self.mp.numFramesPerHolo
 		if record_BFP:
 			self.camPtr=self.camFlir.getCamPointer()
 			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
@@ -3584,8 +3594,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 								callbackFunc=self._holoHoThreadFinished)					
 						self.mp.syncEventHoloHoReady.wait() # wait for the Holoeye hologram to be displayed
 						#comment below if needed since it's for slow scan working with flir
-#						self.calcAnaOutDataAreaModeSlow(counter)
-						self.calcAnaOutDataAreaMode()
+						self.calcAnaOutDataAreaModeSlow(counter)
+#						self.calcAnaOutDataAreaMode()
 						#trigger cam and move mirror
 						self.mp.anaOut.stop()
 						self.shutter.open()		# open shutter for light exposure
