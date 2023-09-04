@@ -934,7 +934,8 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		self.mic.showMeasStack()
 		
 	def onAddHolo(self, event):
-		self.mic.addMeasHolo()
+#		self.mic.addMeasHolo()
+		self.mic.addMeasHoloStack()
 		
 	def onRemHolo(self, event):
 		remLabels = []

@@ -912,7 +912,7 @@ class Hologram(object):
 		x,y=self.getCoordinateSystem(center=center)
 		
 		r = N.sqrt(x**2+y**2)
-		axicon = N.mod(-r, period) / float(period) * 2*N.pi
+		axicon = N.mod(r, period) / float(period) * 2*N.pi
 		axicon = N.where(r < rAxicon,axicon, 0)
 				
 		self.dataArray = axicon.astype(N.float32)

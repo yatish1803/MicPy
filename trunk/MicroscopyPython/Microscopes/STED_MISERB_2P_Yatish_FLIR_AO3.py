@@ -3040,6 +3040,38 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		else:
 			M.getApp().warning("Measurement mode '" + mode + "' not known")
 	
+	def addMeasHoloStack(self):
+		"""
+		adds multiple holograms with labels in a dictionary self.measHoloCtrl.holograms
+		Edited: 4/9/23-Yatish
+		"""		
+		
+
+		for new_rI in range(0,50,10):
+			self.setHoloPar('ex', 'rI', new_rI)
+			
+			label = ''
+			if self.hpStedSlmBlocked:
+				label = label + "STED: Blocked"
+			else:
+				label = label + "STED: " + self.hpSted.getHoloLabel() 
+				
+			if self.hpExSlmBlocked:
+				label = label + " -- Ex: Blocked"
+			else:
+				label = label + " -- Ex: " + self.hpEx.getHoloLabel()
+
+			if self.hp2PSlmBlocked:
+				label = label + " -- 2P: Blocked"
+			else:
+				label = label + " -- 2P: " + self.hp2P.getHoloLabel()		
+				
+			self.mp.holoLabels.append(label)
+			self.mp.holoNum = len(self.mp.holoLabels)			
+			self.measHoloCtrl.addHologram(label, self.slm.getHologramObject(), True)
+			
+		info('Total holograms = '+ str(len(self.measHoloCtrl.holograms)))
+		info(self.measHoloCtrl.holograms)
 	
 	def addMeasHolo(self):
 		"""
@@ -3066,6 +3098,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.holoLabels.append(label)
 		self.mp.holoNum = len(self.mp.holoLabels)
 		self.measHoloCtrl.addHologram(label, self.slm.getHologramObject(), True)
+
+		info(len(self.measHoloCtrl.holograms))
+		info(self.measHoloCtrl.holograms)
 	#-------- NEU 2018.07.05 ----
 		self.measHoloCtrlHo.addHologram(label, self.slmHo.getHologramObject(), True)
 		
@@ -3206,7 +3241,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#compute anaOut data
 		self.calcAnaOutDataLightSheet()  
 		
-		record_BFP = True
+		record_BFP = False
 
 		# the conditional below runs only for the first acquisition
 		if record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
@@ -5694,6 +5729,7 @@ class STED_MISERB_SLM_D2D:
 		self.updateDataArray(applyCorr)
 		holo = Holograms.MiserbHologram(tuple(self.holoSize), N.asarray(self.holoSize)/2, \
 						self.settings.angleToNormal, 255)
+		info('hologram object address:'+str(id(holo)))
 		holo.setData(self.dataArray)
 		return holo
 	
