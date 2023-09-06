@@ -3040,15 +3040,19 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		else:
 			M.getApp().warning("Measurement mode '" + mode + "' not known")
 	
+	
 	def addMeasHoloStack(self):
 		"""
 		adds multiple holograms with labels in a dictionary self.measHoloCtrl.holograms
 		Edited: 4/9/23-Yatish
 		"""		
-		
+		ring_thickness = 50
+		for new_rI in range(150,-1,-50):
+			
+			new_rO= new_rI + ring_thickness
 
-		for new_rI in range(0,50,10):
 			self.setHoloPar('ex', 'rI', new_rI)
+			self.setHoloPar('ex', 'rO', new_rO)
 			
 			label = ''
 			if self.hpStedSlmBlocked:
@@ -3070,8 +3074,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.holoNum = len(self.mp.holoLabels)			
 			self.measHoloCtrl.addHologram(label, self.slm.getHologramObject(), True)
 			
+			self.measHoloCtrlHo.addHologram(label, self.slmHo.getHologramObject(), True)
+			
 		info('Total holograms = '+ str(len(self.measHoloCtrl.holograms)))
-		info(self.measHoloCtrl.holograms)
+#		info(self.measHoloCtrl.holograms)
 	
 	def addMeasHolo(self):
 		"""
@@ -3173,11 +3179,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		if self.mp.measMode.lower() == 'areamode':
 			self.startAreaMode()
 	
-	
-	
+
 	def startLightSheetMode(self):
 		self.mp.measThread = thr.Thread(target=self._startLightSheetMode)
 		self.mp.measThread.start()
+			
 		
 	def _startLightSheetMode(self):
 		

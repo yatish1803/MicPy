@@ -1,13 +1,14 @@
 from External.handythread import applyParallel
 from MicroscopyPython import Holograms
 from MicroscopyPython.Displays.Direct2dWindow import numpyArrayToBitmap
-from time import sleep
+from time import sleep, clock
 import MicroscopyPython as M
 import numpy as N
 import pylab as P
 import threading
 import inspect
 import types
+from MicroscopyPython.Core import info
 
 class DisplayThread(threading.Thread):
 	def __init__(self, controller, hologramName, waitFor, count, indices, \
@@ -29,6 +30,7 @@ class DisplayThread(threading.Thread):
 		while ((iterations < self.count) or (self.count < 0)):
 			if self.toBeStopped:
 				break
+#			time_before_loop=clock()
 			for self.index in self.indices[start:]:
 				if self.toBeStopped:
 					break
@@ -37,6 +39,7 @@ class DisplayThread(threading.Thread):
 				try:
 					if self.callbackFunc != None:
 						self.callbackFunc()
+#						info('hologram displayed at '+str((clock()-time_before_loop)*1e3) + ' ms')
 				except RuntimeError:
 					print(RuntimeError)
 			iterations += 1
@@ -57,6 +60,7 @@ class HologramController:
 		It can provide a method displayBitmap() which takes a wx.Bitmap as 
 		argument."""
 		self.holograms = {}
+#		info('Ran init of HoloController')
 		self.bitmaps = {}
 		self.slmWindow = slmWindow
 		self.checkWindow = None
@@ -152,6 +156,9 @@ class HologramController:
 		if self.thread and (self.thread.isAlive()==True):
 			self.thread.stop()
 			self.thread.join()
+			
+#		info('in dispHoloList, dict = ')
+#		info(self.holograms)
 		indices = range(len(self.holograms[hologramName]))
 		assert startIndex <= len(indices)
 		if backAndForth:
