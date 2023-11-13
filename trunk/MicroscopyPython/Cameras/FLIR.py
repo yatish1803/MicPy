@@ -58,6 +58,9 @@ class FLIRCam(Camera):
         self.currentFrame = 0
         self.lastFrame = 0
         self.parentPath = 'E://Yatish//MicPy_Data_Yatish//'
+        self.numFlirBuffers = 0
+        self.currentFlirBuffer = 0
+        self.flirFrameBuffer = []
         
     def defineCamera(self):
         self.cam_system = PySpin.System.GetInstance()
@@ -162,7 +165,8 @@ class FLIRCam(Camera):
         self.setAOI(self.region)
         self.setTriggerOn()
         self.cam.BeginAcquisition()
-
+    
+        
     def startFlirAcquisition(self):
         self.cam.BeginAcquisition()
         
@@ -332,7 +336,7 @@ class FLIRCam(Camera):
         self.setAOI(region)
         self.startAcquisition()
     
-    def setBitDepth(self, depth='Mono16'):
+    def setBitDepth(self, depth='Mono12'):
         """
         Changes pixel depth. 
         Pixel depth between 6 and 16 possible (default 12). 
@@ -465,7 +469,22 @@ class FLIRCam(Camera):
             self.acquisitionReadyEvent.clear()
         else:
             self._retrieveBuffer()
+
+    def waitForAcquisitionSeries(self, timeout = 1000):
+        """ Wait until all frames of a given Acquisition series are ready.
+         
+         For each single acquisition a timeout will be applied (see timeout in 
+         WaitForAcquisitionSeriesThread)
+         
+         This method will call self.checkAcquisitionSeriesReady() in an extra thread.
+                 
+         @param timeout:        time to wait for each frame to be acquired in !! ms !!
+         @type timeout:        float"""
         
+        self.waitForAcquisitionSeriesThread = WaitForAcquisitionSeriesThread(self, timeout)
+        info('in waitForAcquisitionSeries')
+        self.waitForAcquisitionSeriesThread.start()
+                
     def _retrieveBuffer(self):
         """
         Fetching the data from the camera buffer.
@@ -908,15 +927,73 @@ class FLIRCam(Camera):
 
         os.chdir(self.fullPath)
 
-class WaitForAcquisitionThread(threading.Thread):
-    '''
-    Might not be used if working with callBackFunction on ExposureEndEvent.
-    Only neede for cameras that do not support callbacks and EventHandling.
-    '''
+        
+    def _getData(self, timeout):
+        """Gets the data from the latest acquired image and returns
+        a copy of that frame."""
+        info('in _getData')
+        #AOI can only be set to specific values which are defined in self.regionCam
+        self.frame=self.cam.GetNextImage(timeout)
+        frame_copy = self.frame.GetNDArray().astype('uint16') # .copy()
+        self.frame.Release()
+        
+        return frame_copy
+    
+        
+    def checkAcquisitionSeriesReady(self, timeout = 3000):
+        """ Waits till frame is acquired and stores in self.frameBuffer
+         
+        @param timeout: Timeout for waiting till next frame is acquired. It should be larger than
+                        the time to acquire one frame in a measurement procedure.
+                         
+        @type timeout:    int"""
+        info('in checkAcquisitionSeriesReady')
+        info(N.shape(self._getData(timeout)))
+        info(self.currentFlirBuffer , self.numFlirBuffers)
+        while self.currentFlirBuffer < self.numFlirBuffers:
+            
+            self.flirFrameBuffer.append(self._getData(timeout))
+            self.currentFlirBuffer += 1
+            
+            self.acquisitionReadyEvent.set()
+            
+            
+    def getDataFromSeries(self, frameNo):
+        """ Provides the right part of the buffer as self.frame and 
+        returns a copy.
+        
+        If the desired frame was not read yet it returns None!
+        
+        @param frameNo:    frameNumber to be returned
+        @type frameNo:    int        
+        """
+        
+        if frameNo >= self.currentFlirBuffer:
+#            info(frameNo, self.currentFlirBuffer)
+            return None 
+                   
+        return self.flirFrameBuffer[frameNo] # .copy()
+            
+            
+class WaitForAcquisitionSeriesThread(threading.Thread):
     def __init__(self, camera, timeout = 10000):
         threading.Thread.__init__(self)
         self.camera = camera
         self.timeout = timeout
-        
+    
     def run(self):
-        self.camera.checkAcquisitionReady() 
+        info('in WaitForAcquisitionSeriesThread class')
+        self.camera.checkAcquisitionSeriesReady(self.timeout)            
+        
+#class WaitForAcquisitionThread(threading.Thread):
+#    '''
+#    Might not be used if working with callBackFunction on ExposureEndEvent.
+#    Only neede for cameras that do not support callbacks and EventHandling.
+#    '''
+#    def __init__(self, camera, timeout = 10000):
+#        threading.Thread.__init__(self)
+#        self.camera = camera
+#        self.timeout = timeout
+#        
+#    def run(self):
+#        self.camera.checkAcquisitionReady() 

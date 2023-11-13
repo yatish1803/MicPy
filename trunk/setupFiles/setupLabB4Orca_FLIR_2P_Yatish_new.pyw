@@ -8,7 +8,8 @@ from MicroscopyPython import Settings
 from MicroscopyPython.wxGlade.WxCore import MicPyWxApplication, LogWindow
 from MicroscopyPython.Positioners import MotionController
 
-from MicroscopyPython.Devices.LaserCobolt import CoboltRS232
+#from MicroscopyPython.Devices.LaserCobolt import CoboltRS232
+from MicroscopyPython.Devices.LaserCobolt06MLD import Cobolt06MLD
 from MicroscopyPython.Devices.LaserKATANA import KATANARS232
 from MicroscopyPython.Positioners import PI_C863_GCS2_Controller
 from MicroscopyPython.Positioners import AnalogPositioner
@@ -156,7 +157,7 @@ app.shellWindow.todoOnClose.extend([galvoPosScanCtrlWindow.Close])
 
 
 # ***** setup the lasers *****
-cob = CoboltRS232(Settings.Devices.Laser.LabB4_Cobolt, logWindow)
+cob = Cobolt06MLD(Settings.Devices.Laser.LabB4_Cobolt, logWindow)
 #cob = CoboltRS232Dummy(Settings.Devices.Laser.LabB4_Cobolt, logWindow)
 #mpb = MPBRS232(Settings.Devices.Laser.LabB4_MPB, logWindow)
 mpb = KATANARS232(Settings.Devices.Laser.LabB4_KATANA, logWindow)

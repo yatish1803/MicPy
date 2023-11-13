@@ -592,6 +592,13 @@ class Devices:
 			waveLength = 491e-9 # in m
 #			minPower = 0.010 # in W!
 #			maxPower = 0.050
+
+		class LabB4_Cobolt06MLD:
+			port = 1	# actually COM2, the ports in the python serial package are beginning with 0, i.e. port 0 -> COM1,etc.
+			baud = 115200 
+			minPower = 0.001 # in W!
+			maxPower = 0.05
+			waveLength = 488e-9 # in m
 						
 		class LabA4_Cobolt:
 			port = 7	# actually COM8, the ports in the python serial package are beginning with 0, i.e. port 0 -> COM1,etc.
@@ -787,7 +794,7 @@ class Devices:
 				maxPhase491nm = 185 # grey value corresponding to 2pi, 491nm
 				maxPhase560nm = 222 # grey value corresponding to 2pi, 561nm
 				#angleToNormal = [0.102, 0]  # rad, angle of laser to chip normal
-				angleToNormal = [0.08, 0]  # rad, angle of laser to chip normal
+				angleToNormal = [0.14, 0]  # rad, angle of laser to chip normal (old= 0.08)
 				angle_0DO_1DO = [0.034, 0]  # rad, angle of 0th diffraction order 
 											# to first diffraction order
 				center491nm = [300, 600] #for now in px

@@ -114,7 +114,24 @@ class Camera:
 			return self._getData()[::,::-1].copy()
 		else:
 			return self._getData().copy()
+
+	def getDataOhneTime(self, timeout):
+		""" calls _getData from camera subClass. Flips the frame if \
+		self.flipped > (0,0) (if one entry is true).
+		_getData has to be present in the camera subclass! For the flipping
+		to work there must not be a getData in the subclass!"""
 		
+		info('in getDataOhneTime')
+		if self.flipped[0]:
+			if self.flipped[1]:
+				return self._getData(timeout)[::-1,::-1].copy()
+			else:
+				return self._getData(timeout)[::-1,::].copy()
+		elif self.flipped[1]:
+			return self._getData(timeout)[::,::-1].copy()
+		else:
+			return self._getData(timeout).copy()
+				
 	def getMagnification(self):
 		"""Returns self.magnification by default. If a camera has a 
 		dictionary self.objectives, the magnification of the objective 
