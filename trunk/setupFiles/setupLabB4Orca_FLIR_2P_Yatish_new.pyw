@@ -157,7 +157,7 @@ app.shellWindow.todoOnClose.extend([galvoPosScanCtrlWindow.Close])
 
 
 # ***** setup the lasers *****
-cob = Cobolt06MLD(Settings.Devices.Laser.LabB4_Cobolt, logWindow)
+cob = Cobolt06MLD(Settings.Devices.Laser.LabB4_Cobolt06MLD, logWindow)
 #cob = CoboltRS232Dummy(Settings.Devices.Laser.LabB4_Cobolt, logWindow)
 #mpb = MPBRS232(Settings.Devices.Laser.LabB4_MPB, logWindow)
 mpb = KATANARS232(Settings.Devices.Laser.LabB4_KATANA, logWindow)

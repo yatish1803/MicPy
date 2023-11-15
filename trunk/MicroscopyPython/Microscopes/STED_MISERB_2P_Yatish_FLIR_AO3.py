@@ -575,7 +575,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.liveViewRunning = False #was false..changed by Yatish 27.09.22
 			self.measurementRunning = False
 			self.abortMeasurement = False
-			self.num_stack=0
+			self.num_stack=5
+			self.zeroIndex=0
 			#info string for last stack
 			self.lastStackState = 'Last Stack OK'	
 			
@@ -3509,11 +3510,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.syncEventARMHigh.clear()
 
 		self.finalizeMeasurement()
-		ii=0
-		while ii<self.mp.num_stack:
-			info('new stack starts....')
-			ii+=1
-			self.startMeasurement()
+		
+
 			
 #		if record_BFP:	
 #			info('Wait! Saving HDF5 file for BFP-rings')
@@ -4417,6 +4415,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		#turn water cooler on
 		self.camFluo.turnSensorCoolerOn()
+		self.camFluo.setSensorMode('PROGRESSIVE')
 		#set exposure time
 #		self.setTExp(self.mp.tExp) # takes tExp and checks slitwith & exp. time are a valid combination
 		self.camFluo.setExposureTime(self.mp.tExp)	# set exposure time in camera 
@@ -4424,12 +4423,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#set camera to light-sheet mode
 		self.camFluo.setTrigger('EXTERNAL')
 		self.mp.slitSpeed = self.mp.slitWidth * self.camFluo.magnification[0] / self.camFluo.getExposureTime()
-		self.camFluo.setSensorMode('PROGRESSIVE')
+		info('set expTime = '+str(self.mp.tExp))
+		info('get expTime = '+str(self.camFluo.expTime))
+		info('set slitSpeed = '+str(self.mp.slitSpeed))
+#		self.camFluo.setSensorMode('PROGRESSIVE')
 		self.camFluo.setLightsheetSpeed(self.mp.slitSpeed * self.camFluo.pixelSize / N.abs(self.camFluo.magnification[0]))
+		info('set lightsheetSpeed = '+str(self.camFluo.lightsheetSpeed))
 		self.camFluo.getLightsheetSpeed()
+		info('get lightsheetSpeed = '+str(self.camFluo.lightsheetSpeed))
 		self.camFluo.setReadoutDirection('FORWARD')
 		self.mp.slitSpeedActual = self.camFluo.lightsheetSpeed * N.abs(self.camFluo.magnification[0]) / self.camFluo.pixelSize
-		info('lightsheetSpeed = '+str(self.camFluo.lightsheetSpeed))
+		info('actual slitSpeed = '+str(self.mp.slitSpeedActual))
 		self.mp.tExp = self.camFluo.getExposureTime() # write exact exposure time into measurement parameter set
 		##########edit-start
 #		self.camFluo.setTrigger('EXTERNAL')
@@ -4698,6 +4702,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		self.setMeasPar('measurementRunning', False)
 		#self.mp.measurementRunning = False
+		if self.mp.zeroIndex<self.mp.num_stack:
+			info('new stack starts....')
+			self.mp.zeroIndex+=1
+			self.startMeasurement()
+		else:
+			self.mp.zeroIndex=0
 		
 		
 	def _abortMeasurement(self):

@@ -597,7 +597,7 @@ class Devices:
 			port = 1	# actually COM2, the ports in the python serial package are beginning with 0, i.e. port 0 -> COM1,etc.
 			baud = 115200 
 			minPower = 0.001 # in W!
-			maxPower = 0.05
+			maxPower = 0.1 #1mW to 100mW
 			waveLength = 488e-9 # in m
 						
 		class LabA4_Cobolt:
