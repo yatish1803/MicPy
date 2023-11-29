@@ -1454,7 +1454,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.b_stedTakePower = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Power", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.b_stedTakePower, 0, wx.LEFT|wx.RIGHT, 5 )
-		#edit on 19.04
+		#edit on 19.04.23
 		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
 		self.m_staticText1041 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
@@ -1464,6 +1464,17 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_flirCamExp = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_flirCamExp, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
 		########
+		#edit on 16.11.23
+		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
+		
+		self.m_staticText1042 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Stacks#", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText1042.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText1042, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+		self.tc_numStacks = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer61211.Add( self.tc_numStacks, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		########
+		
 		fgSizer61211.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
 		fgSizer18.Add( fgSizer61211, 1, wx.EXPAND, 5 )
@@ -1777,6 +1788,9 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		#edited 19.04
 #		self.tc_flirCamExp.Bind( wx.EVT_KILL_FOCUS, self.onFlirCamExp )
 		self.tc_flirCamExp.Bind( wx.EVT_TEXT_ENTER, self.onFlirCamExp )
+		####
+		#edited 16.11.23
+		self.tc_numStacks.Bind( wx.EVT_TEXT_ENTER, self.onNumStacks )
 		####
 		self.cb_measUseExc.Bind( wx.EVT_CHECKBOX, self.onMeasUseExc )
 		self.tc_powerExc.Bind( wx.EVT_KILL_FOCUS, self.onPowerExc )
@@ -2232,8 +2246,13 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	def onFluoCamExp( self, event ):
 		event.Skip()
 		
-	#edited 19.04
+	#edited 19.04.23
 	def onFlirCamExp( self, event ):
+		event.Skip()
+	#######
+
+	#edited 16.11.23
+	def onNumStacks( self, event ):
 		event.Skip()
 	#######
 	

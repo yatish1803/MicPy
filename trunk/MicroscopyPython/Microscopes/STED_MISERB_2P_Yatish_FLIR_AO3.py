@@ -569,14 +569,16 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.powerExc = 0
 			self.useSTED = False
 			self.powerSTED = 0
+			self.powerLowerBound = 0.3
+			self.powerUpperBound = 0.8
 			
 			#measurement parameters
 			self.measMode = 'lightSheetMode'	# either 'AreaMode or 'lightSheetMode'
 			self.liveViewRunning = False #was false..changed by Yatish 27.09.22
 			self.measurementRunning = False
 			self.abortMeasurement = False
-			self.num_stack=5
-			self.zeroIndex=0
+			self.numStack=1
+			self.initialIndex=1
 			#info string for last stack
 			self.lastStackState = 'Last Stack OK'	
 			
@@ -4405,7 +4407,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, \
 									args=(True,True))
 		laserBlockThread.start()
-	
+		self.excLaser.enableAnalogMod()
+		
+		if self.excLaser.writeAndReadAnswer('f?') != str(0):
+			info('Laser ran into some error')
+		
 		self.mp.syncEventStageMovementDone = self.stage.syncEventMovementDone
 		
 		#turn off camFluoerManagers and put FluoCam into External Trigger Mode 
@@ -4474,12 +4480,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.setGalvoOffset()
 					
 		#set desired laser powers and unblock lasers  
-		if self.mp.useExc:
-			if self.excLaser.getLaserOnOffState():	#laser is on
-				self.setLaserPower('ex',self.mp.powerExc)
-			else:
-				M.getApp().warning('Measurement WARNING: Turn exc. laser on first. Abort now.')
-				return False
+#		if self.mp.useExc:
+#			if self.excLaser.getLaserOnOffState():	#laser is on
+#				self.setLaserPower('ex',self.mp.powerExc)
+#			else:
+#				M.getApp().warning('Measurement WARNING: Turn exc. laser on first. Abort now.')
+#				return False
 		
 		if self.mp.useSTED:
 			if self.stedLaser.getLaserOnOffState():	#laser is on
@@ -4680,16 +4686,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#camera stuff
 		if self.camFluo.acqStarted:
 			self.camFluo.abortCurrentAcquisition()
-		self.camFluo.setTrigger(self.camFluo.settings.defaultTrigger)
-		self.camFluo.setSensorMode('AREA')	
-		self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=1) # set output trigger port 1 (ARM) to constant low
-		self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=2) # set output trigger port 2 (FIRE)to constant low
-		self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=3) # set output trigger port 3 (HSYNC)to constant low # Hsync is supported only for Lightsheet mode
-			
-		self.camFluo.startAcquisition() #makes sure camera display window appears again
-		#self.camFluo.sendSoftwareTrigger() #for transmitting the change of the trigger mode
-		
-		self.showAndEnableCamMgrs()
+
 			
 		#set old stage velocity
 		self.stage._setVelocity(self.mp.oldStageVel)
@@ -4702,12 +4699,23 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		self.setMeasPar('measurementRunning', False)
 		#self.mp.measurementRunning = False
-		if self.mp.zeroIndex<self.mp.num_stack:
+		if self.mp.initialIndex<self.mp.numStack:
 			info('new stack starts....')
-			self.mp.zeroIndex+=1
+			self.mp.initialIndex+=1
 			self.startMeasurement()
 		else:
-			self.mp.zeroIndex=0
+			self.mp.initialIndex=1
+			self.camFluo.setTrigger(self.camFluo.settings.defaultTrigger)
+			self.camFluo.setSensorMode('AREA')	
+			self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=1) # set output trigger port 1 (ARM) to constant low
+			self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=2) # set output trigger port 2 (FIRE)to constant low
+			self.camFluo.setOutputTrigger('READOUTEND', kind='LOW', portNum=3) # set output trigger port 3 (HSYNC)to constant low # Hsync is supported only for Lightsheet mode
+				
+			self.camFluo.startAcquisition() #makes sure camera display window appears again
+			#self.camFluo.sendSoftwareTrigger() #for transmitting the change of the trigger mode
+			
+			self.showAndEnableCamMgrs()
+			self.excLaser.disableAnalogMod()
 		
 		
 	def _abortMeasurement(self):
@@ -4751,8 +4759,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.sampleNoMaxOut = 2*self.mp.tExp*self.mp.sampleRateOut;
 #		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
 #		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
-		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0]]
-		channelRanges = N.array([[-10,10],[-10,10]])
+		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0], self.excLaser.channels[0]]
+		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
 			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
@@ -5160,18 +5168,30 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
 		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
 #		info(self.mp.waveGalvoPositionerVolt.shape)
+#		info(self.mp.waveGalvoPositionerVolt.dtype)
 		
 		#generate camera trigger
 		self.mp.camTrigger = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
 		self.mp.camTriggerVolt = self.mp.camTrigger * self.camFluo.settings.triggerVoltage			
 #		info(self.mp.camTriggerVolt.shape)
 
-#		info(self.mp.flirTriggerVolt.dtype)
-#		info(self.mp.flirTriggerVolt.shape)
+		# generate laser analog wave						
+
+		self.mp.laserWaveWait = N.ones(int(self.mp.sampleNumberWait)) * float(self.mp.powerLowerBound)
+
+		self.mp.laserWaveScan = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveScanMeter))
+
+		self.mp.laserWaveMoveBack = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveMoveBackMeter))[::-1]
 		
+		self.mp.laserWaveWaitRestart = N.ones(self.mp.sampleNumberWaitRestart) * float(self.mp.powerLowerBound)
+
+		self.mp.waveLaserVolt = N.append(N.append(N.append(self.mp.laserWaveWait, self.mp.laserWaveScan), self.mp.laserWaveMoveBack), self.mp.laserWaveWaitRestart)
+		self.mp.waveLaserPower = self.mp.waveLaserVolt*self.excLaser.coordinateToChannelMapping[0,0]
+#		info(self.mp.waveLaserVolt.shape)
+#		info(self.mp.waveLaserPower.dtype)
 		#send anaOut data 	
 #		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt.astype(float)]).astype(float)
-		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt]).astype(float)
+		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.waveLaserPower]).astype(float)
 
 #		info(self.mp.anaOutData.dtype)
 #		info(self.mp.anaOutData.shape)

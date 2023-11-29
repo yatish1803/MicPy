@@ -599,6 +599,8 @@ class Devices:
 			minPower = 0.001 # in W!
 			maxPower = 0.1 #1mW to 100mW
 			waveLength = 488e-9 # in m
+			channels=[3]
+			coordinateToChannelMapping = N.matrix([[1.0]])
 						
 		class LabA4_Cobolt:
 			port = 7	# actually COM8, the ports in the python serial package are beginning with 0, i.e. port 0 -> COM1,etc.

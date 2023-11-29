@@ -26,14 +26,14 @@ class Cobolt06MLD(object):
 		self.minPower = settings.minPower
 		self.maxPower = settings.maxPower
 		self.waveLength = settings.waveLength
-		
+		self.channels = settings.channels
 		self.ser 		= 0 # serial object
 		self.serOpen 	= False # set to True after open() 
 		
 		self.state 		= 0 #laser on/off? 0=off, 1=on
 		self.powerSet	= 0 # power set by 'p' command
 		self.power 		= 0 # actual output power
-		
+		self.coordinateToChannelMapping = settings.coordinateToChannelMapping
 		#For later use if needed...
 		#self.current 	= 0 # drive current. the variable is only set if explicitly called for by 'i?'
 		#self.fault 		= 0 # fault indicator (see manual, p. 12). variable is only set if explicitly called for by 'f?'
@@ -296,7 +296,43 @@ class Cobolt06MLD(object):
 		else:
 			raise EnvironmentError, 'No answer from Laser!'
 		
-	
+	def enableAnalogMod(self):
+		"""
+		Enter modulation mode and put laser under analog modulation
+		"""
+		ret = self.writeAndReadAnswer('em')
+		if ret:
+			if ret != 'OK':
+				raise EnvironmentError, 'Problem in enabling modulation mode.'
+			else:
+				self.printToLog('Cobolt: In modulation mode')
+				
+		ret = self.writeAndReadAnswer('sames 1')
+		
+		if self.writeAndReadAnswer('games?')==1:
+			self.printToLog('Cobolt: ready for analog modulation')
+		else:
+			self.printToLog('Cobolt: error with analog modulation')
+		
+	def disableAnalogMod(self):
+		"""
+		Exit modulation mode and put laser under constant power mode
+		"""
+		ret = self.writeAndReadAnswer('sames 0')
+		if ret:
+			if ret != 'OK':
+				raise EnvironmentError, 'Problem in disabling analog modulation.'
+			else:
+				self.printToLog('Cobolt: Disabled analog modulation mode')
+				
+		ret = self.writeAndReadAnswer('cp')
+		if ret:
+			if ret != 'OK':
+				raise EnvironmentError, 'Problem with entering constant power mode'
+			else:
+				self.printToLog('Cobolt: Exited modulation mode for constant power mode')
+		
+		
 #	def waitForPowerReached(self, timeout):
 #		"""
 #		Function that waits until the desired power level or a timeout is reached
