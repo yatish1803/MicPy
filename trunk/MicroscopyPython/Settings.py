@@ -2814,7 +2814,7 @@ class Positioners:
 			
 			nAxes = 1
 			dllPath = None
-			rs232Port = 9 #actually COM10 in Windows settings
+			rs232Port = 4 #actually COM5 in Windows settings
 			baud = 9600
 			
 			coordinateToChannelMapping = N.matrix( \

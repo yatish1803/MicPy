@@ -242,8 +242,8 @@ class Cobolt06MLD(object):
 				
 		ret = self.writeAndReadAnswer('p ' + str(powerSet))
 		
-		power_from_laser = self.writeAndReadAnswer('p?')
-		self.printToLog('Cobolt: Power set as : '+str(power_from_laser)+' W')
+		self.power = self.writeAndReadAnswer('p?')
+		self.printToLog('Cobolt: Power set as : '+str(self.power)+' W')
 #		if ret:
 #			if ret != 'OK':
 #				raise EnvironmentError, 'Problem with setting laser power.'
@@ -264,22 +264,23 @@ class Cobolt06MLD(object):
 		self.updateControlWindow('Laser')
 		
 		
-	def getLaserPowerSet(self):
-		"""
-		Get last laser power that should have been set, that is stored in the laser driver
-		"""
-		
-		if not self.serOpen:
-			return self.powerSet
-		
-		ret = self.writeAndReadAnswer('p?')
-		if ret:
-			self.powerSet =float(ret) 
-			return self.powerSet #if the returned value cannot be converted to float an exception is raised automatically
-		else:
-			raise EnvironmentError, 'No answer from Laser!'
-		
-		
+	#===========================================================================
+	# def getLaserPowerSet(self):
+	#	"""
+	#	Get last laser power that should have been set, that is stored in the laser driver
+	#	"""
+	#	
+	#	if not self.serOpen:
+	#		return self.powerSet
+	#	
+	#	ret = self.writeAndReadAnswer('p?')
+	#	if ret:
+	#		self.powerSet =float(ret) 
+	#		return self.powerSet #if the returned value cannot be converted to float an exception is raised automatically
+	#	else:
+	#		raise EnvironmentError, 'No answer from Laser!'
+	#	
+
 	def getLaserPower(self):
 		"""
 		Get actual laser power and save it in self.power
@@ -295,6 +296,7 @@ class Cobolt06MLD(object):
 			return self.power
 		else:
 			raise EnvironmentError, 'No answer from Laser!'
+	#===========================================================================
 		
 	def enableAnalogMod(self):
 		"""

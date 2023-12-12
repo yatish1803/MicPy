@@ -868,9 +868,15 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		except ValueError:
 			self.update('Measurement')		
 		
-	def onFluoCamExp(self, event):
+	def onFluoCamExpF(self, event):
 		try: 
-			self.mic.setMeasPar( 'tExp', float(self.tc_fluoCamExp.GetValue())*1E-3)
+			self.mic.setMeasPar( 'tExp', float(self.tc_fluoCamExpF.GetValue())*1E-3)
+		except ValueError:
+			self.update('Measurement')
+
+	def onFluoCamExpS(self, event):
+		try: 
+			self.mic.setMeasPar( 'tExpScat', float(self.tc_fluoCamExpS.GetValue())*1E-3)
 		except ValueError:
 			self.update('Measurement')
 			
@@ -883,6 +889,8 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	
 	#####
 	
+	def onUseFlir(self, event):
+		self.mic.useFlir(self.cb_useFlir.GetValue())
 	##edit 16.11.23
 	def onNumStacks(self, event):
 		try: 
@@ -896,7 +904,10 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.mic.setMeasPar( 'useExc', bool(self.cb_measUseExc.GetValue()))
 		except ValueError:
 			self.update('Measurement')
-			
+	
+	def onSetAnaMod(self, event):
+		self.mic.setCoboltAnaMod(self.cb_CoboltAnaMod.GetValue())
+		
 	def onSlitWidth(self, event):
 		try: 
 			self.mic.setMeasPar( 'slitWidth', float(self.tc_slitWidth.GetValue()))
@@ -943,8 +954,10 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		self.mic.showMeasStack()
 		
 	def onAddHolo(self, event):
-		self.mic.addMeasHolo()
-#		self.mic.addMeasHoloStack()
+		if self.mic.mp.useHoloStack:
+			self.mic.addMeasHoloStack()
+		else:
+			self.mic.addMeasHolo()
 		
 	def onRemHolo(self, event):
 		remLabels = []
@@ -957,7 +970,22 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.mic.mp.changeHoloAfterEachFrame = True
 		else:
 			self.mic.mp.changeHoloAfterEachFrame = False
-		
+	
+	def onHoloStackChoice(self, event):
+		if self.rb_HoloStack.GetSelection() == 1:
+			self.mic.mp.useHoloStack = True
+		else:
+			self.mic.mp.useHoloStack = False
+			
+	def onModeChoice(self, event):
+		if self.rb_Mode.GetSelection() == 0:
+			self.mic.setWheelPos(1)
+			self.mic.mp.inFluoMode = True
+		elif self.rb_Mode.GetSelection() == 1:
+			self.mic.setWheelPos(0)
+			self.mic.mp.inFluoMode = False
+		else:
+			self.mic.mp.inTandemMode = True
 	
 
 	#----------------- Update -----------------#
@@ -968,8 +996,8 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.cb_smLaserExOpen.SetValue(self.mic.excLaser.serOpen)
 			#self.cb_smLaserExOn.SetValue(bool(self.mic.excLaser.getLaserOnOffState()))
 			self.cb_smLaserExOn.SetValue(bool(self.mic.excLaser.state))
-			self.sl_smLaserExPower.SetValue(int(self.mic.excLaser.power*1E3))
-			self.tc_smLaserExPower.ChangeValue(str(self.mic.excLaser.power*1E3))
+			self.sl_smLaserExPower.SetValue(int(float(self.mic.excLaser.power)*1E3))
+			self.tc_smLaserExPower.ChangeValue(str(float(self.mic.excLaser.power)*1E3))
 			self.cb_smLaserExOn.Enable(self.mic.excLaser.serOpen)
 			self.sl_smLaserExPower.Enable(bool(self.mic.excLaser.state))
 			self.tc_smLaserExPower.Enable(bool(self.mic.excLaser.state))
@@ -1255,7 +1283,8 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.tc_galvoIPP.SetValue(str(self.mic.mp.galvoIPP))
 			self.tc_galvoBPI.SetValue(str(self.mic.mp.galvoBPI))
 			
-			self.tc_fluoCamExp.SetValue(str(self.mic.mp.tExp*1E3))
+			self.tc_fluoCamExpF.SetValue(str(self.mic.mp.tExp*1E3))
+			self.tc_fluoCamExpS.SetValue(str(self.mic.mp.tExpScat*1E3))
 			#edit 19.04
 			self.tc_flirCamExp.SetValue(str(self.mic.mp.tExpFlir*1E-3))
 			###

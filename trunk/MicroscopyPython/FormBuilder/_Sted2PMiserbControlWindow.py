@@ -16,7 +16,7 @@ import wx
 class _Sted2PMiserbControlWindow ( wx.Frame ):
 	
 	def __init__( self, parent ):
-		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"STED-MISERB Control Window", pos = wx.DefaultPosition, size = wx.Size( 675,444 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
+		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"STED-MISERB Control Window", pos = wx.DefaultPosition, size = wx.Size( 700,550 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
 		
 		self.SetSizeHintsSz( wx.Size( 750,480 ), wx.Size( 750,-1 ) )
 		
@@ -1411,16 +1411,23 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		fgSizer18.Add( self.m_staticText14411, 0, wx.ALL, 5 )
 		
-		fgSizer61211 = wx.FlexGridSizer( 2, 6, 0, 0 )
+		fgSizer61211 = wx.FlexGridSizer( 4, 5, 0, 0 )
 		fgSizer61211.SetFlexibleDirection( wx.BOTH )
 		fgSizer61211.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
 		
-		self.m_staticText10411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_exp (ms)", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
+		self.m_staticText10411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_expF (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText10411.Wrap( -1 )
-		fgSizer61211.Add( self.m_staticText10411, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
+		fgSizer61211.Add( self.m_staticText10411, 0, wx.ALL, 5 )
 		
-		self.tc_fluoCamExp = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
-		fgSizer61211.Add( self.tc_fluoCamExp, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		self.tc_fluoCamExpF = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer61211.Add( self.tc_fluoCamExpF, 0, wx.ALL, 0 )
+		
+		self.m_staticText104111 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_expS (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText104111.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText104111, 0, wx.ALL, 5 )
+		
+		self.tc_fluoCamExpS = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer61211.Add( self.tc_fluoCamExpS, 0, wx.ALL, 0 )
 		
 		self.cb_measUseExc = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Exc.", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_measUseExc, 0, wx.ALL, 5 )
@@ -1429,7 +1436,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.m_staticText138.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText138, 0, wx.ALL, 5 )
 		
-		self.tc_powerExc = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_PROCESS_ENTER )
+		self.tc_powerExc = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_powerExc, 0, wx.ALL, 0 )
 		
 		self.b_excTakePower = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Power", wx.DefaultPosition, wx.DefaultSize, 0 )
@@ -1441,6 +1448,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.tc_slitWidth = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_slitWidth, 0, wx.ALL, 5 )
+		
+		self.m_staticText1391 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"For second laser:", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText1391.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText1391, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
 		
 		self.cb_measUseSTED = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use STED", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_measUseSTED, 0, wx.ALL, 5 )
@@ -1457,9 +1468,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		#edit on 19.04.23
 		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
-		self.m_staticText1041 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText1041.Wrap( -1 )
-		fgSizer61211.Add( self.m_staticText1041, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		self.cb_useFlir = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer61211.Add( self.cb_useFlir, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+#		self.m_staticText10412 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText10412.Wrap( -1 )
+#		fgSizer61211.Add( self.m_staticText10412, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 		self.tc_flirCamExp = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_flirCamExp, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
@@ -1474,6 +1488,8 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_numStacks = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_numStacks, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
 		########
+		self.cb_CoboltAnaMod = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Analog Mod", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer61211.Add( self.cb_CoboltAnaMod, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 		fgSizer61211.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
@@ -1567,6 +1583,17 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.rb_HoloPrio = wx.RadioBox( self.m_panel5, wx.ID_ANY, u"Hologram Priority", wx.DefaultPosition, wx.DefaultSize, rb_HoloPrioChoices, 1, wx.RA_SPECIFY_COLS )
 		self.rb_HoloPrio.SetSelection( 0 )
 		fgSizer22.Add( self.rb_HoloPrio, 0, wx.ALL, 5 )
+		
+		rb_HoloStackChoice = [ u"Use Chosen Holo", u"Use Holo Stack" ]
+		self.rb_HoloStack = wx.RadioBox( self.m_panel5, wx.ID_ANY, u"Hologram Stack Choice", wx.DefaultPosition, wx.DefaultSize, rb_HoloStackChoice, 1, wx.RA_SPECIFY_COLS )
+		self.rb_HoloStack.SetSelection( 0 )
+		fgSizer22.Add( self.rb_HoloStack, 0, wx.ALL, 5 )
+		
+		rb_ModeChoice = [ u"Fluo Mode", u"Scat Mode", u"Tandem Mode" ]
+		self.rb_Mode = wx.RadioBox( self.m_panel5, wx.ID_ANY, u"Imaging Mode", wx.DefaultPosition, wx.DefaultSize, rb_ModeChoice, 1, wx.RA_SPECIFY_COLS )
+		self.rb_Mode.SetSelection( 0 )
+		fgSizer22.Add( self.rb_Mode, 0, wx.ALL, 5 )
+		#rb_HoloStackChoice
 		
 		self.m_panel5.SetSizer( fgSizer22 )
 		self.m_panel5.Layout()
@@ -1783,14 +1810,19 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_galvoTakeStop.Bind( wx.EVT_BUTTON, self.onGalvoTakeStop )
 		self.tc_galvoBPI.Bind( wx.EVT_KILL_FOCUS, self.onGalvoBPI )
 		self.tc_galvoBPI.Bind( wx.EVT_TEXT_ENTER, self.onGalvoBPI )
-		self.tc_fluoCamExp.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExp )
-		self.tc_fluoCamExp.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExp )
+		self.tc_fluoCamExpF.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExpF )
+		self.tc_fluoCamExpF.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExpF )
+		
+		self.tc_fluoCamExpS.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExpS )
+		self.tc_fluoCamExpS.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExpS )
 		#edited 19.04
 #		self.tc_flirCamExp.Bind( wx.EVT_KILL_FOCUS, self.onFlirCamExp )
 		self.tc_flirCamExp.Bind( wx.EVT_TEXT_ENTER, self.onFlirCamExp )
+		self.cb_useFlir.Bind( wx.EVT_CHECKBOX, self.onUseFlir )
 		####
 		#edited 16.11.23
 		self.tc_numStacks.Bind( wx.EVT_TEXT_ENTER, self.onNumStacks )
+		self.cb_CoboltAnaMod.Bind( wx.EVT_CHECKBOX, self.onSetAnaMod )
 		####
 		self.cb_measUseExc.Bind( wx.EVT_CHECKBOX, self.onMeasUseExc )
 		self.tc_powerExc.Bind( wx.EVT_KILL_FOCUS, self.onPowerExc )
@@ -1810,6 +1842,8 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_AddHolo.Bind( wx.EVT_BUTTON, self.onAddHolo )
 		self.b_RemHolo.Bind( wx.EVT_BUTTON, self.onRemHolo )
 		self.rb_HoloPrio.Bind( wx.EVT_RADIOBOX, self.onHoloPrio )
+		self.rb_HoloStack.Bind( wx.EVT_RADIOBOX, self.onHoloStackChoice )
+		self.rb_Mode.Bind( wx.EVT_RADIOBOX, self.onModeChoice )
 	
 	def __del__( self ):
 		pass
@@ -2243,19 +2277,25 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		event.Skip()
 	
 	
-	def onFluoCamExp( self, event ):
+	def onFluoCamExpF( self, event ):
+		event.Skip()
+
+	def onFluoCamExpS( self, event ):
 		event.Skip()
 		
 	#edited 19.04.23
 	def onFlirCamExp( self, event ):
 		event.Skip()
 	#######
-
+	def onUseFlir(self, event):
+		event.Skip()
 	#edited 16.11.23
 	def onNumStacks( self, event ):
 		event.Skip()
 	#######
-	
+	def onSetAnaMod(self, event):
+		event.Skip()
+		
 	def onMeasUseExc( self, event ):
 		event.Skip()
 	
@@ -2300,6 +2340,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		event.Skip()
 	
 	def onHoloPrio( self, event ):
+		event.Skip()
+		
+	def onHoloStackChoice( self, event ):
+		event.Skip()
+		
+	def onModeChoice( self, event ):
 		event.Skip()
 	
 

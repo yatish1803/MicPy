@@ -1,6 +1,6 @@
 from MicroscopyPython.Microscopes.Microscope import Microscope
 from MicroscopyPython.Displays import Direct2dWindow, VTKWindows
-
+from MicroscopyPython import Settings
 from MicroscopyPython.FormBuilder.MiserbOrientationControl import MiserbOrientationControl
 
 from MicroscopyPython import Holograms
@@ -519,8 +519,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			#cam Settings (Fluo only so far)
 			#considering 32 rows,and each row maximum readout time is 1 ms. So, 0.032 seconds
 			self.tExp = 0.0001			# Exposure Time of a single line in seconds min. 0.001 (~500ms full frame at slitWidth = 4)
+			self.tExpFluo = self.tExp
+			self.tExpScat = 0.0001
 			self.tExpFlir = 0.08*1e+3 # in micro-seconds
 			self.repeatFlirFlag = True
+			self.record_BFP = False
 			self.measFanSpeed = "Off"   # Andor Neo Only
 			self.oldFanSpeed = "On"		# Andor Neo Only
 			self.fanAdaptTime = 2		# wait for fanSpeed to settle. Andor Neo Only
@@ -555,12 +558,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			#light sheet mode settings
 			self.slitWidth = 4 			# number of pixels which form the slit
 			self.slitSpeed = None		# compute via exposure time in prepareMeasurementLightSheet
-			
+			self.inFluoMode = True
+			self.inTandemMode = False
 			#hologram controller settings
 			self.holoLabels = []
 			self.holoNum = 0
 			self.activeHolo = 0
 			self.changeHoloAfterEachFrame = False
+			self.useHoloStack = False
 			self.waitHolo = 50E-3		# time to wait for hologram to be displayed (s)
 										# measured on 06.02.
 			
@@ -571,6 +576,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.powerSTED = 0
 			self.powerLowerBound = 0.3
 			self.powerUpperBound = 0.8
+			self.laserModulation = False
 			
 			#measurement parameters
 			self.measMode = 'lightSheetMode'	# either 'AreaMode or 'lightSheetMode'
@@ -748,7 +754,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.galvoDeltaSteps[0] = self.galvoDeltaBeams[0]/(self.galvoIPP-1)
 					
 					
-	def __init__(self, settings, cmFluo, cmScat, flir, stage, rotator, galvoPos,\
+	def __init__(self, settings, cmFluo, cmScat, flir, stage, rotator, wheel, galvoPos,\
 				excLaser, stedLaser, twoPhotLaser, sht, slmHa, holoCtrlHa, slmHo, holoCtrlHo):
 		
 		#initialize super class
@@ -764,6 +770,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		self.stage = stage
 		self.rotator = rotator
+		self.wheel = wheel
 		self.galvoPos = galvoPos
 		self.excLaser = excLaser		
 		self.stedLaser = stedLaser
@@ -2935,6 +2942,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	def setTExpFlir(self, expTimeFlir): 
 		self.mp.tExpFlir = self.camFlir.setExposureTime(expTimeFlir)
 		
+	def useFlir(self, state):
+		if state:
+			self.mp.record_BFP = True
+			info('FLIR ready to acquire images!')
+		else:
+			self.mp.record_BFP = False
+			info('FLIR is idle now!')
+		
 	def setSlitWidth(self, slitWidth):  
 		'''Sets the slit width in pixel'''
 		if slitWidth < 1:
@@ -3048,7 +3063,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		else:
 			M.getApp().warning("Measurement mode '" + mode + "' not known")
 	
-	
+	def setWheelPos(self,pos):
+		self.wheel.setPosition(pos)
+		
 	def addMeasHoloStack(self):
 		"""
 		adds multiple holograms with labels in a dictionary self.measHoloCtrl.holograms
@@ -3056,7 +3073,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		Access through Sted2PMiserbControlWindow line 937
 		"""		
 		ring_thickness = 50
-		for new_rI in range(150,-1,-50):
+		for new_rI in range(200,-1,-50):
 			
 			new_rO= new_rI + ring_thickness
 
@@ -3183,7 +3200,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.startConfocal()
 			
 		if self.mp.measMode.lower() == 'lightsheetmode':
-				self.startLightSheetMode()
+			self.startLightSheetMode()
 				
 		if self.mp.measMode.lower() == 'areamode':
 			self.startAreaMode()
@@ -3201,6 +3218,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#close shutter to be safe 
 		self.shutter.close()
 		
+		if bool(self.mp.initialIndex) and self.mp.inTandemMode == True:
+			self.setWheelPos(1)
+			
 		#prepare measurent
 		if not self.prepareMeasurementLightSheet(): # Prepares NIDAQ, stages and galvo
 			M.getApp().warning('Measurement WARNING: Preparation went wrong. Abort!')
@@ -3228,16 +3248,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.acquisitionReadyEvent.clear()
 		self.camFluo.waitForAcquisitionSeries(timeout = int(10E3))
 		
-		record_BFP = False
+#		self.useFlir()
+
 		# the conditional below runs only for the first acquisition
-		if record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
+		if self.mp.record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
 			self.camPtr=self.camFlir.getCamPointer()
 			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
 			self.camFlir.prepareFlirAcquisition()
 			info('first flir stack measurement starts now')
 			self.mp.repeatFlirFlag = False
 			
-		# indent the below two lines to the left it does not work for repetion of flir
+		if self.mp.record_BFP:
 			self.camFlir.acquisitionReadyEvent.clear()
 			self.camFlir.waitForAcquisitionSeries(timeout = int(self.mp.flirTimeOut))
 		
@@ -3263,7 +3284,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		width = self.camFlir.getFrameSizeFromCamera()[1]
 #		self.height = 32*19
 #		self.width = 32*19
-		self.mp.num_scan_x = 50 #int(self.camFluo.chipSize[0]/self.mp.slitWidth)
+		self.mp.num_scan_x = 50 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
 		num_scan_y = int(self.mp.numFramesPerHolo)
 		
 		#compute anaOut data
@@ -3271,13 +3292,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 		info('subsequent flir stack measurement starts now')	
 		
-		if record_BFP:
+		if self.mp.record_BFP:
 			self.mp.numFramesFlir = num_scan_y * self.mp.num_scan_x * len(self.measHoloCtrl.holograms) - 1 
-		
-			self.camFlir.flirFrameBuffer = []
-			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
 			self.camFlir.currentFlirBuffer = 0
 			self.mp.currentFlirFrame = 0
+			self.camFlir.flirFrameBuffer = []
+			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
+
 			self.mp.syncEventFlirStackAcquired.clear()
 			self.storeFlirStackInThread()
 #		self.camFlir.setTriggerOn()
@@ -3319,9 +3340,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					timeShutterOpens = clock()
 					self.mp.anaOut.start()
 # =============================================================================
-					# here comes the flir cam methods
-					
-
 # =============================================================================
 					#wait for exposure finished
 					self.mp.syncEventExposureFinished.wait() # Wait for Orca output trigger on FIRE port	(not connected since Orca???)
@@ -3478,7 +3496,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		laserBlockThread.start()
 		
 		
-		if record_BFP:
+		if self.mp.record_BFP:
 			self.camFlir.acquisitionReadyEvent.wait()
 			self.camFlir.acquisitionReadyEvent.clear()
 			M.getApp().info('Measurement info: All Flir frames acquired')
@@ -3498,7 +3516,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		else:
 			self.setMeasPar('lastStackState', 'Last Stack OK')
 			
-		if record_BFP:
+		if self.mp.record_BFP:
 			info('Wait! Saving HDF5 file for Flir frames')
 			self.mp.syncEventFlirStackAcquired.wait()
 			self.mp.syncEventFlirStackAcquired.clear()
@@ -3546,6 +3564,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		###################
 		toWrite = 0
 		lw = 0			# array position last written
+		info('self.mp.currentFlirFrame' + str(self.mp.currentFlirFrame))
+		info('self.camFlir.currentFlirBuffer' + str(self.camFlir.currentFlirBuffer))
 		info('total no. of flir frames: '+ str(self.mp.numFramesFlir))
 		while self.mp.currentFlirFrame < self.mp.numFramesFlir:
 			#sleep(self.camFluo.getReadoutTime()) # wait for the frame to be recorded before string to HDD
@@ -4398,6 +4418,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#finalize measurement
 		self.finalizeMeasurement()
 	
+	def setCoboltAnaMod(self, state):
+		if state:
+			self.excLaser.enableAnalogMod()
+			self.mp.laserModulation = True
+		else:
+			self.excLaser.disableAnalogMod()
+			self.mp.laserModulation = False
 		
 	def prepareMeasurementLightSheet(self):
 		"""	
@@ -4407,11 +4434,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, \
 									args=(True,True))
 		laserBlockThread.start()
-		self.excLaser.enableAnalogMod()
+#		self.excLaser.enableAnalogMod()
 		
 		if self.excLaser.writeAndReadAnswer('f?') != str(0):
 			info('Laser ran into some error')
 		
+			
 		self.mp.syncEventStageMovementDone = self.stage.syncEventMovementDone
 		
 		#turn off camFluoerManagers and put FluoCam into External Trigger Mode 
@@ -4699,10 +4727,29 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		self.setMeasPar('measurementRunning', False)
 		#self.mp.measurementRunning = False
+		
+		
 		if self.mp.initialIndex<self.mp.numStack:
-			info('new stack starts....')
-			self.mp.initialIndex+=1
-			self.startMeasurement()
+			if self.mp.initialIndex == 1:
+				self.mp.tExpFluo=self.mp.tExp
+				
+			if self.mp.inTandemMode == True:
+				if (self.mp.initialIndex+1)%2 ==0:
+					self.setWheelPos(0) # at scat position
+					info('new scat stack starts....')
+					self.mp.tExp = self.mp.tExpScat
+					info('scat tExp set....')
+				else:
+					self.setWheelPos(1) # at fluo position
+					info('new fluo stack starts....')
+					self.mp.tExp = self.mp.tExpFluo
+					info('fluo tExp set....')
+				self.mp.initialIndex+=1
+				self.startMeasurement()
+			else:
+				info('new stack starts....')
+				self.mp.initialIndex+=1
+				self.startMeasurement()
 		else:
 			self.mp.initialIndex=1
 			self.camFluo.setTrigger(self.camFluo.settings.defaultTrigger)
@@ -4715,7 +4762,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			#self.camFluo.sendSoftwareTrigger() #for transmitting the change of the trigger mode
 			
 			self.showAndEnableCamMgrs()
-			self.excLaser.disableAnalogMod()
+			if self.mp.laserModulation:
+				self.setCoboltAnaMod(0)
 		
 		
 	def _abortMeasurement(self):
@@ -4749,7 +4797,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		self.startAnaInPolling()
 		
-	
+	def setDigitalOutputSignal(self, state):
+		""" Get P0 on BNC2110 to be turned on
+		line: line number like P0.0 up to P0.7
+		state: True or False
+		  """
+		settings = Settings.NIDAQmx.DigitalSwitchArray.LabB4
+		self.NIDAQSwitchArray = NIDAQmx.DigitalSwitchArray(settings)
+		# to make high
+		self.NIDAQSwitchArray.switchOn(settings.lines, state)
+
+			
 	def prepareNIDAQTasksLightSheetMode(self):
 		"""
 		function to create the input and output tasks for camera triggering 
@@ -4759,8 +4817,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.sampleNoMaxOut = 2*self.mp.tExp*self.mp.sampleRateOut;
 #		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
 #		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
-		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0], self.excLaser.channels[0]]
-		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
+		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0], self.excLaser.channels[0]]
+		channelRanges = N.array([[-10,10],[-10,10],[-10,10],[-10,10]])
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
 			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
@@ -5124,32 +5182,34 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
 		#=======================================================================
 #===============================================================================
-# 
-#		self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
-#		self.mp.sampleNumberFlirRemaining = int(self.mp.sampleNumberScan % self.mp.num_scan_x)
-#		
-#		self.mp.timeFlirHigh = 1E-3 # 1 ms of trigger signal high
-#		
-#		self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
-#		self.mp.sampleNumberFlirLow = self.mp.sampleNumberFlirScanPiece - self.mp.sampleNumberFlirHigh
-# 
-#		self.mp.flirHigh01 = N.ones((self.mp.sampleNumberFlirHigh,), dtype=int) # sampleNumberFlirHigh is same in all num_scan_x pieces
-#		self.mp.flirLow01 = N.zeros((self.mp.sampleNumberFlirLow,), dtype=int)
-#		self.mp.flirRemaining01 = N.zeros((self.mp.sampleNumberFlirRemaining,), dtype=int)
-#		
-#		
-#		result = N.concatenate([self.mp.flirHigh01, self.mp.flirLow01])
-# #		info(result.shape)
-#		result = N.tile(result, self.mp.num_scan_x)
-# #		info(result.shape)
-#		
-#		self.mp.flirTriggerScan = N.concatenate([result, self.mp.flirRemaining01])
-# #		info(self.mp.flirTriggerScan.shape)
-		#generate flir trigger
-#		self.mp.flirTrigger = N.append(N.append(N.zeros(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
-#
-#		self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
-#
+		if self.mp.record_BFP:
+			self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
+			self.mp.sampleNumberFlirRemaining = int(self.mp.sampleNumberScan % self.mp.num_scan_x)
+			
+			self.mp.timeFlirHigh = 1E-3 # 1 ms of trigger signal high
+			
+			self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
+			self.mp.sampleNumberFlirLow = self.mp.sampleNumberFlirScanPiece - self.mp.sampleNumberFlirHigh
+	
+			self.mp.flirHigh01 = N.ones((self.mp.sampleNumberFlirHigh,), dtype=int) # sampleNumberFlirHigh is same in all num_scan_x pieces
+			self.mp.flirLow01 = N.zeros((self.mp.sampleNumberFlirLow,), dtype=int)
+			self.mp.flirRemaining01 = N.zeros((self.mp.sampleNumberFlirRemaining,), dtype=int)
+			
+			
+			result = N.concatenate([self.mp.flirHigh01, self.mp.flirLow01])
+	#		info(result.shape)
+			result = N.tile(result, self.mp.num_scan_x)
+	#		info(result.shape)
+			
+			self.mp.flirTriggerScan = N.concatenate([result, self.mp.flirRemaining01])
+	#		info(self.mp.flirTriggerScan.shape)
+			#generate flir trigger
+			self.mp.flirTrigger = N.append(N.append(N.zeros(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+	
+			self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
+		else:
+			self.mp.flirTriggerVolt = N.zeros(self.mp.sampleNumberTotal)
+
 #===============================================================================
 		#=======================================================================
 		#generate mirror wave						
@@ -5176,22 +5236,25 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		info(self.mp.camTriggerVolt.shape)
 
 		# generate laser analog wave						
-
-		self.mp.laserWaveWait = N.ones(int(self.mp.sampleNumberWait)) * float(self.mp.powerLowerBound)
-
-		self.mp.laserWaveScan = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveScanMeter))
-
-		self.mp.laserWaveMoveBack = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveMoveBackMeter))[::-1]
 		
-		self.mp.laserWaveWaitRestart = N.ones(self.mp.sampleNumberWaitRestart) * float(self.mp.powerLowerBound)
-
-		self.mp.waveLaserVolt = N.append(N.append(N.append(self.mp.laserWaveWait, self.mp.laserWaveScan), self.mp.laserWaveMoveBack), self.mp.laserWaveWaitRestart)
-		self.mp.waveLaserPower = self.mp.waveLaserVolt*self.excLaser.coordinateToChannelMapping[0,0]
+		if self.mp.laserModulation:
+			self.mp.laserWaveWait = N.ones(int(self.mp.sampleNumberWait)) * float(self.mp.powerLowerBound)
+	
+			self.mp.laserWaveScan = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveScanMeter))
+	
+			self.mp.laserWaveMoveBack = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveMoveBackMeter))[::-1]
+			
+			self.mp.laserWaveWaitRestart = N.ones(self.mp.sampleNumberWaitRestart) * float(self.mp.powerLowerBound)
+	
+			self.mp.waveLaserVolt = N.append(N.append(N.append(self.mp.laserWaveWait, self.mp.laserWaveScan), self.mp.laserWaveMoveBack), self.mp.laserWaveWaitRestart)
+			self.mp.waveLaserPower = self.mp.waveLaserVolt*self.excLaser.coordinateToChannelMapping[0,0]
+		else:
+			self.mp.waveLaserPower = N.zeros(self.mp.sampleNumberTotal)
 #		info(self.mp.waveLaserVolt.shape)
 #		info(self.mp.waveLaserPower.dtype)
 		#send anaOut data 	
 #		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt.astype(float)]).astype(float)
-		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.waveLaserPower]).astype(float)
+		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt, self.mp.waveLaserPower]).astype(float)
 
 #		info(self.mp.anaOutData.dtype)
 #		info(self.mp.anaOutData.shape)
