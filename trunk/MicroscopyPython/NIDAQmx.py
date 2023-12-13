@@ -1487,7 +1487,7 @@ class DigitalSwitchArray:
 		self.settings = settings
 		self.task = NIDAQmxDigitalOutputTask( \
 			self.settings.deviceName, self.settings.device, \
-			self.settings.port, self.settings.lines)
+			self.settings.port,self.settings.lines)
 		#self.allOff()
 	
 	def switchOn(self, lines, on = True):
@@ -1501,10 +1501,14 @@ class DigitalSwitchArray:
 		else:
 			value = N.uint8(0)
 		newData[lines] = value
+#		print(lines)
 		self.task.setData(newData)
 
 	def allOff(self):
 		self.switchOn([False for _ in self.task.lines])
+	
+	def allOn(self):
+		self.switchOn([True for _ in self.task.lines])
 	
 class DummyDigitalSwitchArray:
 	"""Uses the digital output of a NIDAQ card to control up to 8 TTL on/off 

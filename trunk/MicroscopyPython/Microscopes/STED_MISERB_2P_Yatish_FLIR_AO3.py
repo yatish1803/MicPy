@@ -568,6 +568,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.useHoloStack = False
 			self.waitHolo = 50E-3		# time to wait for hologram to be displayed (s)
 										# measured on 06.02.
+			# sample chamber cleaning parameters
+			self.numCycles = 0
 			
 			#laser parameters
 			self.useExc = False
@@ -755,7 +757,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					
 					
 	def __init__(self, settings, cmFluo, cmScat, flir, stage, rotator, wheel, galvoPos,\
-				excLaser, stedLaser, twoPhotLaser, sht, slmHa, holoCtrlHa, slmHo, holoCtrlHo):
+				excLaser, stedLaser, twoPhotLaser, slmHa, holoCtrlHa, slmHo, holoCtrlHo):
 		
 		#initialize super class
 		Microscope.__init__(self, cmFluo, stage)
@@ -775,11 +777,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.excLaser = excLaser		
 		self.stedLaser = stedLaser
 		self.twoPhotLaser = twoPhotLaser
-		self.shutter = sht			
+#		self.shutter = sht			
 		self.slm = slmHa				# SLM object of Hamamatsu device
 		self.holoCtrl = holoCtrlHa		# Hologramcontroller for Hamamatsu device
 		self.slmHo = slmHo				# SLM object of Holoeye device
 		self.holoCtrlHo = holoCtrlHo	# Hologramcontroller for Holoeye device
+		
+		# sample chamber cleaning stuff
+		self.NIDAQSwitchArray = NIDAQmx.DigitalSwitchArray(Settings.NIDAQmx.DigitalSwitchArray.LabB4Yatish)
 		
 		#config stuff
 		self.config = ConfigParser()
@@ -3186,7 +3191,41 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.abortMeasurement = True
 			self.updateControlWindow('Measurement')
 	
-	
+	def startCleaning(self):
+		'''
+		only for console testing
+		from MicroscopyPython import Settings
+		from MicroscopyPython import NIDAQmx
+		NIDAQSwitchArray = NIDAQmx.DigitalSwitchArray(Settings.NIDAQmx.DigitalSwitchArray.LabB4Yatish)
+		NIDAQSwitchArray.switchOn(1, True)
+		'''
+		relay1Pin = 0
+		relay2Pin = 1
+		
+		if self.mp.numCycles == 0:
+			info('Emptying sample chamber. Wait!')
+			self.NIDAQSwitchArray.switchOn(relay2Pin, False)
+			self.NIDAQSwitchArray.switchOn(relay1Pin, True)
+			sleep(35)
+		else:
+			for _ in range(self.mp.numCycles):
+				info('Cleaning cycle # : '+ str(_+1)+'/'+str(self.mp.numCycles))
+				info('Emptying sample chamber. Wait!')
+				self.NIDAQSwitchArray.switchOn(relay2Pin, False)
+				self.NIDAQSwitchArray.switchOn(relay1Pin, True)
+				sleep(35)		
+				info('Filling sample chamber. Wait!')
+				
+				self.NIDAQSwitchArray.switchOn(relay2Pin, True)
+#				info('relay2 on')
+				self.NIDAQSwitchArray.switchOn(relay1Pin, False)
+#				info('relay1 off')
+				sleep(28)
+		
+		info('Cleaning Done!')
+		self.NIDAQSwitchArray.switchOn(relay2Pin, False)
+		self.NIDAQSwitchArray.switchOn(relay1Pin, False)	
+			
 	def startMeasurement(self):
 		
 		if self.mp.measurementRunning:
@@ -3216,7 +3255,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.setMeasPar('measurementRunning', True)
 		
 		#close shutter to be safe 
-		self.shutter.close()
+#		self.shutter.close()
 		
 		if bool(self.mp.initialIndex) and self.mp.inTandemMode == True:
 			self.setWheelPos(1)
@@ -3284,7 +3323,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		width = self.camFlir.getFrameSizeFromCamera()[1]
 #		self.height = 32*19
 #		self.width = 32*19
-		self.mp.num_scan_x = 50 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
+		self.mp.num_scan_x = 55 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
 		num_scan_y = int(self.mp.numFramesPerHolo)
 		
 		#compute anaOut data
@@ -3336,8 +3375,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 					#trigger cam and move mirror and open shutter
 					self.mp.anaOut.stop()
-					self.shutter.open()		# open shutter for light exposure
-					timeShutterOpens = clock()
+#					self.shutter.open()		# open shutter for light exposure
+#					timeShutterOpens = clock()
 					self.mp.anaOut.start()
 # =============================================================================
 # =============================================================================
@@ -3350,9 +3389,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 						break
 					
 					self.mp.syncEventARMHigh.wait()
-					if self.shutter._isOpen:
-						self.shutter.close()
-						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#					if self.shutter._isOpen:
+#						self.shutter.close()
+#						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera ready for new frame')
 					
 					#check whether to abort measurement
@@ -3368,9 +3407,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#in case of last stage position don't wait for stage movement etc. to complete 
 				if self.stageIt == self.mp.numFramesPerHolo-1:	
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-					if self.shutter._isOpen:
-						self.shutter.close()
-						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#					if self.shutter._isOpen:
+#						self.shutter.close()
+#						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera ready for new frame')
 					break
 					
@@ -3379,9 +3418,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.moveStageInThread(N.asarray(self.mp.startPos) + (self.stageIt+1)*N.asarray(self.mp.deltaPos))
 				
 				self.mp.syncEventARMHigh.wait()
-				if self.shutter._isOpen:
-					self.shutter.close()
-					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#				if self.shutter._isOpen:
+#					self.shutter.close()
+#					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 				M.getApp().info('Measurement info: Camera ready for new frame')
 							
 				#wait for stage movement and readout to be finished
@@ -3420,8 +3459,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 					#trigger cam and move mirror
 					self.mp.anaOut.stop()
-					self.shutter.open()
-					timeShutterOpens = clock()
+#					self.shutter.open()
+#					timeShutterOpens = clock()
 					self.mp.anaOut.start()
 
 					#wait for exposure finished
@@ -3438,9 +3477,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					
 					
 					self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-					if self.shutter._isOpen:
-						self.shutter.close()
-						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#					if self.shutter._isOpen:
+#						self.shutter.close()
+#						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera and Mirror ready for new frame')	
 					
 					
@@ -3462,17 +3501,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#in case of last frame of holo cycle don't wait for camera to be ready 
 				if self.mp.activeHolo == self.mp.holoNum-1:
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-					if self.shutter._isOpen:
-						self.shutter.close()
-						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#					if self.shutter._isOpen:
+#						self.shutter.close()
+#						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera ready for new frame')
 					break
 				
 				
 				self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-				if self.shutter._isOpen:
-					self.shutter.close()
-					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#				if self.shutter._isOpen:
+#					self.shutter.close()
+#					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 				M.getApp().info('Measurement info: Camera and Mirror ready for new frame')			
 				
 				#move stage to start position
@@ -3619,7 +3658,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.setMeasPar('measurementRunning', True)
 		
 		#close shutter to be safe 
-		self.shutter.close()
+#		self.shutter.close()
 		
 		#prepare measurent
 		if not self.prepareMeasurementAreaMode(): # Prepares NIDAQ, stages and galvo
@@ -3719,8 +3758,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #						self.calcAnaOutDataAreaMode()
 						#trigger cam and move mirror
 						self.mp.anaOut.stop()
-						self.shutter.open()		# open shutter for light exposure
-						timeShutterOpens = clock()
+#						self.shutter.open()		# open shutter for light exposure
+#						timeShutterOpens = clock()
 						self.mp.anaOut.start()
 # =============================================================================
 						if record_BFP:
@@ -3747,9 +3786,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 							break
 						
 						self.mp.syncEventARMHigh.wait()# wait for the camera
-						if self.shutter._isOpen:
-							self.shutter.close()
-							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#						if self.shutter._isOpen:
+#							self.shutter.close()
+#							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 						M.getApp().info('Measurement info: Camera ready for new frame')
 						
 						#check whether to abort measurement
@@ -3765,9 +3804,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					#in case of last stage position don't wait for stage movement etc. to complete 
 					if stageIt == self.mp.numFramesPerHolo-1:	
 						self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-						if self.shutter._isOpen:
-							self.shutter.close()
-							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#						if self.shutter._isOpen:
+#							self.shutter.close()
+#							M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 						M.getApp().info('Measurement info: Camera ready for new frame')
 						break
 						
@@ -3776,9 +3815,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+0)*N.asarray(self.mp.deltaPos)) # make it 0 from 1 for keeping the plane stationary
 					
 					self.mp.syncEventARMHigh.wait()
-					if self.shutter._isOpen:
-						self.shutter.close()
-						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#					if self.shutter._isOpen:
+#						self.shutter.close()
+#						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera ready for new frame')
 								
 					#wait for stage movement and readout to be finished
@@ -3817,8 +3856,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 					#trigger cam and move mirror
 					self.mp.anaOut.stop()
-					self.shutter.open()		# open shutter for light exposure
-					timeShutterOpens = clock()
+#					self.shutter.open()		# open shutter for light exposure
+#					timeShutterOpens = clock()
 					self.mp.anaOut.start()
 
 					#wait for exposure finished
@@ -3838,9 +3877,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
 															
 					self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-					if self.shutter._isOpen:
-						self.shutter.close()
-						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#					if self.shutter._isOpen:
+#						self.shutter.close()
+#						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera and Mirror ready for new frame')
 								
 					#wait for stage movement and readout to be finished			
@@ -3855,9 +3894,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#in case of last frame of holo cycle don't wait for camera to be ready 
 				if self.mp.activeHolo == self.mp.holoNum-1:
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-					if self.shutter._isOpen:
-						self.shutter.close()
-						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#					if self.shutter._isOpen:
+#						self.shutter.close()
+#						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 					M.getApp().info('Measurement info: Camera ready for new frame')
 					break
 				
@@ -3867,9 +3906,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.moveStageInThread(self.mp.startPos)	
 		
 				self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-				if self.shutter._isOpen:
-					self.shutter.close()
-					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
+#				if self.shutter._isOpen:
+#					self.shutter.close()
+#					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
 				M.getApp().info('Measurement info: Camera and Mirror ready for new frame')			
 		
 				#wait for stage movement and readout to be finished
@@ -4707,7 +4746,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 				
 		#close shutter again just in case
-		self.shutter.close()
+#		self.shutter.close()
 				
 		self.killNIDAQTasks()
 		
@@ -4797,15 +4836,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		self.startAnaInPolling()
 		
-	def setDigitalOutputSignal(self, state):
+	def setDigitalOutputSignal(self, line, state):
 		""" Get P0 on BNC2110 to be turned on
 		line: line number like P0.0 up to P0.7
 		state: True or False
-		  """
-		settings = Settings.NIDAQmx.DigitalSwitchArray.LabB4
-		self.NIDAQSwitchArray = NIDAQmx.DigitalSwitchArray(settings)
+		"""
 		# to make high
-		self.NIDAQSwitchArray.switchOn(settings.lines, state)
+		self.NIDAQSwitchArray.switchOn(line, state)
 
 			
 	def prepareNIDAQTasksLightSheetMode(self):

@@ -1485,7 +1485,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.m_staticText1042.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText1042, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
-		self.tc_numStacks = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
+		self.tc_numStacks = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_numStacks, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
 		########
 		self.cb_CoboltAnaMod = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Analog Mod", wx.DefaultPosition, wx.DefaultSize, 0 )
@@ -1521,7 +1521,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		fgSizer18.Add( fgSizer29, 1, wx.EXPAND, 5 )
 		
-		fgSizer30 = wx.FlexGridSizer( 1, 3, 0, 0 )
+		fgSizer30 = wx.FlexGridSizer( 2, 3, 0, 0 )
 		fgSizer30.SetFlexibleDirection( wx.BOTH )
 		fgSizer30.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
 		
@@ -1534,6 +1534,16 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.t_stackInfo = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Last Stack OK", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.t_stackInfo.Wrap( -1 )
 		fgSizer30.Add( self.t_stackInfo, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+		self.m_staticText1043 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Cleaning Cycles(0 to empty)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText1043.Wrap( -1 )
+		fgSizer30.Add( self.m_staticText1043, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+		self.tc_numCycles = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer30.Add( self.tc_numCycles, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		
+		self.b_startCleaning = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Clean", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer30.Add( self.b_startCleaning, 0, wx.LEFT|wx.RIGHT, 5 )
 		
 		fgSizer18.Add( fgSizer30, 1, wx.EXPAND, 5 )
 		
@@ -1838,6 +1848,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.r_measLightSheet.Bind( wx.EVT_RADIOBUTTON, self.onMeasLightSheet )
 		self.b_measStart.Bind( wx.EVT_BUTTON, self.onMeasStart )
 		self.b_measAbort.Bind( wx.EVT_BUTTON, self.onMeasAbort )
+		
+		self.tc_numCycles.Bind( wx.EVT_TEXT_ENTER, self.onNumCycles )
+		self.b_startCleaning.Bind( wx.EVT_BUTTON, self.onStartCleaning )
+		
 		self.b_measShowStack.Bind( wx.EVT_BUTTON, self.onMeasShowStack )
 		self.b_AddHolo.Bind( wx.EVT_BUTTON, self.onAddHolo )
 		self.b_RemHolo.Bind( wx.EVT_BUTTON, self.onRemHolo )
@@ -2293,6 +2307,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	def onNumStacks( self, event ):
 		event.Skip()
 	#######
+	
+	def onNumCycles( self, event ):
+		event.Skip()
+		
 	def onSetAnaMod(self, event):
 		event.Skip()
 		
@@ -2331,7 +2349,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	
 	def onMeasAbort( self, event ):
 		event.Skip()
-	
+		
+	def onStartCleaning( self, event ):
+		event.Skip()
+		
 	def onMeasShowStack( self, event ):
 		event.Skip()
 	

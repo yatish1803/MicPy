@@ -16,7 +16,7 @@ from MicroscopyPython.Positioners import AnalogPositioner
 from MicroscopyPython.Cameras.OrcaFlash import OrcaFlash
 #from MicroscopyPython.Cameras.UEyeCamera import UEyeUI3881
 from MicroscopyPython.Cameras.FLIR import FLIRCam
-from MicroscopyPython.Devices.Shutter import ThorlabsShutter
+#from MicroscopyPython.Devices.Shutter import ThorlabsShutter
 from MicroscopyPython.Devices.FilterWheel import FilterWheel
 
 # import dummy devices if needed 
@@ -190,13 +190,15 @@ holoCtrlHo.checkWinUpdateByEvent = False
 
 
 # ***** setup laser shutter *****
-sht = ThorlabsShutter(Settings.Devices.Shutter.LabB4)
-sht.testShutterRoutine() #
+#sht = ThorlabsShutter(Settings.Devices.Shutter.LabB4)
+#sht.testShutterRoutine() #
 
 
 # ***** Get the microscope *****
+#sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, flir, stage,\
+#				rotator, wheel, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, flir, stage,\
-				rotator, wheel, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
+				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 #sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, stage,\
 #				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 

@@ -421,7 +421,14 @@ class NIDAQmx:
 			lines = [0] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
 			channel = 0
 			voltageOffset = 0
-			
+
+		class LabB4Yatish:
+			deviceName = 'DigitalChamberCleaner'
+			device = 1			# 'Dev1'
+			port = 0			# port 0 for P0.X on NIDAQ card
+			lines = [0,1,2,3,4,5,6,7] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
+			channel = 0
+			voltageOffset = 0			
 			
 
 class Devices:

@@ -899,6 +899,16 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.update('Measurement')
 	
 	#####
+	
+	def onNumCycles(self, event):
+		try: 
+			self.mic.setMeasPar( 'numCycles', int(self.tc_numCycles.GetValue()))
+		except ValueError:
+			self.update('Measurement')
+			
+	def onStartCleaning(self, event):
+		self.mic.startCleaning()
+			
 	def onMeasUseExc(self, event):
 		try: 
 			self.mic.setMeasPar( 'useExc', bool(self.cb_measUseExc.GetValue()))

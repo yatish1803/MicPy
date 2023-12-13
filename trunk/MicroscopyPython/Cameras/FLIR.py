@@ -519,12 +519,12 @@ class FLIRCam(Camera):
             # there is no problem with signs anymore.
             # There is probably a better way to shift the bits
 #            self.frame = image_data.view('<u2')
-            self.frame = (self.frame).astype('int16')
+            self.frame = (self.frame).astype('uint16')
 #            self.frame = self.frame.reshape(-1, image.shape[1])
 #            self.setAcquisitionTime()
         except PySpin.SpinnakerException as ex:
             shape = self.getFrameSizeFromCamera()
-            self.frame = N.zeros(shape, dtype = 'int16')
+            self.frame = N.zeros(shape, dtype = 'uint16')
             info('Error: %s' % ex)
             #info('LastFrame: %d, currentFrame: %d' % self.lastFrame, self.currentFrame)
             #self.setUserFunctionAfterReadoutOnce(self.printFrameCount)
@@ -562,12 +562,12 @@ class FLIRCam(Camera):
             # There is probably a better way to shift the bits
             
 #            self.frame = newImage.getData().view('<u2')
-            self.frame = (self.frame).astype('int16')
+            self.frame = (self.frame).astype('uint16')
 #            self.frame = self.frame.reshape(-1, image.getCols())
 #            self.setAcquisitionTime()
         except PySpin.SpinnakerException as ex:
             shape = self.getFrameSizeFromCamera()
-            self.frame = N.zeros(shape, dtype = 'int16')
+            self.frame = N.zeros(shape, dtype = 'uint16')
             info('Error: %s' % ex)
         return self.frame.copy()
     
