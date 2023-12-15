@@ -558,6 +558,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			#light sheet mode settings
 			self.slitWidth = 4 			# number of pixels which form the slit
 			self.slitSpeed = None		# compute via exposure time in prepareMeasurementLightSheet
+			
+			self.fluoPos= 0
 			self.inFluoMode = True
 			self.inTandemMode = False
 			#hologram controller settings
@@ -773,6 +775,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.stage = stage
 		self.rotator = rotator
 		self.wheel = wheel
+		
 		self.galvoPos = galvoPos
 		self.excLaser = excLaser		
 		self.stedLaser = stedLaser
@@ -919,7 +922,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.measHoloCtrlHo.controlWindow = self.controlWindow
 		self.measHoloCtrlHo.updateGUI = True
 		
-		
+
+		self.wheel.setPosition(self.mp.fluoPos)
 		
 		
 		
@@ -3258,7 +3262,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		self.shutter.close()
 		
 		if bool(self.mp.initialIndex) and self.mp.inTandemMode == True:
-			self.setWheelPos(1)
+			self.setWheelPos(self.mp.fluoPos)
 			
 		#prepare measurent
 		if not self.prepareMeasurementLightSheet(): # Prepares NIDAQ, stages and galvo
@@ -4774,21 +4778,22 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 			if self.mp.inTandemMode == True:
 				if (self.mp.initialIndex+1)%2 ==0:
-					self.setWheelPos(0) # at scat position
+#					self.setWheelPos(self.mp.fluoPos+1) # at scat position
+					self.wheel.turnClockwise()
 					info('new scat stack starts....')
 					self.mp.tExp = self.mp.tExpScat
 					info('scat tExp set....')
 				else:
-					self.setWheelPos(1) # at fluo position
+#					self.setWheelPos(self.mp.fluoPos) # at fluo position
+					self.wheel.turnCounterClockwise()
 					info('new fluo stack starts....')
 					self.mp.tExp = self.mp.tExpFluo
 					info('fluo tExp set....')
-				self.mp.initialIndex+=1
-				self.startMeasurement()
 			else:
 				info('new stack starts....')
-				self.mp.initialIndex+=1
-				self.startMeasurement()
+				
+			self.mp.initialIndex+=1
+			self.startMeasurement()
 		else:
 			self.mp.initialIndex=1
 			self.camFluo.setTrigger(self.camFluo.settings.defaultTrigger)

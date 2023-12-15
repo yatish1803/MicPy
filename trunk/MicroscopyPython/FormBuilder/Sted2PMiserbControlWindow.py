@@ -2,7 +2,7 @@ from _Sted2PMiserbControlWindow import _Sted2PMiserbControlWindow
 import decimal
 import numpy as N
 import wx
-
+from MicroscopyPython.Core import info
 
 class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	
@@ -987,12 +987,20 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		else:
 			self.mic.mp.useHoloStack = False
 			
+	def onChooseFluoPos(self, event):
+		try: 
+			self.mic.setMeasPar( 'fluoPos', int(self.tc_fluoPos.GetValue()))
+		except ValueError:
+			self.update('Measurement')
+			
 	def onModeChoice(self, event):
 		if self.rb_Mode.GetSelection() == 0:
-			self.mic.setWheelPos(1)
+			self.mic.setWheelPos(self.mic.mp.fluoPos)
+			info('....filter at pos '+ str(self.mic.mp.fluoPos))
 			self.mic.mp.inFluoMode = True
 		elif self.rb_Mode.GetSelection() == 1:
-			self.mic.setWheelPos(0)
+			self.mic.setWheelPos((self.mic.mp.fluoPos+1)%8)
+			info('....filter at pos '+ str(self.mic.mp.fluoPos+1))
 			self.mic.mp.inFluoMode = False
 		else:
 			self.mic.mp.inTandemMode = True
@@ -1339,6 +1347,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 				
 			self.t_measInfo.Refresh()
 			
+			self.tc_fluoPos.SetValue(str(int(self.mic.mp.fluoPos)))
 			
 			self.t_stackInfo.SetLabel(self.mic.mp.lastStackState)
 			

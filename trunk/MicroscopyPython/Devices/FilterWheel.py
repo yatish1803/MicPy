@@ -3,7 +3,7 @@
 """This file contains classes for hardware devices that are not
 positioners or cameras."""
 
-from MicroscopyPython.Core import warning
+from MicroscopyPython.Core import info, warning
 import serial
 
 class FilterWheel:
@@ -32,3 +32,11 @@ class FilterWheel:
 	def setPosition(self, position):
 		if position in range(8):
 			self.port.write('F:GOTOPOS' + str(position) + '\r')
+		else:
+			info('ValueError: Choose valid position!')
+	
+	def turnClockwise(self):
+		self.port.write('F:GOCW_BY1\r')
+
+	def turnCounterClockwise(self):
+		self.port.write('F:GOCCWBY1\r')

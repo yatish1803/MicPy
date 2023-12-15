@@ -148,7 +148,7 @@ rotCtrlWindow = RotatorControlWindow(rotator,(int(1970/1.5), int(950/1.5)),title
 # ***** setup the FilterWheel *****
 wheel = FilterWheel(8) # 8 for COM9
 wheel.open()
-wheel.setPosition(1)
+
 
 # ***** setup the galvo *****
 galvoPos = AnalogPositioner(Settings.Positioners.AnalogPositioner.LabB4.GalvoMirror)
