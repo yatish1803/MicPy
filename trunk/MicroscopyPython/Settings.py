@@ -414,22 +414,31 @@ class NIDAQmx:
 			channel = 0
 			voltageOffset = 0
 			
-		class LabB4:
-			deviceName = 'DigitalSwitchShutter'
-			device = 1			# 'Dev1'
-			port = 0			# port 0 for P0.X on NIDAQ card
-			lines = [0] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
-			channel = 0
-			voltageOffset = 0
+#		class LabB4:
+#			deviceName = 'DigitalSwitchShutter'
+#			device = 1			# 'Dev1'
+#			port = 0			# port 0 for P0.X on NIDAQ card
+#			lines = [0] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
+#			channel = 0
+#			voltageOffset = 0
 
 		class LabB4Yatish:
 			deviceName = 'DigitalChamberCleaner'
 			device = 1			# 'Dev1'
 			port = 0			# port 0 for P0.X on NIDAQ card
-			lines = [0,1,2,3,4,5,6,7] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
+#			lines = [0,1,2,3,4,5,6,7] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
+			lines = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
 			channel = 0
 			voltageOffset = 0			
-			
+
+		class LabB4YatishOther:
+			deviceName = 'BrightFieldLED'
+			device = 1			# 'Dev1'
+			port = 0			# port 0 for P0.X on NIDAQ card
+#			lines = [0,1,2,3,4,5,6,7] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
+			lines = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] 		# P0.0 on NIDAQ card (other outputs i.e. P0.1, P0.2 can be added)
+			channel = 0
+			voltageOffset = 0				
 
 class Devices:
 	class AvantesAS5216:
@@ -601,7 +610,7 @@ class Devices:
 #			maxPower = 0.050
 
 		class LabB4_Cobolt06MLD:
-			port = 1	# actually COM2, the ports in the python serial package are beginning with 0, i.e. port 0 -> COM1,etc.
+			port = 11	# actually COM2, the ports in the python serial package are beginning with 0, i.e. port 0 -> COM1,etc.
 			baud = 115200 
 			minPower = 0.001 # in W!
 			maxPower = 0.1 #1mW to 100mW
@@ -826,25 +835,25 @@ class Devices:
 			maxTemperature = 100.0 #
 			calibration = 20.0 #   C/W ???
 			
-	class Shutter:
-		class LabB4:
-			# settings for NIDAQ card
-			NIDAQsettings = NIDAQmx.DigitalSwitchArray.LabB4
-			
-			# definition of shutter type
-			shutterType = 'SHB025T'
-			
-			if shutterType.lower() == 'shb025t':
-				# shutter specific parameters: Thorlabs shutter (SHB025T) 
-				timeToOpen = 0.0067  # shutter response time (manual I->C)
-				timeToClose = 0.006  # shutter response time (manual D->G)
-			elif shutterType.lower() == 'shb1':
-				# shutter specific parameters: Thorlabs shutter (SHB1) 
-				timeToOpen = 0.021  # shutter response time (manual I->C)
-				timeToClose = 0.024 # shutter response time (manual D->G)
-			else:
-				timeToOpen = 0.03  # random delay of 30ms to be sure shutter is open
-				timeToClose = 0.03 # random delay of 30ms to be sure shutter is closed
+#	class Shutter:
+#		class LabB4:
+#			# settings for NIDAQ card
+#			NIDAQsettings = NIDAQmx.DigitalSwitchArray.LabB4
+#			
+#			# definition of shutter type
+#			shutterType = 'SHB025T'
+#			
+#			if shutterType.lower() == 'shb025t':
+#				# shutter specific parameters: Thorlabs shutter (SHB025T) 
+#				timeToOpen = 0.0067  # shutter response time (manual I->C)
+#				timeToClose = 0.006  # shutter response time (manual D->G)
+#			elif shutterType.lower() == 'shb1':
+#				# shutter specific parameters: Thorlabs shutter (SHB1) 
+#				timeToOpen = 0.021  # shutter response time (manual I->C)
+#				timeToClose = 0.024 # shutter response time (manual D->G)
+#			else:
+#				timeToOpen = 0.03  # random delay of 30ms to be sure shutter is open
+#				timeToClose = 0.03 # random delay of 30ms to be sure shutter is closed
 			
 			
 class Managers:

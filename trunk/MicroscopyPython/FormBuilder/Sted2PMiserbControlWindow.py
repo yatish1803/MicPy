@@ -891,6 +891,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	
 	def onUseFlir(self, event):
 		self.mic.useFlir(self.cb_useFlir.GetValue())
+		
 	##edit 16.11.23
 	def onNumStacks(self, event):
 		try: 

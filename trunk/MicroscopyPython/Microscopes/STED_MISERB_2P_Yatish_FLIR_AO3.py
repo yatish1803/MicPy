@@ -571,6 +571,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.waitHolo = 50E-3		# time to wait for hologram to be displayed (s)
 										# measured on 06.02.
 			# sample chamber cleaning parameters
+			self.cleanThread = None
 			self.numCycles = 0
 			
 			#laser parameters
@@ -1103,7 +1104,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.excLaser.open()
 			else:
 				self.excLaser.close()
-		#self.updateControlWindow('Laser')
+		self.updateControlWindow('Laser')
 		
 		
 	def setLaserOn(self, laser, state):
@@ -1120,14 +1121,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			else:
 				self.excLaser.setLaserOffWaitForPower()
 			#self.excLaser.powerReachedEvent.wait()
-		#self.updateControlWindow('Laser')	
+		self.updateControlWindow('Laser')	
 	
 	def setLaserPower(self, laser, value):
 		if laser.lower() == "sted":
 			self.stedLaser.setLaserCurrent(value)
 		elif laser.lower() == "ex":
 			self.excLaser.setLaserPower(value)
-		#self.updateControlWindow('Laser')	
+		self.updateControlWindow('Laser')	
 	
 	def setLaserLineExclusive(self, laser, blockBySLM=True):
 		"""set one laser line, turn the other off
@@ -3194,8 +3195,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		if self.mp.measurementRunning:
 			self.mp.abortMeasurement = True
 			self.updateControlWindow('Measurement')
-	
+
 	def startCleaning(self):
+		self.mp.cleanThread = thr.Thread(target=self._startCleaning)
+		self.mp.cleanThread.start()
+			
+	def _startCleaning(self):
 		'''
 		only for console testing
 		from MicroscopyPython import Settings
@@ -3327,7 +3332,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		width = self.camFlir.getFrameSizeFromCamera()[1]
 #		self.height = 32*19
 #		self.width = 32*19
-		self.mp.num_scan_x = 55 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
+		self.mp.num_scan_x = 64 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
 		num_scan_y = int(self.mp.numFramesPerHolo)
 		
 		#compute anaOut data

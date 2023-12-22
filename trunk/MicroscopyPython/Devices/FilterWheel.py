@@ -40,3 +40,4 @@ class FilterWheel:
 
 	def turnCounterClockwise(self):
 		self.port.write('F:GOCCWBY1\r')
+		

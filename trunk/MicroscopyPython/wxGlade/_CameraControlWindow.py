@@ -124,6 +124,7 @@ class _CameraControlWindow(wx.Frame):
         self.acquisitionAreaRadioBox = wx.RadioBox(self.notebook_1_pane_5, -1, "Acquisition area", choices=["full frame", "selected region"], majorDimension=0, style=wx.RA_SPECIFY_ROWS)
         self.label_48 = wx.StaticText(self.notebook_1_pane_5, -1, "Name:")
         self.singleAcquisitionNameTextCtrl = wx.TextCtrl(self.notebook_1_pane_5, -1, "image01")
+        self.checkboxBrightField = wx.CheckBox(self.notebook_1_pane_5, -1, "Capture BrightField")
         self.button_21 = wx.Button(self.notebook_1_pane_5, -1, "Acquire")
         self.button_1 = wx.Button(self.notebook_1_pane_5, -1, "Save TIF")
         self.singleAcquisitionListBox = wx.ListBox(self.notebook_1_pane_5, -1, choices=[])
@@ -228,6 +229,7 @@ class _CameraControlWindow(wx.Frame):
         self.Bind(wx.EVT_BUTTON, self.onGetByClickStopLinescan, self.buttonGetStopLinescan)
         self.Bind(wx.EVT_BUTTON, self.onMakeLinescan, self.buttonMakeLinescan)
         self.Bind(wx.EVT_CHECKBOX, self.onDisplayLineCheckbox, self.checkboxDisplayLinescan)
+        self.Bind(wx.EVT_CHECKBOX, self.onCaptureBrightField, self.checkboxBrightField)
         self.Bind(wx.EVT_CHECKBOX, self.onShowLinescanWindowCheckbox, self.checkboxShowLinescanWindow)
         self.Bind(wx.EVT_LISTBOX, self.onSelectLinescan, self.listBoxLinescans)
         self.Bind(wx.EVT_BUTTON, self.onDeleteLinescan, self.buttonDeleteLinescan)
@@ -486,6 +488,7 @@ class _CameraControlWindow(wx.Frame):
         sizer_52.Add(self.acquisitionAreaRadioBox, 0, wx.EXPAND, 0)
         grid_sizer_19.Add(self.label_48, 0, 0, 0)
         grid_sizer_19.Add(self.singleAcquisitionNameTextCtrl, 0, 0, 0)
+        grid_sizer_19.Add(self.checkboxBrightField, 0, 0, 0)
         sizer_1.Add(self.button_21, 0, 0, 0)
         sizer_1.Add(self.button_1, 0, wx.LEFT, 5)
         grid_sizer_19.Add(sizer_1, 1, wx.EXPAND, 0)
@@ -737,6 +740,10 @@ class _CameraControlWindow(wx.Frame):
         print "Event handler `onDisplayLineCheckbox' not implemented!"
         event.Skip()
 
+    def onCaptureBrightField(self, event):
+        print "Event handler `onCaptureBrightField' not implemented!"
+        event.Skip()
+        
     def onShowLinescanWindowCheckbox(self, event): # wxGlade: _CameraControlWindow.<event_handler>
         print "Event handler `onShowLinescanWindowCheckbox' not implemented!"
         event.Skip()

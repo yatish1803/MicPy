@@ -1357,7 +1357,7 @@ class NIDAQmxDigitalOutputTask(NIDAQmxTask):
 				defs.lineIdentifierString + repr(lines[i])
 			i+=1
 			
-			#info(str(lineName))
+#			print(str(lineName))
 			
 			self.errCheck(self.dll.DAQmxCreateDOChan( \
 				self.handle, \
@@ -1373,6 +1373,7 @@ class NIDAQmxDigitalOutputTask(NIDAQmxTask):
 #		self.setTiming(sampleRate, numberOfSamples, finite)
 		
 		data = N.zeros((len(lines), 1), dtype = int)
+#		print(data)
 		self.setData(data)
 	
 	def __del__(self):
@@ -1403,8 +1404,9 @@ class NIDAQmxDigitalOutputTask(NIDAQmxTask):
 			None))
 		
 		self.data = data
+#		print('inside setData, the data is: '+ str(self.data))
 		self.started = True
-		
+
 	def setTiming(self, sampleRate, numberOfSamples, finite, clock=None):
 		"""Set timing parameters of the task.
 		
@@ -1500,8 +1502,9 @@ class DigitalSwitchArray:
 			value = N.uint8(1)
 		else:
 			value = N.uint8(0)
+			
 		newData[lines] = value
-#		print(lines)
+#		print(newData)
 		self.task.setData(newData)
 
 	def allOff(self):

@@ -9,7 +9,8 @@ import MicroscopyPython as M
 import numpy as N
 import wx.lib.newevent
 
-
+from MicroscopyPython import Settings
+from MicroscopyPython import NIDAQmx
 
 (UpdateGuiEvent, EVT_UPDATE_GUI) = wx.lib.newevent.NewEvent()
 
@@ -783,6 +784,16 @@ class CameraControlWindow(_CameraControlWindow):
 		
 		linescanCameraWindow = self.cameraManager.linescanSetups[nameLinescan]['pipeline'].window
 		linescanCameraWindow.showLine(nameLinescan, boolDisplay)
+
+	def onCaptureBrightField(self, evt):
+		"""Display the line scan in the camera window. """
+		boolCapture = self.checkboxBrightField.GetValue()
+		NIDAQSwitchArray1 = NIDAQmx.DigitalSwitchArray(Settings.NIDAQmx.DigitalSwitchArray.LabB4YatishOther)		
+		
+		if boolCapture:
+			NIDAQSwitchArray1.switchOn(2, True)
+		else:
+			NIDAQSwitchArray1.switchOn(2, False)
 		
 	def onShowLinescanWindowCheckbox(self, evt):
 		nameLinescan = self.listBoxLinescans.GetStringSelection()

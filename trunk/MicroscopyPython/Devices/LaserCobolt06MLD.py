@@ -74,11 +74,11 @@ class Cobolt06MLD(object):
 		Switch off the laser and close the serial port.
 		"""
 		if self.serOpen:
-			self.setLaserOff()
+			self.setLaserOffWaitForPower()
 			
 			self.ser.close()
 			self.serOpen = self.ser.isOpen()
-			
+			self.printToLog('Cobolt: Serial Port closed')
 		self.updateControlWindow('Laser')
 		
 	def setLaserOnWaitForPower(self):
@@ -98,9 +98,9 @@ class Cobolt06MLD(object):
 		if ret:
 			if ret == 'OK':
 				self.printToLog('Cobolt: Turned On')
-			else:
-				self.printToLog('Cobolt: Already On')
 				self.state = 1
+			else:
+				self.printToLog('Cobolt: Did not return OK on Turning ON')
 #		if ret:
 #			if ret != 'OK':
 #				raise EnvironmentError, 'Problem with turning on laser.'
@@ -180,7 +180,9 @@ class Cobolt06MLD(object):
 		if ret:
 			if ret != 'OK':
 				raise EnvironmentError, 'Problem with turning off laser.'
-			
+			else:
+				self.state = 0
+				
 		ret = self.writeAndReadAnswer('slc 10')
 		
 		if ret:
@@ -265,20 +267,20 @@ class Cobolt06MLD(object):
 		
 		
 	#===========================================================================
-	# def getLaserPowerSet(self):
-	#	"""
-	#	Get last laser power that should have been set, that is stored in the laser driver
-	#	"""
-	#	
-	#	if not self.serOpen:
-	#		return self.powerSet
-	#	
-	#	ret = self.writeAndReadAnswer('p?')
-	#	if ret:
-	#		self.powerSet =float(ret) 
-	#		return self.powerSet #if the returned value cannot be converted to float an exception is raised automatically
-	#	else:
-	#		raise EnvironmentError, 'No answer from Laser!'
+#	def getLaserPowerSet(self):
+#		"""
+#		Get last laser power that should have been set, that is stored in the laser driver
+#		"""
+#		
+#		if not self.serOpen:
+#			return self.powerSet
+#		
+#		ret = self.writeAndReadAnswer('p?')
+#		if ret:
+#			self.powerSet =float(ret) 
+#			return self.powerSet #if the returned value cannot be converted to float an exception is raised automatically
+#		else:
+#			raise EnvironmentError, 'No answer from Laser!'
 	#	
 
 	def getLaserPower(self):
