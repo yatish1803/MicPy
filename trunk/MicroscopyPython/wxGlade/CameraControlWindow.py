@@ -792,8 +792,10 @@ class CameraControlWindow(_CameraControlWindow):
 		
 		if boolCapture:
 			NIDAQSwitchArray1.switchOn(2, True)
+			NIDAQSwitchArray1.switchOn(3, True)
 		else:
 			NIDAQSwitchArray1.switchOn(2, False)
+			NIDAQSwitchArray1.switchOn(3, False)
 		
 	def onShowLinescanWindowCheckbox(self, evt):
 		nameLinescan = self.listBoxLinescans.GetStringSelection()
