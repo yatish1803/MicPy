@@ -43,10 +43,10 @@ class FLIRCam(Camera):
         self.mode = settings.mode        
         self.camIndex = settings.index        
         self.expTime = expTime
-        self.height = 32*20
-        self.width = 32*20
-        self.offsetY = 1200/2 - self.height/2
-        self.offsetX = 1920/2 - self.width/2
+        self.height = int(32*20)
+        self.width = int(32*20)
+        self.offsetY = int(1200/2 - self.height/2)
+        self.offsetX = int(1920/2 - self.width/2)
         self.region = N.array([self.offsetY, self.offsetY + self.height - 1, self.offsetX, self.offsetX + self.width - 1])
         self.binning = N.asarray(binning)
         self.sequentialMode = sequentialMode
@@ -61,11 +61,12 @@ class FLIRCam(Camera):
         self.numFlirBuffers = 0
         self.currentFlirBuffer = 0
         self.flirFrameBuffer = []
+        self.camState = 0
         
     def defineCamera(self):
         self.cam_system = PySpin.System.GetInstance()
         
-        self.chosenTrigger = 'hardware' # or hardware
+#        self.chosenTrigger = 'software' # or hardware
         
         # Get current library version
         self.cam_version = self.cam_system.GetLibraryVersion()
@@ -165,6 +166,7 @@ class FLIRCam(Camera):
         self.setAOI(self.region)
         self.setTriggerOn()
         self.cam.BeginAcquisition()
+        self.camState = 1
     
         
     def startFlirAcquisition(self):
@@ -180,6 +182,16 @@ class FLIRCam(Camera):
 #        self.cam_list.Clear()
         # Release system instance
 #        self.cam_system.ReleaseInstance()
+    def setTriggerMode(self, mode):
+        if self.camState != 0:
+            self.finaliseFlirAcquisition()
+            
+        if mode=='software':
+            self.chosenTrigger = 'software' 
+        else:
+            self.chosenTrigger = 'hardware' 
+            
+        self.prepareFlirAcquisition()
         
     def setExposureTime(self, exposureTime):
         """Sets the exposure time.
@@ -239,30 +251,6 @@ class FLIRCam(Camera):
         self.height = camRegion[3]
 
         # *** NOTES ***
-        # Numeric nodes have both a minimum and maximum. A minimum is retrieved
-        # with the method GetMin(). Sometimes it can be important to check
-        # minimums to ensure that your desired value is within range.
-        node_offset_x = PySpin.CIntegerPtr(self.nodemap.GetNode('OffsetX'))
-        if PySpin.IsAvailable(node_offset_x) and PySpin.IsWritable(node_offset_x):
-            node_offset_x.SetValue(offsetX)
-            info('Offset X set to %i...' % offsetX)
-        else:
-            info('Offset X not available...')
-
-        # *** NOTES ***
-        # It is often desirable to check the increment as well. The increment
-        # is a number of which a desired value must be a multiple of. Certain
-        # nodes, such as those corresponding to offsets X and Y, have an
-        # increment of 1, which basically means that any value within range
-        # is appropriate. The increment is retrieved with the method GetInc().
-        node_offset_y = PySpin.CIntegerPtr(self.nodemap.GetNode('OffsetY'))
-        if PySpin.IsAvailable(node_offset_y) and PySpin.IsWritable(node_offset_y):
-            node_offset_y.SetValue(offsetY)
-            info('Offset Y set to %i...' % offsetY)
-        else:
-            info('Offset Y not available...')
-
-        # *** NOTES ***
         # Other nodes, such as those corresponding to image width and height,
         # might have an increment other than 1. In these cases, it can be
         # important to check that the desired value is a multiple of the
@@ -287,6 +275,33 @@ class FLIRCam(Camera):
         else:
             info('Height not available...')
 
+        # *** NOTES ***
+        # Numeric nodes have both a minimum and maximum. A minimum is retrieved
+        # with the method GetMin(). Sometimes it can be important to check
+        # minimums to ensure that your desired value is within range.
+        node_offset_x = PySpin.CIntegerPtr(self.nodemap.GetNode('OffsetX'))
+        if PySpin.IsAvailable(node_offset_x) and PySpin.IsWritable(node_offset_x):
+            node_offset_x.SetValue(offsetX)
+            info('Offset X set to %i...' % offsetX)
+        else:
+            info('Offset X not available...')
+            
+#        if self.cam.OffsetX.GetAccessMode() == PySpin.RW:
+#            self.cam.OffsetX.SetValue(self.cam.OffsetX.GetMin())
+#            self.cam.OffsetX.SetValue(offsetX)
+        # *** NOTES ***
+        # It is often desirable to check the increment as well. The increment
+        # is a number of which a desired value must be a multiple of. Certain
+        # nodes, such as those corresponding to offsets X and Y, have an
+        # increment of 1, which basically means that any value within range
+        # is appropriate. The increment is retrieved with the method GetInc().
+        node_offset_y = PySpin.CIntegerPtr(self.nodemap.GetNode('OffsetY'))
+        if PySpin.IsAvailable(node_offset_y) and PySpin.IsWritable(node_offset_y):
+            node_offset_y.SetValue(offsetY)
+            info('Offset Y set to %i...' % offsetY)
+        else:
+            info('Offset Y not available...')
+            
     def setBinning(self, binning):
         """
         NOT USED BY THE GRASSHOPPER3

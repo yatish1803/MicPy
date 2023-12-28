@@ -202,7 +202,7 @@ sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microsc
 #sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, stage,\
 #				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 
-smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(int(2700/1.5), int(1280/1.5)))
+smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(int(2650/1.5), int(1230/1.5)))
 
 #set Control window for laser to STED MISERB Control Window
 cob.controlWindow = smCtrlWin

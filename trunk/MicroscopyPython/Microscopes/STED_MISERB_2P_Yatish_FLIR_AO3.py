@@ -562,6 +562,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.fluoPos= 0
 			self.inFluoMode = True
 			self.inTandemMode = False
+			self.flirTriggerMode = 'hardware'
 			#hologram controller settings
 			self.holoLabels = []
 			self.holoNum = 0
@@ -639,8 +640,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.acqStackSleepTime = 5E-3
 			
 			# for scanning in spiral fashion
-			self.mp.num_squares = 3
-			self.mp.pos = []
+			self.num_squares = 3
+			self.pos = []
 			
 			self.measThread = None
 			self.storeFlirStackThread = None
@@ -3074,6 +3075,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.setMeasPar('measMode', 'lightSheetMode')
 		elif mode.lower() == 'areamode':					# New measurement mode for OrcaFlash. This will swich the camera to global shutter (area) mode
 			self.setMeasPar('measMode', 'areaMode')
+		elif mode.lower() == 'custom':					# New measurement mode for OrcaFlash. This will swich the camera to global shutter (area) mode
+			self.setMeasPar('measMode', 'custom')
 		else:
 			M.getApp().warning("Measurement mode '" + mode + "' not known")
 	
@@ -3200,6 +3203,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.abortMeasurement = True
 			self.updateControlWindow('Measurement')
 
+	def readFlirTriggerMode(self, mode):
+		if mode.lower() == 'software':
+			self.setMeasPar('flirTriggerMode', 'software')
+		elif mode.lower() == 'hardware':
+			self.setMeasPar('flirTriggerMode', 'hardware')
+		else:
+			M.getApp().warning("Flir Trigger mode '" + mode + "' not known")
+	
+	def setFlirTriggerMode(self):
+		self.camFlir.setTriggerMode(self.mp.flirTriggerMode.lower())	
+				
 	def startCleaning(self):
 		self.mp.cleanThread = thr.Thread(target=self._startCleaning)
 		self.mp.cleanThread.start()
@@ -3240,52 +3254,54 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.NIDAQSwitchArray.switchOn(relay1Pin, False)	
 
 	def genSpiralScanPoints(self):
-		[x,y,z] = N.asarray(self.mp.startPos)
-		[dx, dy, dz] = N.asarray(self.mp.deltaPos)
+		[y, z, x] = N.asarray(self.mp.startPos)
+		[dy, dz, dx] = N.asarray(self.mp.deltaPos)
 		
-		pos=N.zeros((self.mp.numFramesFlir,3), dtype=float)
+		info('startPos: ' + str(self.mp.startPos))
+		info('deltaPos: ' + str(self.mp.deltaPos))
+		
+		pos=N.zeros((int((2*self.mp.num_squares+1)**2),3), dtype=float)
 		
 		j=0
-		pos[j] = x, y, z + dz
+		pos[j] = y, z+dz, x
 		j+=1
-		plt.figure()
 		for i in range(1, self.mp.num_squares + 1):
 			x-=dx
 			y+=0
-			pos[j] = x, y, z
+			pos[j] = y, z, x
 			j+=1
 			
 			for _ in range(2*i-1):
 				x+=0
 				y-=dy
-				pos[j] = x, y, z
+				pos[j] = y, z, x
 				j+=1
 			
 			for _ in range(2*i):
 				x+=dx
 				y+=0
-				pos[j] = x, y, z
+				pos[j] = y, z, x
 				j+=1
 			
 			for _ in range(2*i):
 				x+=0
 				y+=dy
-				pos[j] = x, y, z
+				pos[j] = y, z, x
 				j+=1
 			
 			for _ in range(2*i):
 				x-=dx
 				y+=0
-				pos[j] = x, y, z
+				pos[j] = y, z, x
 				j+=1
 		
 		return pos
 
-	def startBeamScan2D(self):
-		self.mp.measThread = thr.Thread(target=self._startBeamScan2D)
+	def startCustomScan(self):
+		self.mp.measThread = thr.Thread(target=self._startCustomScan)
 		self.mp.measThread.start()
 				
-	def _startBeamScan2D(self):
+	def _startCustomScan(self):
 		self.setMeasPar('measurementRunning', True)
 		
 		#close shutter to be safe 
@@ -3322,14 +3338,24 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.camFluo.acquisitionReadyEvent.clear()
 		self.camFluo.waitForAcquisitionSeries(timeout = int(10E3))
 		
-		if self.mp.record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
-			self.camPtr=self.camFlir.getCamPointer()
-			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
-			self.camFlir.prepareFlirAcquisition()
-			info('first flir stack measurement starts now')
-			self.mp.repeatFlirFlag = False
+#		if self.mp.record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
+#			self.camPtr=self.camFlir.getCamPointer()
+#			self.camFlir.prepareFlirAcquisition()
+#			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
+#			self.camFlir.prepareFlirAcquisition()
+#			info('first flir stack measurement starts now')
+#			self.mp.repeatFlirFlag = False
 			
 		if self.mp.record_BFP:
+			self.setFlirTriggerMode()
+			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
+			self.mp.numFramesFlir = int((2*self.mp.num_squares+1)**2)-1
+			self.mp.pos = self.genSpiralScanPoints()
+			self.camFlir.currentFlirBuffer = 0
+			self.mp.currentFlirFrame = 0
+			self.camFlir.flirFrameBuffer = []
+			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
+
 			self.camFlir.acquisitionReadyEvent.clear()
 			self.camFlir.waitForAcquisitionSeries(timeout = int(self.mp.flirTimeOut))
 			
@@ -3352,13 +3378,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		
 		if self.mp.record_BFP:
-			self.mp.numFramesFlir = (2*self.mp.num_squares+1)**2
-			self.mp.pos = self.genSpiralScanPoints()
-			self.camFlir.currentFlirBuffer = 0
-			self.mp.currentFlirFrame = 0
-			self.camFlir.flirFrameBuffer = []
-			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
-
 			self.mp.syncEventFlirStackAcquired.clear()
 			self.storeFlirStackInThread()
 			
@@ -3368,8 +3387,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		M.getApp().info('Measurement info: Start measurement')
 		
 			
-		for loc in range(self.mp.numFramesFlir):
+		for loc in range(int((2*self.mp.num_squares+1)**2)):
 			counter = counter + 1
+			self.mp.framePositions.append(N.asarray(self.mp.pos[loc,:]))
 			
 			#display hologram and wait till it's displayed
 			self.mp.syncEventHoloReady.clear()
@@ -3408,9 +3428,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				return
 			
 			#in case of last stage position don't wait for stage movement etc. to complete 
-			if loc == self.mp.numFramesFlir-1:	
+			if loc == self.mp.numFramesFlir:	
 				self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-				M.getApp().info('Measurement info: Camera ready for new frame')
+#				M.getApp().info('Measurement info: Camera ready for new frame')
 				break
 				
 			#move stage (and/or change holo)
@@ -3485,6 +3505,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 		if self.mp.measMode.lower() == 'areamode':
 			self.startAreaMode()
+			
+		if self.mp.measMode.lower() == 'custom':
+			self.startCustomScan()
 	
 
 	def startLightSheetMode(self):
@@ -3532,17 +3555,34 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		self.useFlir()
 
 		# the conditional below runs only for the first acquisition
-		if self.mp.record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
-			self.camPtr=self.camFlir.getCamPointer()
-			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger() # not really used if triggered via hardware
-			self.camFlir.prepareFlirAcquisition()
-			info('first flir stack measurement starts now')
-			self.mp.repeatFlirFlag = False
-			
+#		if self.mp.record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
+#			self.camPtr=self.camFlir.getCamPointer()
+#			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger() # not really used if triggered via hardware
+#			self.camFlir.prepareFlirAcquisition()
+#			info('first flir stack measurement starts now')
+#			self.mp.repeatFlirFlag = False
+#			
+#		if self.mp.record_BFP:
+#			self.camFlir.acquisitionReadyEvent.clear()
+#			self.camFlir.waitForAcquisitionSeries(timeout = int(self.mp.flirTimeOut))
+
+		info('subsequent flir stack measurement starts now')	
+		self.mp.num_scan_x = 64 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
+		
+		num_scan_y = int(self.mp.numFramesPerHolo)		
+		
 		if self.mp.record_BFP:
+			self.setFlirTriggerMode()
+			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
+			self.mp.numFramesFlir = num_scan_y * self.mp.num_scan_x * len(self.measHoloCtrl.holograms) - 1 
+			self.camFlir.currentFlirBuffer = 0
+			self.mp.currentFlirFrame = 0
+			self.camFlir.flirFrameBuffer = []
+			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
+
 			self.camFlir.acquisitionReadyEvent.clear()
 			self.camFlir.waitForAcquisitionSeries(timeout = int(self.mp.flirTimeOut))
-		
+			
 		#start storing fresh frames to RAM
 		self.mp.syncEventStackAcquired.clear()
 		self.storeFrameSeriesInRamAndDisk('LightSheet' + self.mp.fileNameSupplement)
@@ -3569,17 +3609,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#compute anaOut data
 		self.calcAnaOutDataLightSheet()  
 			
-		info('subsequent flir stack measurement starts now')	
-		self.mp.num_scan_x = 64 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
-		
-		num_scan_y = int(self.mp.numFramesPerHolo)
-		if self.mp.record_BFP:
-			self.mp.numFramesFlir = num_scan_y * self.mp.num_scan_x * len(self.measHoloCtrl.holograms) - 1 
-			self.camFlir.currentFlirBuffer = 0
-			self.mp.currentFlirFrame = 0
-			self.camFlir.flirFrameBuffer = []
-			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
 
+		if self.mp.record_BFP:
+#			self.mp.numFramesFlir = num_scan_y * self.mp.num_scan_x * len(self.measHoloCtrl.holograms) - 1 
+#			self.camFlir.currentFlirBuffer = 0
+#			self.mp.currentFlirFrame = 0
+#			self.camFlir.flirFrameBuffer = []
+#			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
 			self.mp.syncEventFlirStackAcquired.clear()
 			self.storeFlirStackInThread()
 #		self.camFlir.setTriggerOn()
@@ -3962,7 +3998,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		info('subsequent flir stack measurement starts now')	
 		
 		if self.mp.record_BFP:
-			self.mp.numFramesFlir = int(self.mp.numFramesPerHolo)
+			self.mp.numFramesFlir = int(self.mp.numFramesPerHolo-1)
 			self.camFlir.currentFlirBuffer = 0
 			self.mp.currentFlirFrame = 0
 			self.camFlir.flirFrameBuffer = []

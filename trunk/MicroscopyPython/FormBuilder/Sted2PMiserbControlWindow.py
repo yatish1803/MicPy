@@ -889,6 +889,12 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	
 	#####
 	
+	def onReadSwTrigger(self, event):
+		self.mic.readFlirTriggerMode('software')
+
+	def onReadHwTrigger(self, event):
+		self.mic.readFlirTriggerMode('hardware')
+		
 	def onUseFlir(self, event):
 		self.mic.useFlir(self.cb_useFlir.GetValue())
 		
@@ -954,7 +960,10 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		
 	def onMeasLightSheet(self, event):
 		self.mic.setMeasMode('lightsheetmode')
-		
+	
+	def onMeasCustom(self, event):
+		self.mic.setMeasMode('custom')
+			
 	def onMeasStart(self, event):
 		self.mic.startMeasurement()
 		
@@ -983,11 +992,17 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.mic.mp.changeHoloAfterEachFrame = False
 	
 	def onHoloStackChoice(self, event):
-		if self.rb_HoloStack.GetSelection() == 1:
+		if self.rb_HoloStack.GetSelection() == 0:
 			self.mic.mp.useHoloStack = True
 		else:
 			self.mic.mp.useHoloStack = False
-			
+
+	def onReadFlirTrigger(self, event):
+		if self.rb_HoloStack.GetSelection() == 0:
+			self.mic.readFlirTriggerMode('software')
+		else:
+			self.mic.readFlirTriggerMode('hardware')
+						
 	def onChooseFluoPos(self, event):
 		try: 
 			self.mic.setMeasPar( 'fluoPos', int(self.tc_fluoPos.GetValue()))

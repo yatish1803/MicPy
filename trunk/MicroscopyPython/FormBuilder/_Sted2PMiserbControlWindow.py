@@ -18,7 +18,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	def __init__( self, parent ):
 		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"STED-MISERB Control Window", pos = wx.DefaultPosition, size = wx.Size( 700,550 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
 		
-		self.SetSizeHintsSz( wx.Size( 750,480 ), wx.Size( 750,-1 ) )
+		self.SetSizeHintsSz( wx.Size( 780,580 ), wx.Size( 780,-1 ) )
 		
 		smMainSizer = wx.BoxSizer( wx.VERTICAL )
 		
@@ -1488,7 +1488,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_numStacks = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_numStacks, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
 		########
-		self.cb_CoboltAnaMod = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Analog Mod", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.cb_CoboltAnaMod = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Laser Analog Mod", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_CoboltAnaMod, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 		fgSizer61211.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
@@ -1498,42 +1498,64 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.m_staticline212321 = wx.StaticLine( self.smMeasCtrl, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.LI_HORIZONTAL )
 		fgSizer18.Add( self.m_staticline212321, 0, wx.BOTTOM|wx.EXPAND|wx.TOP, 5 )
 		
-		fgSizer29 = wx.FlexGridSizer( 1, 5, 0, 0 )
+		fgSizer29 = wx.FlexGridSizer( 2, 5, 0, 0 )
 		fgSizer29.SetFlexibleDirection( wx.BOTH )
 		fgSizer29.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
 		
+		self.r_measCustom = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Custom", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer29.Add( self.r_measCustom, 0, wx.ALL, 5 )	
+			
 		self.r_measAreaMode = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Area Mode", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer29.Add( self.r_measAreaMode, 0, wx.ALL, 5 )
 		
 		self.r_measLightSheet = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Light Sheet", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.r_measLightSheet.SetValue( True ) 
 		fgSizer29.Add( self.r_measLightSheet, 0, wx.ALL, 5 )
-		
+				
 		self.b_measStart = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Start", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer29.Add( self.b_measStart, 0, wx.LEFT|wx.RIGHT, 5 )
 		
 		self.b_measAbort = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Abort", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer29.Add( self.b_measAbort, 0, wx.LEFT|wx.RIGHT, 5 )
 		
+#		fgSizer29.AddSpacer( ( 1, 0), 1, wx.EXPAND, 5 )
+		
+		self.b_measShowStack = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Show Last Stack", wx.DefaultPosition, wx.Size( 120,-1 ), 0 )
+		fgSizer29.Add( self.b_measShowStack, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
+		
+		self.t_stackInfo = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Last Stack OK", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.t_stackInfo.Wrap( -1 )
+		fgSizer29.Add( self.t_stackInfo, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+
 		self.t_measInfo = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"-- Measurement not Running --", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.t_measInfo.Wrap( -1 )
 		fgSizer29.Add( self.t_measInfo, 0, wx.ALL, 5 )
 		
 		fgSizer18.Add( fgSizer29, 1, wx.EXPAND, 5 )
 		
+
+		
+#		self.r_flirSwTrigger = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Sw Trigger", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		fgSizer29.Add( self.r_flirSwTrigger, 0, wx.ALL, 5 )
+#		
+#		self.r_flirHwTrigger = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Hw Trigger", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.r_flirHwTrigger.SetValue( True ) 
+#		fgSizer29.Add( self.r_flirHwTrigger, 0, wx.ALL, 5 )
+		
+
+						
 		fgSizer30 = wx.FlexGridSizer( 2, 3, 0, 0 )
 		fgSizer30.SetFlexibleDirection( wx.BOTH )
 		fgSizer30.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
-		
-		
-		fgSizer30.AddSpacer( ( 123, 0), 1, wx.EXPAND, 5 )
-		
-		self.b_measShowStack = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Show Last Stack", wx.DefaultPosition, wx.Size( 160,-1 ), 0 )
-		fgSizer30.Add( self.b_measShowStack, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
-		
-		self.t_stackInfo = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Last Stack OK", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.t_stackInfo.Wrap( -1 )
-		fgSizer30.Add( self.t_stackInfo, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+
+#		fgSizer30.AddSpacer( ( 123, 0), 1, wx.EXPAND, 5 )
+#		
+#		self.b_measShowStack = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Show Last Stack", wx.DefaultPosition, wx.Size( 160,-1 ), 0 )
+#		fgSizer30.Add( self.b_measShowStack, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
+#		
+#		self.t_stackInfo = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Last Stack OK", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.t_stackInfo.Wrap( -1 )
+#		fgSizer30.Add( self.t_stackInfo, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 		self.m_staticText1043 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Cleaning Cycles(0 to empty)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText1043.Wrap( -1 )
@@ -1554,6 +1576,14 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		fgSizer18.Add( fgSizer30, 1, wx.EXPAND, 5 )
 		
+		rb_FlirTriggerChoice = [ u"Software", u"Hardware" ]
+		self.rb_FlirTrigger = wx.RadioBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR Trigger Source", wx.DefaultPosition, wx.DefaultSize, rb_FlirTriggerChoice, 1, wx.RA_SPECIFY_COLS )
+		self.rb_FlirTrigger.SetSelection( 1 )
+		fgSizer30.Add( self.rb_FlirTrigger, 0, wx.ALL, 5 )
+		fgSizer30 = wx.FlexGridSizer( 1, 5, 0, 0 )
+		fgSizer30.SetFlexibleDirection( wx.BOTH )
+		fgSizer30.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )	
+			
 		fgSizer181.Add( fgSizer18, 1, wx.EXPAND, 5 )
 		
 		fgSizer21 = wx.FlexGridSizer( 2, 1, 0, 0 )
@@ -1836,6 +1866,9 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 #		self.tc_flirCamExp.Bind( wx.EVT_KILL_FOCUS, self.onFlirCamExp )
 		self.tc_flirCamExp.Bind( wx.EVT_TEXT_ENTER, self.onFlirCamExp )
 		self.cb_useFlir.Bind( wx.EVT_CHECKBOX, self.onUseFlir )
+		self.rb_FlirTrigger.Bind( wx.EVT_RADIOBOX, self.onReadFlirTrigger )
+#		self.r_flirSwTrigger.Bind( wx.EVT_RADIOBUTTON, self.onReadSwTrigger )
+#		self.r_flirHwTrigger.Bind( wx.EVT_RADIOBUTTON, self.onReadHwTrigger )
 		####
 		#edited 16.11.23
 		self.tc_numStacks.Bind( wx.EVT_TEXT_ENTER, self.onNumStacks )
@@ -1853,6 +1886,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_stedTakePower.Bind( wx.EVT_BUTTON, self.onStedTakePower )
 		self.r_measAreaMode.Bind( wx.EVT_RADIOBUTTON, self.onMeasAreaMode )
 		self.r_measLightSheet.Bind( wx.EVT_RADIOBUTTON, self.onMeasLightSheet )
+		self.r_measCustom.Bind( wx.EVT_RADIOBUTTON, self.onMeasCustom )
 		self.b_measStart.Bind( wx.EVT_BUTTON, self.onMeasStart )
 		self.b_measAbort.Bind( wx.EVT_BUTTON, self.onMeasAbort )
 		
@@ -2309,6 +2343,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	def onFlirCamExp( self, event ):
 		event.Skip()
 	#######
+	def onReadSwTrigger(self, event ):
+		event.Skip()
+			
+	def onReadHwTrigger(self, event ):
+		event.Skip()
+		
 	def onUseFlir(self, event):
 		event.Skip()
 	#edited 16.11.23
@@ -2351,7 +2391,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	
 	def onMeasLightSheet( self, event ):
 		event.Skip()
-	
+
+	def onMeasCustom( self, event ):
+		event.Skip()
+		
 	def onMeasStart( self, event ):
 		event.Skip()
 	
