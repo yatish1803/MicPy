@@ -3351,7 +3351,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.setFlirTriggerMode()
 			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
 			self.mp.numFramesFlir = int((2*self.mp.num_squares+1)**2)
-			self.mp.num_scan_x = self.mp.numFramesFlir
+#			self.mp.num_scan_x = int(self.mp.numFramesFlir//2)
 			self.mp.pos = self.genSpiralScanPoints()
 			self.camFlir.currentFlirBuffer = 0
 			self.mp.currentFlirFrame = 0
@@ -3381,7 +3381,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		if self.mp.record_BFP:
 			self.mp.syncEventFlirStackAcquired.clear()
-			self.storeFlirStackInThread()
+			self.storeFlirCustomStackInThread()
 			
 		counter = 0
 
@@ -3489,7 +3489,53 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	
 		#finalize measurement
 		self.finalizeMeasurement()
-	
+
+	def storeFlirCustomStackInThread(self):
+		self.mp.storeFlirStackThread = thr.Thread(target=self._storeFlirCustomStack)
+		self.mp.storeFlirStackThread.start()		
+		
+	def _storeFlirCustomStack(self):		
+		flirFrameShape = (self.camFlir.height, self.camFlir.width)
+		
+		current_time = strftime("%H-%M-%S", localtime())
+		filename = "Flir_stack_" + current_time
+				#prepare hdf5 file
+		self.mp.flirhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+										flirFrameShape, dtype = N.uint16, \
+										complevel = self.mp.hdf5compLevel,
+										expectedrows=self.mp.numFramesFlir)
+		
+#		self.mp.flirStack = N.empty((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		self.mp.flirStack = N.empty((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		
+		###################
+		toWrite = 0
+#		info('self.mp.currentFlirFrame' + str(self.mp.currentFlirFrame))
+#		info('self.camFlir.currentFlirBuffer' + str(self.camFlir.currentFlirBuffer))
+		info('total no. of flir frames: '+ str(self.mp.numFramesFlir))
+		while self.mp.currentFlirFrame < self.mp.numFramesFlir:
+			#sleep(self.camFluo.getReadoutTime()) # wait for the frame to be recorded before string to HDD
+#			info(self.mp.currentFlirFrame)
+			if self.mp.abortMeasurement:
+				break # if the flag was set no further frames are captured
+			
+			frame2D = self.camFlir.getDataFromSeries(self.mp.currentFlirFrame)
+			
+			if frame2D is not None:
+				
+#				self.mp.flirStack[self.mp.currentFlirFrame, :, :]=frame2D
+				self.mp.flirStack[toWrite, :, :]=frame2D
+				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' put in Flir Stack!!')
+				self.mp.currentFlirFrame += 1
+				toWrite += 1
+
+		self.mp.flirhdf5Stack.append( self.mp.flirStack )
+			
+		
+		self.mp.flirhdf5Stack.close()
+		self.mp.syncEventFlirStackAcquired.set()
+		M.getApp().info("Measurement info: FLIR HDF5 stack closed!")
+			
 	def startMeasurement(self):
 		
 		if self.mp.measurementRunning:
