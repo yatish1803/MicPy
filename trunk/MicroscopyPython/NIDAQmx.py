@@ -587,6 +587,8 @@ class NIDAQmxInputTask(NIDAQmxTask):
 		
 		self.scaling = N.zeros(len(channels), float)
 		
+		self.data = N.zeros((int(numberOfSamples), int(len(channels))), dtype = N.float64)
+		
 		for i in range(len(channels)):
 			chName = defs.deviceIdentifierString + repr(device) + \
 				defs.inputIdentifierString + repr(channels[i])
@@ -743,8 +745,9 @@ class NIDAQmxInputTask(NIDAQmxTask):
 		real voltage value. (see L{NIDAQmxInputTask.getUnscaledData})
 		@rtype: numpy array, dtype = N.float64"""
 		
-		data = N.zeros((numberOfSamples, len(self.channels)), \
-			dtype = N.float64)
+#		data = N.zeros((numberOfSamples, len(self.channels)), \
+#			dtype = N.float64)
+		
 		sampsPerChanRead = C.c_int32(0)
 		
 		self.errCheck(self.dll. \
@@ -753,11 +756,16 @@ class NIDAQmxInputTask(NIDAQmxTask):
 			C.c_int32(numberOfSamples),
 			C.c_double(timeout),
 			C.c_bool(Definitions.NIDAQ.DAQmx_Val_GroupByScanNumber),
-			data.__array_interface__['data'][0],
-			C.c_uint32(data.size),
+			self.data.__array_interface__['data'][0],
+#			C.c_uint32(data.size),
+			C.c_uint32(numberOfSamples*len(self.channels)),
 			C.byref(sampsPerChanRead),
 			0))
-		
+#		print(data.__array_interface__['data'][0])
+#		print(self.data.__array_interface__['data'][0])
+#		print('data size' + str(data.size))
+#		print('self.data size' + str(self.data.size))
+		data = self.data[:numberOfSamples, :]
 		return data.transpose()
 
 	def getRawData(self, numberOfSamples, timeout):

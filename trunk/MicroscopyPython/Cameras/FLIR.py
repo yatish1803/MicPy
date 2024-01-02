@@ -946,7 +946,7 @@ class FLIRCam(Camera):
     def _getData(self, timeout):
         """Gets the data from the latest acquired image and returns
         a copy of that frame."""
-        info('in _getData')
+#        info('in _getData')
         #AOI can only be set to specific values which are defined in self.regionCam
         self.frame=self.cam.GetNextImage(timeout)
         frame_copy = self.frame.GetNDArray().astype('uint16') # .copy()
@@ -955,7 +955,7 @@ class FLIRCam(Camera):
         return frame_copy
     
         
-    def checkAcquisitionSeriesReady(self, timeout = 500):
+    def checkAcquisitionSeriesReady(self, timeout = 3000):
         """ Waits till frame is acquired and stores in self.frameBuffer
          
         @param timeout: Timeout for waiting till next frame is acquired. It should be larger than
