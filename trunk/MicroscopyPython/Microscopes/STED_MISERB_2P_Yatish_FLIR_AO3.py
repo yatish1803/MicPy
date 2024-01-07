@@ -580,8 +580,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.powerExc = 0
 			self.useSTED = False
 			self.powerSTED = 0
-			self.powerLowerBound = 0.3
-			self.powerUpperBound = 0.8
+			self.coboltState = True
+			self.coboltTriggerVolt = 0.3
+			self.katanaTriggerVolt = 3.3
 			self.laserModulation = False
 			
 			#measurement parameters
@@ -3680,6 +3681,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
 					
+					if self.mp.laserModulation:
+						if counter%2:
+							self.mp.coboltState = True
+						else:
+							self.mp.coboltState = False
+						self.setLightsheetAnalogDataToDAQ()
+					
 					#log time at which this frame cycle was started
 					self.mp.frameCycleTimes.append(clock())
 					#log current stage position and holoIndex for this frame
@@ -3777,8 +3785,15 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 						callbackFunc=self._holoHoThreadFinished)
 			
 				for stageIt in range(self.mp.numFramesPerHolo):
-					counter = counter + 1
 					self.mp.syncEventFlirInStack.clear()
+					counter = counter + 1
+					
+					if self.mp.laserModulation:
+						if counter%2:
+							self.mp.coboltState = True
+						else:
+							self.mp.coboltState = False
+						self.setLightsheetAnalogDataToDAQ()
 										
 					#log time at which this frame cycle was started
 					self.mp.frameCycleTimes.append(clock())
@@ -4829,9 +4844,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	def setCoboltAnaMod(self, state):
 		if state:
 			self.excLaser.enableAnalogMod()
+			self.stedLaser.enableKatanaAnalogMod()
 			self.mp.laserModulation = True
 		else:
 			self.excLaser.disableAnalogMod()
+			self.stedLaser.disableKatanaAnalogMod()
 			self.mp.laserModulation = False
 		
 	def prepareMeasurementLightSheet(self):
@@ -5228,10 +5245,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	
 		#create output task
 		self.mp.sampleNoMaxOut = 2*self.mp.tExp*self.mp.sampleRateOut;
-		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
-		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
-#		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0], self.excLaser.channels[0]]
-#		channelRanges = N.array([[-10,10],[-10,10],[-10,10],[-10,10]])
+#		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
+#		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
+		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0], self.excLaser.channels[0]]
+		channelRanges = N.array([[-10,10],[-10,10],[-10,10],[-10,10]])
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
 			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
@@ -5560,7 +5577,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		M.getApp().info("Measurement info: HDF5 stack closed!")
 
 		os.chdir(oldDir)
-		
+
 	def calcAnaOutDataLightSheet(self):
 		"""
 		calculate data array for the analog out task in case of Orca light sheet
@@ -5594,6 +5611,29 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate()))
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
 		#=======================================================================
+		#=======================================================================
+		#generate mirror wave						
+
+		self.mp.waveWaitMeter = N.ones(int(self.mp.sampleNumberWait)) * int(self.mp.lowerBound)
+
+		
+		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberScan - 1.0)
+		self.mp.waveScanMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)
+		
+		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberMoveBack - 1.0)
+		self.mp.waveMoveBackMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)[::-1]
+		
+		self.mp.waveWaitRestartMeter = N.ones(self.mp.sampleNumberWaitRestart) * int(self.mp.lowerBound)
+
+		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
+		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
+#		info(self.mp.waveGalvoPositionerVolt.shape)
+#		info(self.mp.waveGalvoPositionerVolt.dtype)
+		
+		#generate camera trigger
+		self.mp.camTrigger = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+		self.mp.camTriggerVolt = self.mp.camTrigger * self.camFluo.settings.triggerVoltage			
+#		info(self.mp.camTriggerVolt.shape)
 #===============================================================================
 		if self.mp.record_BFP:
 			self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
@@ -5624,56 +5664,143 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
 		else:
 			self.mp.flirTriggerVolt = N.zeros(self.mp.sampleNumberTotal)
-
 #===============================================================================
-		#=======================================================================
-		#generate mirror wave						
-
-		self.mp.waveWaitMeter = N.ones(int(self.mp.sampleNumberWait)) * int(self.mp.lowerBound)
-
-		
-		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberScan - 1.0)
-		self.mp.waveScanMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)
-		
-		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberMoveBack - 1.0)
-		self.mp.waveMoveBackMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)[::-1]
-		
-		self.mp.waveWaitRestartMeter = N.ones(self.mp.sampleNumberWaitRestart) * int(self.mp.lowerBound)
-
-		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
-		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
-#		info(self.mp.waveGalvoPositionerVolt.shape)
-#		info(self.mp.waveGalvoPositionerVolt.dtype)
-		
-		#generate camera trigger
-		self.mp.camTrigger = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
-		self.mp.camTriggerVolt = self.mp.camTrigger * self.camFluo.settings.triggerVoltage			
-#		info(self.mp.camTriggerVolt.shape)
-
 		# generate laser analog wave						
-		
 		if self.mp.laserModulation:
-			self.mp.laserWaveWait = N.ones(int(self.mp.sampleNumberWait)) * float(self.mp.powerLowerBound)
+			self.mp.coboltTriggerOn = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+			self.mp.coboltTrigger = self.mp.coboltTriggerOn * float(self.mp.coboltTriggerVolt)
 	
-			self.mp.laserWaveScan = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveScanMeter))
-	
-			self.mp.laserWaveMoveBack = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveMoveBackMeter))[::-1]
+			self.mp.katanaTriggerOn = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+			self.mp.katanaTrigger = self.mp.katanaTriggerOn * float(self.mp.katanaTriggerVolt)
 			
-			self.mp.laserWaveWaitRestart = N.ones(self.mp.sampleNumberWaitRestart) * float(self.mp.powerLowerBound)
-	
-			self.mp.waveLaserVolt = N.append(N.append(N.append(self.mp.laserWaveWait, self.mp.laserWaveScan), self.mp.laserWaveMoveBack), self.mp.laserWaveWaitRestart)
-			self.mp.waveLaserPower = self.mp.waveLaserVolt*self.excLaser.coordinateToChannelMapping[0,0]
+			self.mp.laserTriggerOff = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+			self.mp.laserTriggerOffVolt = self.mp.laserTriggerOff * 0.0
+			
+			self.mp.anaOutDataCoboltOn = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.laserTriggerOffVolt, self.mp.coboltTrigger]).astype(float)
+			self.mp.anaOutDataKatanaOn = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.katanaTrigger, self.mp.laserTriggerOffVolt]).astype(float)
 		else:
-			self.mp.waveLaserPower = N.zeros(self.mp.sampleNumberTotal)
-#		info(self.mp.waveLaserVolt.shape)
-#		info(self.mp.waveLaserPower.dtype)
-		#send anaOut data 	
-		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt.astype(float)]).astype(float)
+			self.mp.anaOutDataNormal = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt, self.mp.laserTriggerOffVolt]).astype(float)
+			self.mp.anaOut.setData(self.mp.anaOutDataNormal,autostart=False)
+			
+	def setLightsheetAnalogDataToDAQ(self):
+		if self.mp.coboltState:
+			self.mp.anaOut.setData(self.mp.anaOutDataCoboltOn,autostart=False)
+		else:
+			self.mp.anaOut.setData(self.mp.anaOutDataKatanaOn,autostart=False)
+				
+#	def calcAnaOutDataLightSheet(self):
+#		"""
+#		calculate data array for the analog out task in case of Orca light sheet
+#		acquisition
+#		"""
+#
+#		#calculate scan range (for explanation see diagram labbook Tobias Meinert 13/09/25 or Luis Koebele 23/03/16) 
+#		self.mp.scanAreaExtention = self.camFluo.getExposureTime() * self.mp.slitSpeedActual / 2.0 - N.abs(self.camFluo.magnification[0]) / 2.0
+## 		self.mp.scanAreaExtention = (self.mp.slitWidth * N.abs(self.camFluo.magnification[0]) / 2.0) - N.abs(self.camFluo.magnification[0]) / 2.0
+##		self.mp.scanAreaExtention = 0
+#		info('scanAreaExtention='+str(self.mp.scanAreaExtention))
+#		self.mp.lowerBound = (self.camFluo.region[0] - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] - self.mp.scanAreaExtention
+#		self.mp.upperBound = ((self.camFluo.region[1]+1) - self.camFluo.chipSize[0]/2) * self.camFluo.magnification[0] + self.mp.scanAreaExtention
+#		self.mp.scanArea = self.mp.upperBound - self.mp.lowerBound
+#		info('scanArea='+str(self.mp.scanArea))
+#		#calculate time segments and number of samples per time segment (for explanation see diagram labbook Tobias Meinert 13/09/25 or Luis Koebele 23/03/16)  
+#		self.camFluo.getLightsheetSpeed(mode='DCAM_IDPROP_INTERNAL_LINEINTERVAL')
+#		self.mp.timeWait = 9.5 * self.camFluo.lightsheetLineinterval
+#		self.mp.timeScan = (self.mp.scanArea) / self.mp.slitSpeedActual
+#		info('slitspeedActual = '+str(self.mp.slitSpeedActual))
+##		self.mp.timeScan = (self.mp.scanArea / N.abs(self.camFluo.magnification[0])) * self.camFluo.lightsheetLineinterval
+#		#self.mp.timeMoveBack = 50.0*self.camFluo.lightsheetLineinterval  # This is a dynamic alternative to the fixed value. Problem: for fast scans timeMoveBack gets really short
+#		self.mp.timeWaitRestart = 0 # Tobi is using 0.5 here since he needs to start and stop NIDAQ output each time
+#		self.mp.timeTotal = self.mp.timeWait + self.mp.timeScan + self.mp.timeMoveBack + self.mp.timeWaitRestart
+#		
+#		info('time to scan = '+str(self.mp.timeScan))
+#		self.mp.sampleNumberWait = int(N.round(self.mp.timeWait * self.mp.anaOut.getSampleRate()))
+#		self.mp.sampleNumberScan = int(N.round(self.mp.timeScan * self.mp.anaOut.getSampleRate()))
+##		info(self.mp.sampleNumberScan)
+#		self.mp.sampleNumberMoveBack = int(N.round(self.mp.timeMoveBack * self.mp.anaOut.getSampleRate()))
+#		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate()))
+#		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
+#		#=======================================================================
+##===============================================================================
+#		if self.mp.record_BFP:
+#			self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
+#			self.mp.sampleNumberFlirRemaining = int(self.mp.sampleNumberScan % self.mp.num_scan_x)
+#			
+#			self.mp.timeFlirHigh = 0.5E-3 # 1 ms of trigger signal high
+#			
+#			self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
+#			self.mp.sampleNumberFlirLow = self.mp.sampleNumberFlirScanPiece - self.mp.sampleNumberFlirHigh
+#	
+#			self.mp.flirHigh01 = N.ones((self.mp.sampleNumberFlirHigh,), dtype=int) # sampleNumberFlirHigh is same in all num_scan_x pieces
+#			self.mp.flirLow01 = N.zeros((self.mp.sampleNumberFlirLow,), dtype=int)
+#			self.mp.flirRemaining01 = N.zeros((self.mp.sampleNumberFlirRemaining,), dtype=int)
+#			
+#			
+##			result = N.concatenate([self.mp.flirHigh01, self.mp.flirLow01])
+#			result = N.concatenate([self.mp.flirLow01, self.mp.flirHigh01])
+#	#		info(result.shape)
+#			result = N.tile(result, self.mp.num_scan_x)
+#	#		info(result.shape)
+#			
+#			self.mp.flirTriggerScan = N.concatenate([result, self.mp.flirRemaining01])
+##			self.mp.flirTriggerScan = N.concatenate([self.mp.flirRemaining01, result ])
+#	#		info(self.mp.flirTriggerScan.shape)
+#			#generate flir trigger
+#			self.mp.flirTrigger = N.append(N.append(N.zeros(self.mp.sampleNumberWait), self.mp.flirTriggerScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+#	
+#			self.mp.flirTriggerVolt = self.mp.flirTrigger * self.camFlir.settings.triggerVoltage
+#		else:
+#			self.mp.flirTriggerVolt = N.zeros(self.mp.sampleNumberTotal)
+#
+##===============================================================================
+#		#=======================================================================
+#		#generate mirror wave						
+#
+#		self.mp.waveWaitMeter = N.ones(int(self.mp.sampleNumberWait)) * int(self.mp.lowerBound)
+#
+#		
+#		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberScan - 1.0)
+#		self.mp.waveScanMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)
+#		
+#		stepSize = (self.mp.scanArea) / (self.mp.sampleNumberMoveBack - 1.0)
+#		self.mp.waveMoveBackMeter = N.arange(self.mp.lowerBound, self.mp.upperBound + stepSize/2.0, stepSize)[::-1]
+#		
+#		self.mp.waveWaitRestartMeter = N.ones(self.mp.sampleNumberWaitRestart) * int(self.mp.lowerBound)
+#
+#		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
+#		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
+##		info(self.mp.waveGalvoPositionerVolt.shape)
+##		info(self.mp.waveGalvoPositionerVolt.dtype)
+#		
+#		#generate camera trigger
+#		self.mp.camTrigger = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+#		self.mp.camTriggerVolt = self.mp.camTrigger * self.camFluo.settings.triggerVoltage			
+##		info(self.mp.camTriggerVolt.shape)
+#
+#		# generate laser analog wave						
+#		
+#		if self.mp.laserModulation:
+#			self.mp.laserWaveWait = N.ones(int(self.mp.sampleNumberWait)) * float(self.mp.powerLowerBound)
+#	
+#			self.mp.laserWaveScan = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveScanMeter))
+#	
+#			self.mp.laserWaveMoveBack = N.linspace(float(self.mp.powerLowerBound), float(self.mp.powerUpperBound), len(self.mp.waveMoveBackMeter))[::-1]
+#			
+#			self.mp.laserWaveWaitRestart = N.ones(self.mp.sampleNumberWaitRestart) * float(self.mp.powerLowerBound)
+#	
+#			self.mp.waveLaserVolt = N.append(N.append(N.append(self.mp.laserWaveWait, self.mp.laserWaveScan), self.mp.laserWaveMoveBack), self.mp.laserWaveWaitRestart)
+#			self.mp.waveLaserPower = self.mp.waveLaserVolt*self.excLaser.coordinateToChannelMapping[0,0]
+#		else:
+#			self.mp.waveLaserPower = N.zeros(self.mp.sampleNumberTotal)
+##		info(self.mp.waveLaserVolt.shape)
+##		info(self.mp.waveLaserPower.dtype)
+#		#send anaOut data 	
+##		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt.astype(float)]).astype(float)
 #		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt, self.mp.waveLaserPower]).astype(float)
-
-#		info(self.mp.anaOutData.dtype)
-#		info(self.mp.anaOutData.shape)
-		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)
+#
+##		info(self.mp.anaOutData.dtype)
+##		info(self.mp.anaOutData.shape)
+#		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)
 	
 	def calcAnaOutDataAreaModeSlow(self, steps):
 		"""
