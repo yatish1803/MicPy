@@ -925,6 +925,9 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	def onSetAnaMod(self, event):
 		self.mic.setCoboltAnaMod(self.cb_CoboltAnaMod.GetValue())
 		
+	def onUseBothLasers(self, event):
+		self.mic.useBothLasers(self.cb_useBothLasers.GetValue())
+		
 	def onSlitWidth(self, event):
 		try: 
 			self.mic.setMeasPar( 'slitWidth', float(self.tc_slitWidth.GetValue()))
@@ -1003,11 +1006,11 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		else:
 			self.mic.readFlirTriggerMode('hardware')
 						
-	def onChooseFluoPos(self, event):
-		try: 
-			self.mic.setMeasPar( 'fluoPos', int(self.tc_fluoPos.GetValue()))
-		except ValueError:
-			self.update('Measurement')
+#	def onChooseFluoPos(self, event):
+#		try: 
+#			self.mic.setMeasPar( 'fluoPos', int(self.tc_fluoPos.GetValue()))
+#		except ValueError:
+#			self.update('Measurement')
 			
 	def onModeChoice(self, event):
 		if self.rb_Mode.GetSelection() == 0:
@@ -1363,7 +1366,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 				
 			self.t_measInfo.Refresh()
 			
-			self.tc_fluoPos.SetValue(str(int(self.mic.mp.fluoPos)))
+#			self.tc_fluoPos.SetValue(str(int(self.mic.mp.fluoPos)))
 			
 			self.t_stackInfo.SetLabel(self.mic.mp.lastStackState)
 			

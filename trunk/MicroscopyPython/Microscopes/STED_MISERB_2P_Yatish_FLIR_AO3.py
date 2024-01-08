@@ -547,7 +547,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.upperBound = None 		  # where to stop scan? Depends on light sheet speed
 			self.scanArea = None		  # distance between upper and lower bound
 			self.galvoInitPos = [0]		  # position of galvo before measurement
-			self.galvoOff = [0]		  	  # beam offset from center of camera
+			self.galvoOffExc = [0]		  	  # beam offset from center of camera
+			self.galvoOffSted = [0]		  	  # beam offset from center of camera
 			
 			#line confocal settings
 			self.galvoDeltaSteps = [0]	# step size in um
@@ -579,6 +580,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.useExc = False
 			self.powerExc = 0
 			self.useSTED = False
+			self.useBothLasers = False
 			self.powerSTED = 0
 			self.coboltState = True
 			self.coboltTriggerVolt = 0.3
@@ -3034,10 +3036,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			M.application.info("Measurement info: parameter '" + par + "' not known")
 		
 		if par == 'powerSTED':
-			if value < self.stedLaser.minPower:
-				self.mp.powerSTED = self.stedLaser.minPower
+			if value < self.stedLaser.minCurrent:
+				self.mp.powerSTED = self.stedLaser.minCurrent
 			elif value > self.stedLaser.maxPower:
-				self.mp.powerSTED = self.stedLaser.maxPower
+				self.mp.powerSTED = self.stedLaser.maxCurrent
 			
 		if par == 'deltaPos':
 			self.mp.adaptNumSteps()
@@ -3187,7 +3189,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.setMeasPar('powerExc', self.excLaser.getLaserPower())
 		
 	def getMeasStedPower(self):
-		self.setMeasPar('powerSTED', self.stedLaser.getLaserPower())
+		self.setMeasPar('powerSTED', self.stedLaser.getLaserCurrent())
 	
 	
 	def showMeasStack(self):
@@ -3678,15 +3680,24 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			for self.stageIt in range(self.mp.numFramesPerHolo):
 				
 				for self.mp.activeHolo in range(self.mp.holoNum):
-					self.mp.syncEventFlirInStack.clear()
+					if self.mp.record_BFP:
+						self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
-					
-					if self.mp.laserModulation:
-						if counter%2:
-							self.mp.coboltState = True
+					if self.mp.useBothLasers:
+						if counter%2 == 1:
+							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
 						else:
-							self.mp.coboltState = False
-						self.setLightsheetAnalogDataToDAQ()
+							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
+					else:
+						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+#					if self.mp.laserModulation:
+#						self.setLightsheetAnalogDataToDAQ()
+#						if counter%2 == 1:
+#							self.mp.coboltState = True
+#							self.stedLaser.setLaserOff()
+#						else:
+#							self.mp.coboltState = False
+#							self.stedLaser.setLaserOn()
 					
 					#log time at which this frame cycle was started
 					self.mp.frameCycleTimes.append(clock())
@@ -3725,8 +3736,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 						break
 					
 					self.mp.syncEventARMHigh.wait()
-					
-					self.mp.syncEventFlirInStack.wait()
+					if self.mp.record_BFP:
+						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3745,7 +3756,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#in case of last stage position don't wait for stage movement etc. to complete 
 				if self.stageIt == self.mp.numFramesPerHolo-1:	
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-					self.mp.syncEventFlirInStack.wait()
+					if self.mp.record_BFP:
+						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3757,7 +3769,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.moveStageInThread(N.asarray(self.mp.startPos) + (self.stageIt+1)*N.asarray(self.mp.deltaPos))
 				
 				self.mp.syncEventARMHigh.wait()
-				self.mp.syncEventFlirInStack.wait()
+#				self.stedLaser.setLaserOff()
+				if self.mp.record_BFP:
+					self.mp.syncEventFlirInStack.wait()
 #				if self.shutter._isOpen:
 #					self.shutter.close()
 #					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3785,15 +3799,26 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 						callbackFunc=self._holoHoThreadFinished)
 			
 				for stageIt in range(self.mp.numFramesPerHolo):
-					self.mp.syncEventFlirInStack.clear()
+					if self.mp.record_BFP:
+						self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
 					
-					if self.mp.laserModulation:
-						if counter%2:
-							self.mp.coboltState = True
+					if self.mp.useBothLasers:
+						if counter%2 == 1:
+							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
 						else:
-							self.mp.coboltState = False
-						self.setLightsheetAnalogDataToDAQ()
+							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
+					else:
+						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+
+#					if self.mp.laserModulation:
+#						self.setLightsheetAnalogDataToDAQ()
+#						if counter%2 == 1:
+#							self.mp.coboltState = True
+#							self.stedLaser.setLaserOff()
+#						else:
+#							self.mp.coboltState = False
+#							self.stedLaser.setLaserOn()
 										
 					#log time at which this frame cycle was started
 					self.mp.frameCycleTimes.append(clock())
@@ -3825,7 +3850,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					
 					
 					self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-					self.mp.syncEventFlirInStack.wait()
+					if self.mp.record_BFP:
+						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3850,7 +3876,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#in case of last frame of holo cycle don't wait for camera to be ready 
 				if self.mp.activeHolo == self.mp.holoNum-1:
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-					self.mp.syncEventFlirInStack.wait()
+					if self.mp.record_BFP:
+						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3859,7 +3886,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 				
 				self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-				self.mp.syncEventFlirInStack.wait()
+				if self.mp.record_BFP:
+					self.mp.syncEventFlirInStack.wait()
 #				if self.shutter._isOpen:
 #					self.shutter.close()
 #					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -4844,13 +4872,19 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	def setCoboltAnaMod(self, state):
 		if state:
 			self.excLaser.enableAnalogMod()
-			self.stedLaser.enableKatanaAnalogMod()
+			self.stedLaser.prepareKatanaAnalogMod()
 			self.mp.laserModulation = True
 		else:
 			self.excLaser.disableAnalogMod()
 			self.stedLaser.disableKatanaAnalogMod()
 			self.mp.laserModulation = False
-		
+	
+	def useBothLasers(self, state):
+		if state:
+			self.mp.useBothLasers = True
+		else:
+			self.mp.useBothLasers = False
+			
 	def prepareMeasurementLightSheet(self):
 		"""	
 		function executing all tasks needed to prepare measurement in lightsheet mode. For Orca Flash only.
@@ -4930,7 +4964,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#self.galvoPos.moveAbs(self.mp.galvoStart)
 		
 		#set galvo offset variable according to XZ-alignment
-		self.setGalvoOffset()
+		self.setGalvoOffsetExc()
+		self.setGalvoOffsetSted()
 					
 		#set desired laser powers and unblock lasers  
 #		if self.mp.useExc:
@@ -5245,10 +5280,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	
 		#create output task
 		self.mp.sampleNoMaxOut = 2*self.mp.tExp*self.mp.sampleRateOut;
-#		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
-#		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
-		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0], self.excLaser.channels[0]]
-		channelRanges = N.array([[-10,10],[-10,10],[-10,10],[-10,10]])
+		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0]]
+		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
+#		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0], self.excLaser.channels[0]]
+#		channelRanges = N.array([[-10,10],[-10,10],[-10,10],[-10,10]])
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
 			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
@@ -5353,15 +5388,15 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.syncEventHoloHoReady.set()
 		
 		
-	def setGalvoOffset(self):
+	def setGalvoOffsetExc(self):
 		"""
 		this fcn sets self.mp.galvoOff variable according to the current alignment of the beam in the FOV. 
 		It allows to compensate an offset of the beam w.r.t. the central pixel row (1024) 
 		by utilizig the x0 value generated by the XZ-alignment procedure.
 		"""
 		if not self.autoAlignXZPar['x0Ex']:
-			self.mp.galvoOff = 0 # if no alignment was done 
-			M.getApp().warning('Measurement WARNING: No galvo offset defined. Run alignment routine first!')
+			self.mp.galvoOffExc = 0 # if no alignment was done 
+			M.getApp().warning('Measurement WARNING: No galvo offset defined for Exc beam. Run alignment routine first!')
 		if self.autoAlignXZPar['x0Ex']:
 			centerPx = (self.camFluo.region[1]-self.camFluo.region[0])/2 # pixel in the center of current ROI on camera
 			pxOffsetAbs = self.autoAlignXZPar['x0Ex'] # pixel value of x-axis offset of excitation beam
@@ -5371,12 +5406,35 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			# checks if offset is more than 1/8 of full chip size
 			halfFrameSize = self.camFluo.getChipSize()[0]/2 * self.camFluo.getPixelSize()[0]
 			if offsetInMeter < -halfFrameSize/4 or offsetInMeter >= halfFrameSize/4:
-				self.mp.galvoOff = 0 # if alignment obviously is too bad 
+				self.mp.galvoOffExc = 0 # if alignment obviously is too bad 
 				M.getApp().warning('Measurement WARNING: Galvo offset too high. Check your alignment!')
 				return False
 			else:
-				self.mp.galvoOff = offsetInMeter # sets galvo offset
-				
+				self.mp.galvoOffExc = offsetInMeter # sets galvo offset
+
+	def setGalvoOffsetSted(self):
+		"""
+		this fcn sets self.mp.galvoOff variable according to the current alignment of the beam in the FOV. 
+		It allows to compensate an offset of the beam w.r.t. the central pixel row (1024) 
+		by utilizig the x0 value generated by the XZ-alignment procedure.
+		"""
+		if not self.autoAlignXZPar['x0Sted']:
+			self.mp.galvoOffSted = 0 # if no alignment was done 
+			M.getApp().warning('Measurement WARNING: No galvo offset defined for Sted beam. Run alignment routine first!')
+		if self.autoAlignXZPar['x0Sted']:
+			centerPx = (self.camFluo.region[1]-self.camFluo.region[0])/2 # pixel in the center of current ROI on camera
+			pxOffsetAbs = self.autoAlignXZPar['x0Sted'] # pixel value of x-axis offset of excitation beam
+			pxOffset = -(centerPx-pxOffsetAbs) # if positive: beam is in upper half of image
+			offsetInMeter = pxOffset * self.camFluo.getPixelSize()[0] # Offset in meter
+			
+			# checks if offset is more than 1/8 of full chip size
+			halfFrameSize = self.camFluo.getChipSize()[0]/2 * self.camFluo.getPixelSize()[0]
+			if offsetInMeter < -halfFrameSize/4 or offsetInMeter >= halfFrameSize/4:
+				self.mp.galvoOffSted = 0 # if alignment obviously is too bad 
+				M.getApp().warning('Measurement WARNING: Galvo offset too high. Check your alignment!')
+				return False
+			else:
+				self.mp.galvoOffSted = offsetInMeter # sets galvo offset				
 
 	def adaptStageVelToMeas(self):
 		"""
@@ -5496,6 +5554,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		# reset stacks
 		self.mp.stack = N.zeros([self.mp.numFrames, frameShape[0], frameShape[1]], dtype=N.uint16)
+#		self.mp.stack = N.zeros([self.mp.writeChunksFluo, frameShape[0], frameShape[1]], dtype=N.uint16)
 		self.mp.frameAcquisitionTimes = N.zeros([self.mp.numFrames])
 		
 		toWrite = 0
@@ -5520,16 +5579,40 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				toWrite += 1
 			
 			if toWrite == self.mp.writeChunksFluo:
-				self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], \
-										  self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+				self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+#				self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
 				lw = lw+toWrite
 				toWrite = 0	
 				info('a chunk of ' + str(self.mp.writeChunksFluo) + ' Orca images is saved!' )
 					
 		if toWrite > 0:
-			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], \
-									  self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
-					
+			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+#			self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+			
+#			if frame2D is not None:
+#				self.mp.flirStack[toWrite, :, :]=frame2D
+#				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' put in Flir Stack!!')
+#				self.mp.currentFlirFrame += 1
+#				toWrite += 1
+
+#				if self.mp.currentFlirFrame == self.mp.num_scan_x-1:
+#					if toWrite == self.mp.num_scan_x-1: #self.mp.writeChunksFlir:
+#						self.mp.flirhdf5Stack.append( self.mp.flirStack )
+#						lw = lw+toWrite
+#						toWrite = 0	
+#						self.mp.syncEventFlirInStack.set()
+#						info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )
+#				else:
+#					if toWrite == self.mp.num_scan_x: #self.mp.writeChunksFlir:
+#						self.mp.flirhdf5Stack.append( self.mp.flirStack )
+#						lw = lw+toWrite
+#						toWrite = 0	
+#						self.mp.syncEventFlirInStack.set()
+#						info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )					
+#					
+#		if toWrite > 0:
+#			self.mp.flirhdf5Stack.append( self.mp.flirStack )
+								
 		#write metadata to hdf5 file and close file
 		self.mp.hdf5Stack.setMetaData('storeInfo', storeInfo)
 		self.mp.hdf5Stack.setMetaData('tExp', self.mp.tExp)
@@ -5625,8 +5708,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		self.mp.waveWaitRestartMeter = N.ones(self.mp.sampleNumberWaitRestart) * int(self.mp.lowerBound)
 
-		self.mp.waveGalvoPositionerMeter = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOff #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
-		self.mp.waveGalvoPositionerVolt=self.mp.waveGalvoPositionerMeter*self.galvoPos.coordinateToChannelMapping[0,0]
+		self.mp.waveGalvoPositionerMeterExc = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOffExc #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
+		self.mp.waveGalvoPositionerVoltExc=self.mp.waveGalvoPositionerMeterExc*self.galvoPos.coordinateToChannelMapping[0,0]
+		
+		self.mp.waveGalvoPositionerMeterSted = N.append(N.append(N.append(self.mp.waveWaitMeter, self.mp.waveScanMeter), self.mp.waveMoveBackMeter), self.mp.waveWaitRestartMeter) + self.mp.galvoOffSted #galvoOff is the offset in um of the beam w.r.t. the center line of the camera 
+		self.mp.waveGalvoPositionerVoltSted=self.mp.waveGalvoPositionerMeterSted*self.galvoPos.coordinateToChannelMapping[0,0]
 #		info(self.mp.waveGalvoPositionerVolt.shape)
 #		info(self.mp.waveGalvoPositionerVolt.dtype)
 		
@@ -5665,22 +5751,29 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		else:
 			self.mp.flirTriggerVolt = N.zeros(self.mp.sampleNumberTotal)
 #===============================================================================
-		# generate laser analog wave						
-		if self.mp.laserModulation:
-			self.mp.coboltTriggerOn = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
-			self.mp.coboltTrigger = self.mp.coboltTriggerOn * float(self.mp.coboltTriggerVolt)
-	
-			self.mp.katanaTriggerOn = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
-			self.mp.katanaTrigger = self.mp.katanaTriggerOn * float(self.mp.katanaTriggerVolt)
-			
-			self.mp.laserTriggerOff = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
-			self.mp.laserTriggerOffVolt = self.mp.laserTriggerOff * 0.0
-			
-			self.mp.anaOutDataCoboltOn = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.laserTriggerOffVolt, self.mp.coboltTrigger]).astype(float)
-			self.mp.anaOutDataKatanaOn = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.katanaTrigger, self.mp.laserTriggerOffVolt]).astype(float)
-		else:
-			self.mp.anaOutDataNormal = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt, self.mp.laserTriggerOffVolt]).astype(float)
-			self.mp.anaOut.setData(self.mp.anaOutDataNormal,autostart=False)
+		
+		# generate laser analog wave#
+#		self.mp.laserTriggerOffVolt = N.zeros(self.mp.sampleNumberTotal)
+#		
+#		if self.mp.laserModulation:
+#			self.mp.coboltTriggerOn = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+#			self.mp.coboltTrigger = self.mp.coboltTriggerOn * float(self.mp.coboltTriggerVolt)
+#	
+#			self.mp.katanaTriggerOn = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+#			self.mp.katanaTrigger = self.mp.katanaTriggerOn * float(self.mp.katanaTriggerVolt)
+#			
+#			self.mp.laserTriggerOff = N.append(N.ones(self.mp.sampleNumberWait+self.mp.sampleNumberScan), N.zeros(self.mp.sampleNumberMoveBack+self.mp.sampleNumberWaitRestart))
+#			
+#			
+#			self.mp.anaOutDataCoboltOn = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.laserTriggerOffVolt, self.mp.coboltTrigger]).astype(float)
+#			self.mp.anaOutDataKatanaOn = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.katanaTrigger, self.mp.laserTriggerOffVolt]).astype(float)
+#		else:
+#		
+#		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt, self.mp.laserTriggerOffVolt]).astype(float)
+		self.mp.anaOutDataExc = N.array([self.mp.waveGalvoPositionerVoltExc, self.mp.camTriggerVolt, self.mp.flirTriggerVolt]).astype(float)
+		self.mp.anaOutDataSted = N.array([self.mp.waveGalvoPositionerVoltSted, self.mp.camTriggerVolt, self.mp.flirTriggerVolt]).astype(float)
+
+#		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)
 			
 	def setLightsheetAnalogDataToDAQ(self):
 		if self.mp.coboltState:

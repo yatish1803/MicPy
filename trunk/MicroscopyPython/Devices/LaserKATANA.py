@@ -88,103 +88,106 @@ class KATANARS232(object):
 		
 	def setLaserOn(self):
 		self.writeAndReadAnswer('le=1')
+
+	def setLaserOff(self):
+		self.writeAndReadAnswer('le=0')
 		
-	def setLaserOnWaitForCurrent(self):
-		"""
-		Turn laser on, throw exception when problem arises,
-		else store new laser sate in self.state
-		Does NOT wait for the laser emission to be on (faster)
-		  and therefore does NOT store the correct actual Current level in self.current
-		
-		It will take a while until the laser has been switched on.
-		Take this into account when timing is critical!
-		"""
-		self.setLaserCurrent(3.0)
-		ret = self.writeAndReadAnswer('le=1')
-		self.printToLog('Katana: Laser turned ON')
-		if ret != None:
-			self.state = 1 #laser gives empty string ('') as answer. If no
-							#Exception raised assume everything is ok
-		else:
-			raise EnvironmentError, 'No answer from Laser!'
-		
-		self.updateControlWindow('Laser')
-		
-	
-#	def setLaserOnWaitForCurrent(self, timeout = 10):
+#	def setLaserOnWaitForCurrent(self):
 #		"""
 #		Turn laser on, throw exception when problem arises,
 #		else store new laser sate in self.state
-#		Waits until the laser is fully on and the desired Current level has been reached
-#		Writes the actual Current level to self.current
+#		Does NOT wait for the laser emission to be on (faster)
+#		  and therefore does NOT store the correct actual Current level in self.current
 #		
-#		It will take a while until the laser has been switched on
-#		
+#		It will take a while until the laser has been switched on.
 #		Take this into account when timing is critical!
-#		
-#		@param timeout: time to wait for laser to be fully on before
-#						returning an error message (default: 10s)
-#		@type timeout: float 
 #		"""
 #		
-#		
-#		#if thread works fine do that
-#		self.setLaserOnWaitForCurrentThread = setLaserOnWaitForCurrentThread(self, timeout)
-#		self.setLaserOnWaitForCurrentThread.start()
-			
-		
-	def setLaserOffWaitForCurrent(self):
-		"""
-		Turn laser off, throw exception when problem arises,
-		else store new laser sate in self.state
-		Does not wait for the laser emission to be off (faster)
-		  and therefore does NOT store the correct actual Current level in self.current
-		"""	
-		ret = self.writeAndReadAnswer('le=0')
-		self.printToLog('Katana: Laser turned OFF')
-		if ret != None:
-			self.state = 0 #laser gives empty string ('') as answer. If no
-							#Exception raised assume everything is ok
-		else:
-			raise EnvironmentError, 'No answer from Laser!'
-		
-		self.updateControlWindow('Laser')
-		
-		
-#	def setLaserOffWaitForCurrent(self, timeout = 10):
-#		"""
-#		Turn laser off, throw exception when problem arises,
-#		else store new laser sate in self.state
-#		Waits until the laser is fully off and the actual Current level dropped to 0.0
-#		Writes the actual Current level to self.current
-#		
-#		@param timeout: time to wait for laser to be fully off before
-#						returning an error message (default: 10s)
-#		@type timeout: float 
-#		"""		
-#		ret = self.writeAndReadAnswer('le=0')
-##		self.printToLog('response:' + str(ret))
+#		ret = self.writeAndReadAnswer('le=1')
+#		self.printToLog('Katana: Laser turned ON')
 #		if ret != None:
-#			#wait until emission or timeout is reached
-#			emission_reached = False
-#			startTime = time.time()
-#			while not emission_reached and (time.time()-startTime)<=timeout:
-#				if self.getLaserCurrent() == 0.0:
-#					emission_reached = True
-#					break
-#				else:
-#					time.sleep(0.05)
-#			self.printToLog('KATANA: Time passed for turning laser off: ' + str(time.time()-startTime) + 's')
-#	
-#			if emission_reached:
-#				self.state = 0
-#			else:
-#				raise EnvironmentError, 'Laser Current not reached within: ' + \
-#					str(timeout) + 's'
+#			self.state = 1 #laser gives empty string ('') as answer. If no
+#							#Exception raised assume everything is ok
 #		else:
 #			raise EnvironmentError, 'No answer from Laser!'
 #		
 #		self.updateControlWindow('Laser')
+		
+#		self.setLaserCurrent(3.0)
+	def setLaserOnWaitForCurrent(self, timeout = 10):
+		"""
+		Turn laser on, throw exception when problem arises,
+		else store new laser sate in self.state
+		Waits until the laser is fully on and the desired Current level has been reached
+		Writes the actual Current level to self.current
+		
+		It will take a while until the laser has been switched on
+		
+		Take this into account when timing is critical!
+		
+		@param timeout: time to wait for laser to be fully on before
+						returning an error message (default: 10s)
+		@type timeout: float 
+		"""
+		
+		
+		#if thread works fine do that
+		self.setLaserOnWaitForCurrentThread = setLaserOnWaitForCurrentThread(self, timeout)
+		self.setLaserOnWaitForCurrentThread.start()
+			
+		
+#	def setLaserOffWaitForCurrent(self):
+#		"""
+#		Turn laser off, throw exception when problem arises,
+#		else store new laser sate in self.state
+#		Does not wait for the laser emission to be off (faster)
+#		  and therefore does NOT store the correct actual Current level in self.current
+#		"""	
+#		ret = self.writeAndReadAnswer('le=0')
+#		self.printToLog('Katana: Laser turned OFF')
+#		if ret != None:
+#			self.state = 0 #laser gives empty string ('') as answer. If no
+#							#Exception raised assume everything is ok
+#		else:
+#			raise EnvironmentError, 'No answer from Laser!'
+#		
+#		self.updateControlWindow('Laser')
+		
+		
+	def setLaserOffWaitForCurrent(self, timeout = 10):
+		"""
+		Turn laser off, throw exception when problem arises,
+		else store new laser sate in self.state
+		Waits until the laser is fully off and the actual Current level dropped to 0.0
+		Writes the actual Current level to self.current
+		
+		@param timeout: time to wait for laser to be fully off before
+						returning an error message (default: 10s)
+		@type timeout: float 
+		"""		
+		ret = self.writeAndReadAnswer('le=0')
+#		self.printToLog('response:' + str(ret))
+		if ret != None:
+			#wait until emission or timeout is reached
+			emission_reached = False
+			startTime = time.time()
+			while not emission_reached and (time.time()-startTime)<=timeout:
+				if self.getLaserCurrent() == 0.0:
+					emission_reached = True
+					break
+				else:
+					time.sleep(0.05)
+			self.printToLog('KATANA: Time passed for turning laser off: ' + str(time.time()-startTime) + 's')
+	
+			if emission_reached:
+				self.state = 0
+			else:
+				raise EnvironmentError, 'Laser Current not reached within: ' + \
+					str(timeout) + 's'
+		else:
+			raise EnvironmentError, 'No answer from Laser!'
+		
+		self.updateControlWindow('Laser')
 		
 		
 	def getLaserOnOffState(self):
@@ -248,19 +251,19 @@ class KATANARS232(object):
 		
 		if currentSet < self.minCurrent or currentSet > self.maxCurrent:
 			raise ValueError, 'Laser Current to be set is out of range -> abort operation.'
-		
-		self.writeAndReadAnswer('li=' + str(currentSet)) 
+		ret = self.writeAndReadAnswer('li=' + str(currentSet)) 
 #		self.printToLog('setLaserCurrent_response:' + str(ret))
 #		output = 'li=' + str("{:.3f}".format(currentSet))
-#		if ret != None:
-#			#wait until desired Current level is or timeout is reached
-#			emission_reached = self.waitForCurrentReached(timeout)
-#			if emission_reached:
-		self.currentSet = currentSet
-#			else:
-#				raise EnvironmentError, 'Laser Current not reached within: ' + str(timeout) + 's'
-#		else:
-#			raise EnvironmentError, 'No answer from Laser!'
+		if ret != None:
+			#wait until desired Current level is or timeout is reached
+			emission_reached = self.waitForCurrentReached(timeout)
+			if emission_reached:
+				self.currentSet = currentSet
+			else:
+				raise EnvironmentError, 'Laser Current not reached within: ' + str(timeout) + 's'
+		else:
+			raise EnvironmentError, 'No answer from Laser!'		
+		self.writeAndReadAnswer('li=' + str(currentSet)) 
 		
 		self.updateControlWindow('Laser')
 			
@@ -299,7 +302,7 @@ class KATANARS232(object):
 		else:
 			raise EnvironmentError, 'No answer from Laser!'
 
-	def enableKatanaAnalogMod(self):
+	def prepareKatanaAnalogMod(self):
 		"""
 		Enter modulation mode and put laser under analog modulation
 		"""
@@ -314,7 +317,7 @@ class KATANARS232(object):
 		self.setOperationModeACC()
 		self.setLaserCurrent(1.0) # for testing at the moment
 		
-		self.setLaserOn()
+#		self.setLaserOn()
 		self.printToLog('Katana: Laser On and Ready for Trigger Input')		
 		
 	def disableKatanaAnalogMod(self):

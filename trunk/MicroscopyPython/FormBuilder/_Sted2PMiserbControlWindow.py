@@ -1571,8 +1571,8 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.m_staticText1044.Wrap( -1 )
 		fgSizer30.Add( self.m_staticText1044, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
-		self.tc_fluoPos = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
-		fgSizer30.Add( self.tc_fluoPos, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer30.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 		fgSizer18.Add( fgSizer30, 1, wx.EXPAND, 5 )
 		
@@ -1873,6 +1873,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		#edited 16.11.23
 		self.tc_numStacks.Bind( wx.EVT_TEXT_ENTER, self.onNumStacks )
 		self.cb_CoboltAnaMod.Bind( wx.EVT_CHECKBOX, self.onSetAnaMod )
+		self.cb_useBothLasers.Bind( wx.EVT_CHECKBOX, self.onUseBothLasers )
 		####
 		self.cb_measUseExc.Bind( wx.EVT_CHECKBOX, self.onMeasUseExc )
 		self.tc_powerExc.Bind( wx.EVT_KILL_FOCUS, self.onPowerExc )
@@ -1898,7 +1899,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_RemHolo.Bind( wx.EVT_BUTTON, self.onRemHolo )
 		self.rb_HoloPrio.Bind( wx.EVT_RADIOBOX, self.onHoloPrio )
 		self.rb_HoloStack.Bind( wx.EVT_RADIOBOX, self.onHoloStackChoice )
-		self.tc_fluoPos.Bind( wx.EVT_TEXT_ENTER, self.onChooseFluoPos )
+#		self.tc_fluoPos.Bind( wx.EVT_TEXT_ENTER, self.onChooseFluoPos )
 		self.rb_Mode.Bind( wx.EVT_RADIOBOX, self.onModeChoice )
 	
 	def __del__( self ):
@@ -2360,6 +2361,9 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		event.Skip()
 		
 	def onSetAnaMod(self, event):
+		event.Skip()
+		
+	def onUseBothLasers(self, event):
 		event.Skip()
 		
 	def onMeasUseExc( self, event ):

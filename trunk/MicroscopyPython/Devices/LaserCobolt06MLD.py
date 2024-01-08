@@ -112,6 +112,8 @@ class Cobolt06MLD(object):
 		
 		self.updateControlWindow('Laser')
 		
+		self.setLaserPower(0.002)
+		
 
 #	def setLaserOnWaitForPower(self, timeout = 15):
 #		self.laserOnThread = thr.Thread(target=self._setLaserOnWaitForPower,\
