@@ -1006,11 +1006,11 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		else:
 			self.mic.readFlirTriggerMode('hardware')
 						
-#	def onChooseFluoPos(self, event):
-#		try: 
-#			self.mic.setMeasPar( 'fluoPos', int(self.tc_fluoPos.GetValue()))
-#		except ValueError:
-#			self.update('Measurement')
+	def onChooseFluoPos(self, event):
+		try: 
+			self.mic.setMeasPar( 'fluoPos', int(self.tc_fluoPos.GetValue()))
+		except ValueError:
+			self.update('Measurement')
 			
 	def onModeChoice(self, event):
 		if self.rb_Mode.GetSelection() == 0:
@@ -1165,135 +1165,135 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 				self.tc_smAlYZSlope2P.SetValue(str(None))
 				
 				
-		if 'CamScat' in args or args==():
-			#BFP.
-			self.cb_csBFPShowEll.SetValue(bool(self.mic.csBFP.showEll))
-			self.cb_csBFPKeepEll.SetValue(bool(self.mic.csBFP.keepDrawing))
-			self.tc_csBFPIntThresh.SetValue(str(self.mic.csBFP.fitThresh))
-			
-			if self.mic.csBFP.fitRunning:
-				if self.mic.csBFP.fitOK:
-					self.t_csBFPState.SetLabel('Fit OK')
-					self.t_csBFPState.SetBackgroundColour((0,255,0))
-				else:
-					self.t_csBFPState.SetLabel('Fit PROBLEM')
-					self.t_csBFPState.SetBackgroundColour((255,0,0))
-			else:
-				self.t_csBFPState.SetLabel('Fit not active')
-				self.t_csBFPState.SetBackgroundColour((218,208,200))
-			
-			
-			#Exc.
-			self.cb_csBFPExShowEll.SetValue(bool(self.mic.csBFPEllEx.showEll))
-			self.cb_csBFPExKeepEll.SetValue(bool(self.mic.csBFPEllEx.keepDrawing))
-			self.tc_csBFPExIntThresh.SetValue(str(self.mic.csBFPEllEx.fitThresh))		
-			
-			if self.mic.csBFPEllEx.fitRunning:
-				if self.mic.csBFPEllEx.fitOK:
-					self.t_csBFPExState.SetLabel('Fit OK')
-					self.t_csBFPExState.SetBackgroundColour((0,255,0))
-				else:
-					self.t_csBFPExState.SetLabel('Fit PROBLEM')
-					self.t_csBFPExState.SetBackgroundColour((255,0,0))
-			else:
-				self.t_csBFPExState.SetLabel('Fit not active')
-				self.t_csBFPExState.SetBackgroundColour((218,208,200))
-				
-				
-			#STED
-			self.cb_csBFPStedShowEll.SetValue(bool(self.mic.csBFPEllSTED.showEll))
-			self.cb_csBFPStedKeepEll.SetValue(bool(self.mic.csBFPEllSTED.keepDrawing))
-			self.tc_csBFPStedIntThresh.SetValue(str(self.mic.csBFPEllSTED.fitThresh))		
-			
-			if self.mic.csBFPEllSTED.fitRunning:
-				if self.mic.csBFPEllSTED.fitOK:
-					self.t_csBFPStedState.SetLabel('Fit OK')
-					self.t_csBFPStedState.SetBackgroundColour((0,255,0))
-				else:
-					self.t_csBFPStedState.SetLabel('Fit PROBLEM')
-					self.t_csBFPStedState.SetBackgroundColour((255,0,0))
-			else:
-				self.t_csBFPStedState.SetLabel('Fit not active')
-				self.t_csBFPStedState.SetBackgroundColour((218,208,200))
-
-		
-		if 'CamScatFitRes' in args or args==():	
-			#BFP.			
-			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFP.center) + \
-					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFP.centerOfMass) + \
-					"a=%.2f; " %(self.mic.csBFP.a) + \
-					"b=%.2f; " %(self.mic.csBFP.b) + \
-					"a/b=%.2f; " %(self.mic.csBFP.ellipticity) + \
-					"alpha=%.2f; " %(self.mic.csBFP.alpha)						
-			self.tc_csBFPResInfo.SetValue(info)	
-			
-			if self.mic.csBFP.fitRunning:
-				if self.mic.csBFP.fitOK:
-					self.t_csBFPState.SetLabel('Fit OK')
-					self.t_csBFPState.SetBackgroundColour((0,255,0))
-				else:
-					self.t_csBFPState.SetLabel('Fit PROBLEM')
-					self.t_csBFPState.SetBackgroundColour((255,0,0))
-			else:
-				self.t_csBFPState.SetLabel('Fit not active')
-				self.t_csBFPState.SetBackgroundColour((218,208,200))
-			
-			#Exc.	
-			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllEx.refCenter) + \
-					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllEx.refCenterOfMass) + \
-					"a=%.2f; " %(self.mic.csBFPEllEx.refA) + \
-					"b=%.2f; " %(self.mic.csBFPEllEx.refB) + \
-					"a/b=%.2f; " %(self.mic.csBFPEllEx.refEllipticity) + \
-					"alpha=%.2f; " %(self.mic.csBFPEllEx.refAlpha)	
-			self.tc_csBFPExResRefInfo.SetValue(info)
-												
-			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllEx.center) + \
-					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllEx.centerOfMass) + \
-					"a=%.2f; " %(self.mic.csBFPEllEx.a) + \
-					"b=%.2f; " %(self.mic.csBFPEllEx.b) + \
-					"a/b=%.2f; " %(self.mic.csBFPEllEx.ellipticity) + \
-					"alpha=%.2f; " %(self.mic.csBFPEllEx.alpha)
-			self.tc_csBFPExResInfo.SetValue(info)
-			
-			if self.mic.csBFPEllEx.fitRunning:
-				if self.mic.csBFPEllEx.fitOK:
-					self.t_csBFPExState.SetLabel('Fit OK')
-					self.t_csBFPExState.SetBackgroundColour((0,255,0))
-				else:
-					self.t_csBFPExState.SetLabel('Fit PROBLEM')
-					self.t_csBFPExState.SetBackgroundColour((255,0,0))
-			else:
-				self.t_csBFPExState.SetLabel('Fit not active')
-				self.t_csBFPExState.SetBackgroundColour((218,208,200))
-				
-				
-			#STED
-			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllSTED.refCenter) + \
-					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllSTED.refCenterOfMass) + \
-					"a=%.2f; " %(self.mic.csBFPEllSTED.refA) + \
-					"b=%.2f; " %(self.mic.csBFPEllSTED.refB) + \
-					"a/b=%.2f; " %(self.mic.csBFPEllSTED.refEllipticity) + \
-					"alpha=%.2f; " %(self.mic.csBFPEllSTED.refAlpha)	
-			self.tc_csBFPStedResRefInfo.SetValue(info)
-												
-			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllSTED.center) + \
-					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllSTED.centerOfMass) + \
-					"a=%.2f; " %(self.mic.csBFPEllSTED.a) + \
-					"b=%.2f; " %(self.mic.csBFPEllSTED.b) + \
-					"a/b=%.2f; " %(self.mic.csBFPEllSTED.ellipticity) + \
-					"alpha=%.2f; " %(self.mic.csBFPEllSTED.alpha)
-			self.tc_csBFPStedResInfo.SetValue(info)
-			
-			if self.mic.csBFPEllSTED.fitRunning:
-				if self.mic.csBFPEllSTED.fitOK:
-					self.t_csBFPStedState.SetLabel('Fit OK')
-					self.t_csBFPStedState.SetBackgroundColour((0,255,0))
-				else:
-					self.t_csBFPStedState.SetLabel('Fit PROBLEM')
-					self.t_csBFPStedState.SetBackgroundColour((255,0,0))
-			else:
-				self.t_csBFPStedState.SetLabel('Fit not active')
-				self.t_csBFPStedState.SetBackgroundColour((218,208,200))
+#		if 'CamScat' in args or args==():
+#			#BFP.
+#			self.cb_csBFPShowEll.SetValue(bool(self.mic.csBFP.showEll))
+#			self.cb_csBFPKeepEll.SetValue(bool(self.mic.csBFP.keepDrawing))
+#			self.tc_csBFPIntThresh.SetValue(str(self.mic.csBFP.fitThresh))
+#			
+#			if self.mic.csBFP.fitRunning:
+#				if self.mic.csBFP.fitOK:
+#					self.t_csBFPState.SetLabel('Fit OK')
+#					self.t_csBFPState.SetBackgroundColour((0,255,0))
+#				else:
+#					self.t_csBFPState.SetLabel('Fit PROBLEM')
+#					self.t_csBFPState.SetBackgroundColour((255,0,0))
+#			else:
+#				self.t_csBFPState.SetLabel('Fit not active')
+#				self.t_csBFPState.SetBackgroundColour((218,208,200))
+#			
+#			
+#			#Exc.
+#			self.cb_csBFPExShowEll.SetValue(bool(self.mic.csBFPEllEx.showEll))
+#			self.cb_csBFPExKeepEll.SetValue(bool(self.mic.csBFPEllEx.keepDrawing))
+#			self.tc_csBFPExIntThresh.SetValue(str(self.mic.csBFPEllEx.fitThresh))		
+#			
+#			if self.mic.csBFPEllEx.fitRunning:
+#				if self.mic.csBFPEllEx.fitOK:
+#					self.t_csBFPExState.SetLabel('Fit OK')
+#					self.t_csBFPExState.SetBackgroundColour((0,255,0))
+#				else:
+#					self.t_csBFPExState.SetLabel('Fit PROBLEM')
+#					self.t_csBFPExState.SetBackgroundColour((255,0,0))
+#			else:
+#				self.t_csBFPExState.SetLabel('Fit not active')
+#				self.t_csBFPExState.SetBackgroundColour((218,208,200))
+#				
+#				
+#			#STED
+#			self.cb_csBFPStedShowEll.SetValue(bool(self.mic.csBFPEllSTED.showEll))
+#			self.cb_csBFPStedKeepEll.SetValue(bool(self.mic.csBFPEllSTED.keepDrawing))
+#			self.tc_csBFPStedIntThresh.SetValue(str(self.mic.csBFPEllSTED.fitThresh))		
+#			
+#			if self.mic.csBFPEllSTED.fitRunning:
+#				if self.mic.csBFPEllSTED.fitOK:
+#					self.t_csBFPStedState.SetLabel('Fit OK')
+#					self.t_csBFPStedState.SetBackgroundColour((0,255,0))
+#				else:
+#					self.t_csBFPStedState.SetLabel('Fit PROBLEM')
+#					self.t_csBFPStedState.SetBackgroundColour((255,0,0))
+#			else:
+#				self.t_csBFPStedState.SetLabel('Fit not active')
+#				self.t_csBFPStedState.SetBackgroundColour((218,208,200))
+#
+#		
+#		if 'CamScatFitRes' in args or args==():	
+#			#BFP.			
+#			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFP.center) + \
+#					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFP.centerOfMass) + \
+#					"a=%.2f; " %(self.mic.csBFP.a) + \
+#					"b=%.2f; " %(self.mic.csBFP.b) + \
+#					"a/b=%.2f; " %(self.mic.csBFP.ellipticity) + \
+#					"alpha=%.2f; " %(self.mic.csBFP.alpha)						
+#			self.tc_csBFPResInfo.SetValue(info)	
+#			
+#			if self.mic.csBFP.fitRunning:
+#				if self.mic.csBFP.fitOK:
+#					self.t_csBFPState.SetLabel('Fit OK')
+#					self.t_csBFPState.SetBackgroundColour((0,255,0))
+#				else:
+#					self.t_csBFPState.SetLabel('Fit PROBLEM')
+#					self.t_csBFPState.SetBackgroundColour((255,0,0))
+#			else:
+#				self.t_csBFPState.SetLabel('Fit not active')
+#				self.t_csBFPState.SetBackgroundColour((218,208,200))
+#			
+#			#Exc.	
+#			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllEx.refCenter) + \
+#					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllEx.refCenterOfMass) + \
+#					"a=%.2f; " %(self.mic.csBFPEllEx.refA) + \
+#					"b=%.2f; " %(self.mic.csBFPEllEx.refB) + \
+#					"a/b=%.2f; " %(self.mic.csBFPEllEx.refEllipticity) + \
+#					"alpha=%.2f; " %(self.mic.csBFPEllEx.refAlpha)	
+#			self.tc_csBFPExResRefInfo.SetValue(info)
+#												
+#			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllEx.center) + \
+#					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllEx.centerOfMass) + \
+#					"a=%.2f; " %(self.mic.csBFPEllEx.a) + \
+#					"b=%.2f; " %(self.mic.csBFPEllEx.b) + \
+#					"a/b=%.2f; " %(self.mic.csBFPEllEx.ellipticity) + \
+#					"alpha=%.2f; " %(self.mic.csBFPEllEx.alpha)
+#			self.tc_csBFPExResInfo.SetValue(info)
+#			
+#			if self.mic.csBFPEllEx.fitRunning:
+#				if self.mic.csBFPEllEx.fitOK:
+#					self.t_csBFPExState.SetLabel('Fit OK')
+#					self.t_csBFPExState.SetBackgroundColour((0,255,0))
+#				else:
+#					self.t_csBFPExState.SetLabel('Fit PROBLEM')
+#					self.t_csBFPExState.SetBackgroundColour((255,0,0))
+#			else:
+#				self.t_csBFPExState.SetLabel('Fit not active')
+#				self.t_csBFPExState.SetBackgroundColour((218,208,200))
+#				
+#				
+#			#STED
+#			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllSTED.refCenter) + \
+#					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllSTED.refCenterOfMass) + \
+#					"a=%.2f; " %(self.mic.csBFPEllSTED.refA) + \
+#					"b=%.2f; " %(self.mic.csBFPEllSTED.refB) + \
+#					"a/b=%.2f; " %(self.mic.csBFPEllSTED.refEllipticity) + \
+#					"alpha=%.2f; " %(self.mic.csBFPEllSTED.refAlpha)	
+#			self.tc_csBFPStedResRefInfo.SetValue(info)
+#												
+#			info = "center=(%.2f, %.2f); "  %tuple(self.mic.csBFPEllSTED.center) + \
+#					"cm=(%.2f, %.2f); " %tuple(self.mic.csBFPEllSTED.centerOfMass) + \
+#					"a=%.2f; " %(self.mic.csBFPEllSTED.a) + \
+#					"b=%.2f; " %(self.mic.csBFPEllSTED.b) + \
+#					"a/b=%.2f; " %(self.mic.csBFPEllSTED.ellipticity) + \
+#					"alpha=%.2f; " %(self.mic.csBFPEllSTED.alpha)
+#			self.tc_csBFPStedResInfo.SetValue(info)
+#			
+#			if self.mic.csBFPEllSTED.fitRunning:
+#				if self.mic.csBFPEllSTED.fitOK:
+#					self.t_csBFPStedState.SetLabel('Fit OK')
+#					self.t_csBFPStedState.SetBackgroundColour((0,255,0))
+#				else:
+#					self.t_csBFPStedState.SetLabel('Fit PROBLEM')
+#					self.t_csBFPStedState.SetBackgroundColour((255,0,0))
+#			else:
+#				self.t_csBFPStedState.SetLabel('Fit not active')
+#				self.t_csBFPStedState.SetBackgroundColour((218,208,200))
 			
 		
 		if 'Measurement' in args or args==():	

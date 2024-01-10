@@ -102,6 +102,8 @@ class CameraControlWindow(_CameraControlWindow):
 		elif len(cameraManager.cameraWindowList) == 2:
 			self.enableDoubleDisplayFeatures(True)
 			
+		self.NIDAQSwitchArray1 = NIDAQmx.DigitalSwitchArray(Settings.NIDAQmx.DigitalSwitchArray.LabB4YatishOther)
+			
 		self.update()
 	
 	def update(self, *args):
@@ -788,14 +790,14 @@ class CameraControlWindow(_CameraControlWindow):
 	def onCaptureBrightField(self, evt):
 		"""Display the line scan in the camera window. """
 		boolCapture = self.checkboxBrightField.GetValue()
-		NIDAQSwitchArray1 = NIDAQmx.DigitalSwitchArray(Settings.NIDAQmx.DigitalSwitchArray.LabB4YatishOther)		
+#		NIDAQSwitchArray1 = NIDAQmx.DigitalSwitchArray(Settings.NIDAQmx.DigitalSwitchArray.LabB4YatishOther)		
 		
 		if boolCapture:
-			NIDAQSwitchArray1.switchOn(2, True)
-			NIDAQSwitchArray1.switchOn(3, True)
+			self.NIDAQSwitchArray1.switchOn(2, True)
+			self.NIDAQSwitchArray1.switchOn(3, True)
 		else:
-			NIDAQSwitchArray1.switchOn(2, False)
-			NIDAQSwitchArray1.switchOn(3, False)
+			self.NIDAQSwitchArray1.switchOn(2, False)
+			self.NIDAQSwitchArray1.switchOn(3, False)
 		
 	def onShowLinescanWindowCheckbox(self, evt):
 		nameLinescan = self.listBoxLinescans.GetStringSelection()

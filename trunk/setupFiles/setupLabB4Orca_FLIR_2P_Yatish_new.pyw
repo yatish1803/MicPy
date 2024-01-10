@@ -108,8 +108,8 @@ cmuEye.showCenterCross(show=True, color=(0, 1, 1, 0.2))
 if uEye.opened:
 	cmuEye.start()
 	
-ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
-							title="CameraControl - uEye UI3881") 
+#ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
+#							title="CameraControl - uEye UI3881") 
 
 
 # ***** setup FLIR cam *****
@@ -197,12 +197,14 @@ holoCtrlHo.checkWinUpdateByEvent = False
 # ***** Get the microscope *****
 #sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, flir, stage,\
 #				rotator, wheel, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
-sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, flir, stage,\
-				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
+#sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, flir, stage,\
+#				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 #sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, stage,\
 #				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
+sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, flir, stage,\
+				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 
-smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(int(2650/1.5), int(1230/1.5)))
+smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(int(2650/1.5), int(1180/1.5)))
 
 #set Control window for laser to STED MISERB Control Window
 cob.controlWindow = smCtrlWin

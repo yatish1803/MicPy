@@ -61,10 +61,10 @@ class KATANARS232(object):
 									 timeout = self.timeout)
 			self.serOpen = self.ser.isOpen()
 			
-#			self.setLaserOff()
+			self.setLaserOff()
 			self.setOperationModeACC()
-#			self.getLaserCurrentSet()
-#			self.getLaserCurrent()
+			self.getLaserCurrentSet()
+			self.getLaserCurrent()
 		
 			# optional: check fault and alarm state
 			

@@ -654,7 +654,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.writeChunksFluo = 100	# no. of images to write simultaneously to disk 
 			self.writeChunksFlir = 100
 			#results
-			self.frameAcquisitionTimes = []
+#			self.frameAcquisitionTimes = []
 			self.frameCycleTimes = []
 			self.framePosisitions = []
 			
@@ -767,7 +767,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.galvoDeltaSteps[0] = self.galvoDeltaBeams[0]/(self.galvoIPP-1)
 					
 					
-	def __init__(self, settings, cmFluo, cmScat, flir, stage, rotator, wheel, galvoPos,\
+#	def __init__(self, settings, cmFluo, cmScat, flir, stage, rotator, wheel, galvoPos,\
+#				excLaser, stedLaser, twoPhotLaser, slmHa, holoCtrlHa, slmHo, holoCtrlHo):
+	def __init__(self, settings, cmFluo, flir, stage, rotator, wheel, galvoPos,\
 				excLaser, stedLaser, twoPhotLaser, slmHa, holoCtrlHa, slmHo, holoCtrlHo):
 		
 		#initialize super class
@@ -776,8 +778,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.settings = settings
 		self.cmFluo = cmFluo			#camera manager of camera used for fluorescence detection (currently Orca Flash)
 		self.camFluo = cmFluo.camera	#camera used for fluorescence detection (currently Orca Flash)
-		self.cmScat = cmScat			#camera manager of camera used for detection of scattered light (currently PhotonFocus)
-		self.camScat = cmScat.camera	#camera used for detection of scattered light (currently PhotonFocus)
+#		self.cmScat = cmScat			#camera manager of camera used for detection of scattered light (currently PhotonFocus)
+#		self.camScat = cmScat.camera	#camera used for detection of scattered light (currently PhotonFocus)
 #		self.cmFlir = cmFlir
 		self.camFlir = flir
 
@@ -903,16 +905,16 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 								"asyncRes":None	}
 		
 		#scat. camera ellipse fitting parameters
-		self.csBFPEllEx = EllipseFitAlignment(self.cmScat, 0.5, 'cmScatEllEx')
-		self.csBFPEllEx.ellColor = (0,0,0.75)
-		
-		self.csBFPEllSTED = EllipseFitAlignment(self.cmScat, 0.5, 'cmScatEllSTED')
-		self.csBFPEllSTED.ellColor = (1,0,0)
-		
-		self.csBFP = EllipseFitAlignment(self.cmScat, 0.2, 'cmScatBFP')
-		self.csBFP.fillHoles = True
-		self.csBFP.keepDrawing = True
-		self.csBFP.ellColor = (0.75,0,1)
+#		self.csBFPEllEx = EllipseFitAlignment(self.cmScat, 0.5, 'cmScatEllEx')
+#		self.csBFPEllEx.ellColor = (0,0,0.75)
+#		
+#		self.csBFPEllSTED = EllipseFitAlignment(self.cmScat, 0.5, 'cmScatEllSTED')
+#		self.csBFPEllSTED.ellColor = (1,0,0)
+#		
+#		self.csBFP = EllipseFitAlignment(self.cmScat, 0.2, 'cmScatBFP')
+#		self.csBFP.fillHoles = True
+#		self.csBFP.keepDrawing = True
+#		self.csBFP.ellColor = (0.75,0,1)
 				
 
 		#set up measurement parameters
@@ -2362,39 +2364,39 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.startXzTiltSupervision()
 	
 	
-	def _getXzTiltForSupervision(self):
-		(m, x0) = self._autoAlignXZGetTiltAndCent(self.xzTiltLaserSupervised, False, True)
-		
-		self.xzTiltBuffer = N.roll(self.xzTiltBuffer, 1, 1)
-		self.xzTiltBuffer[0,0] = m*1000
-		self.xzTiltBuffer[1,0] = x0
-		
-	def _updateXzTiltWin(self):
-		self.xzTiltWin.setYValues( self.xzTiltBuffer.astype(N.float32) )
-		self.xzTiltWin.render()
-		
-		
-	def startXzTiltSupervision(self):
-		self.XzTiltSupervisionRunning = True
-		
-		self.cmScat.switchOnTodoItems('getXZTilt')
-		self.cmScat.switchOnTodoItems('plotXZTilt')
-		
-	def stopXzTiltSupervision(self):
-		self.cmScat.switchOnTodoItems('getXZTilt', False)
-		self.cmScat.switchOnTodoItems('plotXZTilt', False)
-		
-		self.autoAlignXZPar["getTCRunning"] = False
-		self.updateControlWindow('AutoAlign')
-	
-	def killCurrentXZSuperVision(self):
-		if self.XzTiltSupervisionRunning:
-			self.XzTiltSupervisionRunning = False
-			self.cmScat.appendTodoOnceItem(self._killCurrentXZSuperVision)
-		
-	def _killCurrentXZSuperVision(self):
-		self.stopXzTiltSupervision()
-		self.xzTiltWin.Close()
+#	def _getXzTiltForSupervision(self):
+#		(m, x0) = self._autoAlignXZGetTiltAndCent(self.xzTiltLaserSupervised, False, True)
+#		
+#		self.xzTiltBuffer = N.roll(self.xzTiltBuffer, 1, 1)
+#		self.xzTiltBuffer[0,0] = m*1000
+#		self.xzTiltBuffer[1,0] = x0
+#		
+#	def _updateXzTiltWin(self):
+#		self.xzTiltWin.setYValues( self.xzTiltBuffer.astype(N.float32) )
+#		self.xzTiltWin.render()
+#		
+#		
+#	def startXzTiltSupervision(self):
+#		self.XzTiltSupervisionRunning = True
+#		
+#		self.cmScat.switchOnTodoItems('getXZTilt')
+#		self.cmScat.switchOnTodoItems('plotXZTilt')
+#		
+#	def stopXzTiltSupervision(self):
+#		self.cmScat.switchOnTodoItems('getXZTilt', False)
+#		self.cmScat.switchOnTodoItems('plotXZTilt', False)
+#		
+#		self.autoAlignXZPar["getTCRunning"] = False
+#		self.updateControlWindow('AutoAlign')
+#	
+#	def killCurrentXZSuperVision(self):
+#		if self.XzTiltSupervisionRunning:
+#			self.XzTiltSupervisionRunning = False
+#			self.cmScat.appendTodoOnceItem(self._killCurrentXZSuperVision)
+#		
+#	def _killCurrentXZSuperVision(self):
+#		self.stopXzTiltSupervision()
+#		self.xzTiltWin.Close()
 		
 
 	#----------------- Hologram Controls -----------------#
@@ -3573,8 +3575,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#close shutter to be safe 
 #		self.shutter.close()
 		
-		if bool(self.mp.initialIndex) and self.mp.inTandemMode == True:
-			self.setWheelPos(self.mp.fluoPos)
+#		if bool(self.mp.initialIndex) and self.mp.inTandemMode == True:
+		self.setWheelPos(self.mp.fluoPos)
 			
 		#prepare measurent
 		if not self.prepareMeasurementLightSheet(): # Prepares NIDAQ, stages and galvo
@@ -5207,6 +5209,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					self.mp.tExp = self.mp.tExpFluo
 					info('fluo tExp set....')
 			else:
+				self.mp.tExp = self.mp.tExpFluo
 				info('new stack starts....')
 				
 			self.mp.initialIndex+=1
@@ -5553,9 +5556,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		
 		# reset stacks
-		self.mp.stack = N.zeros([self.mp.numFrames, frameShape[0], frameShape[1]], dtype=N.uint16)
-#		self.mp.stack = N.zeros([self.mp.writeChunksFluo, frameShape[0], frameShape[1]], dtype=N.uint16)
-		self.mp.frameAcquisitionTimes = N.zeros([self.mp.numFrames])
+#		self.mp.stack = N.zeros([self.mp.numFrames, frameShape[0], frameShape[1]], dtype=N.uint16)
+		self.mp.stack = N.zeros([self.mp.writeChunksFluo, frameShape[0], frameShape[1]], dtype=N.uint16)
+#		self.mp.frameAcquisitionTimes = N.zeros([self.mp.numFrames])
 		
 		toWrite = 0
 		lw = 0			# array position last written
@@ -5568,10 +5571,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			frame = self.camFluo.getDataFromSeries(self.mp.currentFrame) # take frame from buffer
 			
 			if frame is not None:
-				acqTime = self.camFluo.seriesAcquisitionTimes[self.mp.currentFrame]
+#				acqTime = self.camFluo.seriesAcquisitionTimes[self.mp.currentFrame]
 				
-				self.mp.frameAcquisitionTimes[self.mp.currentFrame] = (acqTime)
-				self.mp.stack[self.mp.currentFrame,:,:] = frame
+#				self.mp.frameAcquisitionTimes[self.mp.currentFrame] = (acqTime)
+#				self.mp.stack[self.mp.currentFrame,:,:] = frame
+				self.mp.stack[toWrite,:,:] = frame
 #				info('single frame is put in a 3d-stack' )
 				#write frame to disk
 				#self.mp.hdf5Stack.append(frame, acqTime )
@@ -5579,15 +5583,17 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				toWrite += 1
 			
 			if toWrite == self.mp.writeChunksFluo:
-				self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+#				self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
 #				self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+				self.mp.hdf5Stack.append( self.mp.stack )
 				lw = lw+toWrite
 				toWrite = 0	
 				info('a chunk of ' + str(self.mp.writeChunksFluo) + ' Orca images is saved!' )
 					
 		if toWrite > 0:
-			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+#			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
 #			self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+			self.mp.hdf5Stack.append( self.mp.stack )
 			
 #			if frame2D is not None:
 #				self.mp.flirStack[toWrite, :, :]=frame2D
@@ -6110,10 +6116,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 			
 		# problem: what if the cameraManagers are stuck somewhere?
-		if self.cmScat is not None:
-			self.cmScat.setState('off', waitForStateReached=False)
-			self.cmScat.controlWindow.Hide()
-			self.cmScat.cameraWindow.Hide()
+#		if self.cmScat is not None:
+#			self.cmScat.setState('off', waitForStateReached=False)
+#			self.cmScat.controlWindow.Hide()
+#			self.cmScat.cameraWindow.Hide()
 
 		if self.cmFluo is not None:
 			self.cmFluo.setState('off', waitForStateReached=True)
@@ -6129,12 +6135,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		""" Restarts all open cameraManagers and enables them, 
 		"""
 		
-		if self.cmScat is not None:
-			self.cmScat.cameraWindow.Show()
-			self.cmScat.controlWindow.Show()
-			self.cmScat.setState('on')
-			if hasattr(self.cmScat.cameraWindow, 'update'):
-				self.cmScat.cameraWindow.update()
+#		if self.cmScat is not None:
+#			self.cmScat.cameraWindow.Show()
+#			self.cmScat.controlWindow.Show()
+#			self.cmScat.setState('on')
+#			if hasattr(self.cmScat.cameraWindow, 'update'):
+#				self.cmScat.cameraWindow.update()
 			
 		if self.cmFluo is not None:
 			self.cmFluo.cameraWindow.Show()

@@ -16,7 +16,7 @@ import wx
 class _Sted2PMiserbControlWindow ( wx.Frame ):
 	
 	def __init__( self, parent ):
-		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"STED-MISERB Control Window", pos = wx.DefaultPosition, size = wx.Size( 700,550 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
+		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"STED-MISERB Control Window", pos = wx.DefaultPosition, size = wx.Size( 700,600 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
 		
 		self.SetSizeHintsSz( wx.Size( 780,580 ), wx.Size( 780,-1 ) )
 		
@@ -1491,6 +1491,9 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.cb_CoboltAnaMod = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Laser Analog Mod", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_CoboltAnaMod, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
+		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer61211.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
 		fgSizer61211.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
 		fgSizer18.Add( fgSizer61211, 1, wx.EXPAND, 5 )
@@ -1570,9 +1573,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.m_staticText1044 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Filter Pos (0-7)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText1044.Wrap( -1 )
 		fgSizer30.Add( self.m_staticText1044, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+
+		self.tc_fluoPos = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer30.Add( self.tc_fluoPos, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
 		
-		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
-		fgSizer30.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+#		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		fgSizer30.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 		fgSizer18.Add( fgSizer30, 1, wx.EXPAND, 5 )
 		
@@ -1899,7 +1905,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_RemHolo.Bind( wx.EVT_BUTTON, self.onRemHolo )
 		self.rb_HoloPrio.Bind( wx.EVT_RADIOBOX, self.onHoloPrio )
 		self.rb_HoloStack.Bind( wx.EVT_RADIOBOX, self.onHoloStackChoice )
-#		self.tc_fluoPos.Bind( wx.EVT_TEXT_ENTER, self.onChooseFluoPos )
+		self.tc_fluoPos.Bind( wx.EVT_TEXT_ENTER, self.onChooseFluoPos )
 		self.rb_Mode.Bind( wx.EVT_RADIOBOX, self.onModeChoice )
 	
 	def __del__( self ):
