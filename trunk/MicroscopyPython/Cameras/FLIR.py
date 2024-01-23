@@ -28,7 +28,7 @@ class FLIRCam(Camera):
     The methods open() and
     close() have to be called before and after use."""
     
-    def __init__(self, settings, expTime = 0.08*1e+3, binning = (1, 1), flipped = (False, False), sequentialMode = False): # initially: region = (0, 1199, 0, 1919) region = (300, 900, 660, 1260)
+    def __init__(self, settings, expTime = 0.03*1e+3, binning = (1, 1), flipped = (False, False), sequentialMode = False): # initially: region = (0, 1199, 0, 1919) region = (300, 900, 660, 1260)
         """Constructor.
         note: it's in micro seconds
         @param settings: Settings class in L{Settings}"""

@@ -518,7 +518,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 			#cam Settings (Fluo only so far)
 			#considering 32 rows,and each row maximum readout time is 1 ms. So, 0.032 seconds
-			self.tExp = 0.0001			# Exposure Time of a single line in seconds min. 0.001 (~500ms full frame at slitWidth = 4)
+			self.tExp = 0.001			# Exposure Time of a single line in seconds min. 0.001 (~500ms full frame at slitWidth = 4)
 			self.tExpFluo = self.tExp
 			self.tExpScat = 0.0001
 			self.tExpFlir = 0.08*1e+3 # in micro-seconds
@@ -658,7 +658,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.frameCycleTimes = []
 			self.framePosisitions = []
 			
-			self.flirTimeOut = 2000 # in ms
+			self.flirTimeOut = 5000 # in ms
 			self.flirFrameBuffer = []
 			self.flirStack = []
 			self.flirhdf5Stack = None
@@ -3682,8 +3682,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			for self.stageIt in range(self.mp.numFramesPerHolo):
 				
 				for self.mp.activeHolo in range(self.mp.holoNum):
-					if self.mp.record_BFP:
-						self.mp.syncEventFlirInStack.clear()
+#					if self.mp.record_BFP:
+#						self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
 					if self.mp.useBothLasers:
 						if counter%2 == 1:
@@ -3738,8 +3738,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 						break
 					
 					self.mp.syncEventARMHigh.wait()
-					if self.mp.record_BFP:
-						self.mp.syncEventFlirInStack.wait()
+#					if self.mp.record_BFP:
+#						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3758,8 +3758,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#in case of last stage position don't wait for stage movement etc. to complete 
 				if self.stageIt == self.mp.numFramesPerHolo-1:	
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-					if self.mp.record_BFP:
-						self.mp.syncEventFlirInStack.wait()
+#					if self.mp.record_BFP:
+#						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3772,8 +3772,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 				self.mp.syncEventARMHigh.wait()
 #				self.stedLaser.setLaserOff()
-				if self.mp.record_BFP:
-					self.mp.syncEventFlirInStack.wait()
+#				if self.mp.record_BFP:
+#					self.mp.syncEventFlirInStack.wait()
 #				if self.shutter._isOpen:
 #					self.shutter.close()
 #					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3801,8 +3801,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 						callbackFunc=self._holoHoThreadFinished)
 			
 				for stageIt in range(self.mp.numFramesPerHolo):
-					if self.mp.record_BFP:
-						self.mp.syncEventFlirInStack.clear()
+#					if self.mp.record_BFP:
+#						self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
 					
 					if self.mp.useBothLasers:
@@ -3852,8 +3852,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					
 					
 					self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-					if self.mp.record_BFP:
-						self.mp.syncEventFlirInStack.wait()
+#					if self.mp.record_BFP:
+#						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3878,8 +3878,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				#in case of last frame of holo cycle don't wait for camera to be ready 
 				if self.mp.activeHolo == self.mp.holoNum-1:
 					self.mp.syncEventARMHigh.wait() # wait for NIDAQ output to finish before leaving nested loop
-					if self.mp.record_BFP:
-						self.mp.syncEventFlirInStack.wait()
+#					if self.mp.record_BFP:
+#						self.mp.syncEventFlirInStack.wait()
 #					if self.shutter._isOpen:
 #						self.shutter.close()
 #						M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3888,8 +3888,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				
 				
 				self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
-				if self.mp.record_BFP:
-					self.mp.syncEventFlirInStack.wait()
+#				if self.mp.record_BFP:
+#					self.mp.syncEventFlirInStack.wait()
 #				if self.shutter._isOpen:
 #					self.shutter.close()
 #					M.getApp().info('Measurement info: Shutter closed after {:0.1f} ms'.format((clock()-timeShutterOpens)*1000))
@@ -3979,8 +3979,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 										complevel = self.mp.hdf5compLevel,
 										expectedrows=self.mp.numFramesFlir)
 		
-#		self.mp.flirStack = N.empty((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
-		self.mp.flirStack = N.empty((self.mp.num_scan_x , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		self.mp.flirStack = N.empty((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+#		self.mp.flirStack = N.empty((self.mp.writeChunksFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
 		
 		###################
 		toWrite = 0
@@ -4004,28 +4004,25 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.mp.currentFlirFrame += 1
 				toWrite += 1
 #				info('self.mp.currentFlirFrame1: ' +str(self.mp.currentFlirFrame))
-				if self.mp.currentFlirFrame == self.mp.num_scan_x-1:
-#					info('self.mp.currentFlirFrame2: ' +str(self.mp.currentFlirFrame))
-#					info('toWrite: ' +str(toWrite))
-					if toWrite == self.mp.num_scan_x-1: #self.mp.writeChunksFlir:
-#						self.mp.flirhdf5Stack.append( self.mp.flirStack[lw:lw+toWrite,:,:] )
-						self.mp.flirhdf5Stack.append( self.mp.flirStack )
-						lw = lw+toWrite
-						toWrite = 0	
-						self.mp.syncEventFlirInStack.set()
-						info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )
-				else:
-					if toWrite == self.mp.num_scan_x: #self.mp.writeChunksFlir:
-	#					self.mp.flirhdf5Stack.append( self.mp.flirStack[lw:lw+toWrite,:,:] )
-						self.mp.flirhdf5Stack.append( self.mp.flirStack )
-						lw = lw+toWrite
-						toWrite = 0	
-						self.mp.syncEventFlirInStack.set()
-						info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )					
-					
-		if toWrite > 0:
+#===============================================================================
+#				if toWrite == self.mp.writeChunksFlir:
+#					self.mp.flirhdf5Stack.append( self.mp.flirStack )
+#					lw = lw+toWrite
+#					toWrite = 0	
+#					info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )
+##				else:
+##					if toWrite == self.mp.num_scan_x: #self.mp.writeChunksFlir:
+##	#					self.mp.flirhdf5Stack.append( self.mp.flirStack[lw:lw+toWrite,:,:] )
+##						self.mp.flirhdf5Stack.append( self.mp.flirStack )
+##						lw = lw+toWrite
+##						toWrite = 0	
+## #						self.mp.syncEventFlirInStack.set()
+##						info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )					
+#===============================================================================
+#					
+#		if toWrite > 0:
 #			self.mp.flirhdf5Stack.append( self.mp.flirStack[lw:lw+toWrite,:,:] )
-			self.mp.flirhdf5Stack.append( self.mp.flirStack )
+		self.mp.flirhdf5Stack.append( self.mp.flirStack )
 			
 		
 		self.mp.flirhdf5Stack.close()
@@ -4086,7 +4083,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		#start polling for new frames
 		self.camFluo.acquisitionReadyEvent.clear()
-		self.camFluo.waitForAcquisitionSeries(timeout = int(10E3))
+		self.camFluo.waitForAcquisitionSeries(timeout = int(20E3))
 		
 		if self.mp.record_BFP and self.mp.repeatFlirFlag: # repeatFlirFlag tells whether multiple acquisition are needed
 			self.camPtr=self.camFlir.getCamPointer()
@@ -5190,6 +5187,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.setMeasPar('measurementRunning', False)
 		#self.mp.measurementRunning = False
 		
+		del self.mp.flirStack
 		
 		if self.mp.initialIndex<self.mp.numStack:
 			if self.mp.initialIndex == 1:
@@ -5593,31 +5591,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		if toWrite > 0:
 #			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
 #			self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
-			self.mp.hdf5Stack.append( self.mp.stack )
-			
-#			if frame2D is not None:
-#				self.mp.flirStack[toWrite, :, :]=frame2D
-#				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' put in Flir Stack!!')
-#				self.mp.currentFlirFrame += 1
-#				toWrite += 1
-
-#				if self.mp.currentFlirFrame == self.mp.num_scan_x-1:
-#					if toWrite == self.mp.num_scan_x-1: #self.mp.writeChunksFlir:
-#						self.mp.flirhdf5Stack.append( self.mp.flirStack )
-#						lw = lw+toWrite
-#						toWrite = 0	
-#						self.mp.syncEventFlirInStack.set()
-#						info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )
-#				else:
-#					if toWrite == self.mp.num_scan_x: #self.mp.writeChunksFlir:
-#						self.mp.flirhdf5Stack.append( self.mp.flirStack )
-#						lw = lw+toWrite
-#						toWrite = 0	
-#						self.mp.syncEventFlirInStack.set()
-#						info('a chunk of ' + str(lw) + ' Flir images is saved!!!' )					
-#					
-#		if toWrite > 0:
-#			self.mp.flirhdf5Stack.append( self.mp.flirStack )
+			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:] )
 								
 		#write metadata to hdf5 file and close file
 		self.mp.hdf5Stack.setMetaData('storeInfo', storeInfo)
