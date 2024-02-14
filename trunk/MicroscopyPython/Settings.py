@@ -2562,6 +2562,7 @@ class Positioners:
 				# ??? Data above correct for our mirror ???
 				sampleRate = 20000 # (Hz) TODO -> 1 sample = 50us 
 				numberOfSamples = 10000 # TODO
+#				actualNumberOfSamples = 10000
 				#responseTime = 0.02 #seconds TODO 
 		
 				# The following dictionary connects a movement like

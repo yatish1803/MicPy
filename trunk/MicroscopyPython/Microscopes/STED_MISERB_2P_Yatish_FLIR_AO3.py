@@ -602,6 +602,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.sampleRateIn  = 1E4		#poll incoming signal every 10us, that's enough
 			self.sampleNoMaxOut = None		#compute via exposure time before starting measurement
 			self.sampleNoMaxIn  = 10*self.sampleRateIn	#for continuous acquisition
+#			self.maxNumberofSamples = 1E5
+#			self.maxNumChannels = 3
+#			self.analogOutData = N.zeros((int(self.maxNumberofSamples), int(self.maxNumChannels)), dtype = N.float64)
 		
 			self.anaOut = None
 			self.anaIn = None #for reading the ARM  and FIRE signal
@@ -5186,8 +5189,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		self.setMeasPar('measurementRunning', False)
 		#self.mp.measurementRunning = False
-		
-		del self.mp.flirStack
+		if len(self.mp.flirStack):
+			self.mp.flirStack = []
 		
 		if self.mp.initialIndex<self.mp.numStack:
 			if self.mp.initialIndex == 1:
@@ -5247,6 +5250,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0]]
 		channelRanges = N.array([[-10,10],[-10,10]])		
 		
+#		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
+#			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, self.mp.sampleNumberTotal, finite=True, scopeWindow = None)
+
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
 			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
@@ -5285,6 +5291,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
 #		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0], self.excLaser.channels[0]]
 #		channelRanges = N.array([[-10,10],[-10,10],[-10,10],[-10,10]])
+#		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
+#			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, self.mp.sampleNumberTotal, finite=True, scopeWindow = None)
+
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
 			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
@@ -5586,6 +5595,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.mp.hdf5Stack.append( self.mp.stack )
 				lw = lw+toWrite
 				toWrite = 0	
+				lw=0
 				info('a chunk of ' + str(self.mp.writeChunksFluo) + ' Orca images is saved!' )
 					
 		if toWrite > 0:
@@ -5943,7 +5953,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		samplesScan = N.round(self.mp.timeScan*self.mp.sampleRateOut)
 		samplesBeamStat = N.floor(self.mp.timeBeamStat*self.mp.sampleRateOut)
 		samplesWaitMed = N.round(self.mp.timeWaitMed*self.mp.sampleRateOut)
-		samplesTot = samplesWaitStart+samplesScan+samplesWaitMed
+		self.mp.sampleNumberTotal = samplesWaitStart+samplesScan+samplesWaitMed
 		
 		#compute mirror voltages
 		gAmpStart = self.mp.galvoStart[0]*N.asarray(self.galvoPos.coordinateToChannelMapping)[0][0]
@@ -5974,7 +5984,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#samplesTrig = N.round(self.mp.tExp*self.mp.sampleRateOut)
 		
 		tDataTrig = self.camFluo.settings.triggerVoltage*N.ones((int(samplesTrig),), dtype='uint64')
-		tDataWait = N.zeros((int(samplesTot-samplesTrig),), dtype='uint64')
+		tDataWait = N.zeros((int(self.mp.sampleNumberTotal-samplesTrig),), dtype='uint64')
 		
 		tData = N.concatenate((tDataTrig,tDataWait))
 		

@@ -933,6 +933,7 @@ class AnalogPositioner(Positioner):
 			nameSuffix += '_' + str(ch) 
 		self.sampleRate = float(settings.sampleRate)
 		self.numberOfSamples = settings.numberOfSamples
+#		self.actualNumberOfSamples = settings.actualNumberOfSamples
 		ranges = settings.dataRanges.transpose()
 		self.waveFormOutput = NIDAQmx.NIDAQmxOutputTask(\
 			'scannerWaveFormOutput' + nameSuffix, settings.device, \

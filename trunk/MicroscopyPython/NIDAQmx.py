@@ -768,6 +768,45 @@ class NIDAQmxInputTask(NIDAQmxTask):
 		data = self.data[:numberOfSamples, :]
 		return data.transpose()
 
+#	def getScaledData(self, numberOfSamples, timeout): # old one
+#		"""Retrieve acquired data.
+#		
+#		This method will try to get acquired data from the acquisition
+#		device. It will request acquired samples and wait for them until
+#		the timeout is over. If the timeout is over, an exception is
+#		raised.
+#		
+#		@param numberOfSamples:	The number of samples the command tries
+#		to retrieve.
+#		@type numberOfSamples:	Integer
+#		
+#		@param timeout:	The maximum time to wait for data in seconds.
+#		@type timeout:		Float
+#		
+#		@return:	The dimensions of the return array are
+#		(n, numberOfSamples) where n is the number of channels. The
+#		returned data is scaled so that every value corresponds is a
+#		real voltage value. (see L{NIDAQmxInputTask.getUnscaledData})
+#		@rtype: numpy array, dtype = N.float64"""
+#		
+#		data = N.zeros((numberOfSamples, len(self.channels)), \
+#			dtype = N.float64)
+#		
+#		sampsPerChanRead = C.c_int32(0)
+#		
+#		self.errCheck(self.dll. \
+#			DAQmxReadAnalogF64( \
+#			self.handle,
+#			C.c_int32(numberOfSamples),
+#			C.c_double(timeout),
+#			C.c_bool(Definitions.NIDAQ.DAQmx_Val_GroupByScanNumber),
+#			data.__array_interface__['data'][0],
+#			C.c_uint32(data.size),
+#			C.byref(sampsPerChanRead),
+#			0))
+#
+#		return data.transpose()
+
 	def getRawData(self, numberOfSamples, timeout):
 		"""Retrieve acquired data.
 		
