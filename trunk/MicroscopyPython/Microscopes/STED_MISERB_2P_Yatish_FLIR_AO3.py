@@ -3688,13 +3688,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #					if self.mp.record_BFP:
 #						self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
-					if self.mp.useBothLasers:
-						if counter%2 == 1:
-							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
-						else:
-							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
-					else:
-						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+#					if self.mp.useBothLasers:
+#						if counter%2 == 1:
+#							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+#						else:
+#							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
+#					else:
+#						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
 #					if self.mp.laserModulation:
 #						self.setLightsheetAnalogDataToDAQ()
 #						if counter%2 == 1:
@@ -3808,13 +3808,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #						self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
 					
-					if self.mp.useBothLasers:
-						if counter%2 == 1:
-							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
-						else:
-							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
-					else:
-						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+#					if self.mp.useBothLasers:
+#						if counter%2 == 1:
+#							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+#						else:
+#							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
+#					else:
+#						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
 
 #					if self.mp.laserModulation:
 #						self.setLightsheetAnalogDataToDAQ()
@@ -5763,7 +5763,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.anaOutDataExc = N.array([self.mp.waveGalvoPositionerVoltExc, self.mp.camTriggerVolt, self.mp.flirTriggerVolt]).astype(float)
 		self.mp.anaOutDataSted = N.array([self.mp.waveGalvoPositionerVoltSted, self.mp.camTriggerVolt, self.mp.flirTriggerVolt]).astype(float)
 
-#		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)
+		self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
 			
 	def setLightsheetAnalogDataToDAQ(self):
 		if self.mp.coboltState:
