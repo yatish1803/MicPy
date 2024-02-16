@@ -598,7 +598,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.lastStackState = 'Last Stack OK'	
 			
 			#analogOutTask and corresponding properties
-			self.sampleRateOut = 1E5		#corresponding to 10us readout time per row
+			self.sampleRateOut = 1E5		#corresponding to 10us readout time per row # 1E6 gives warning
 			self.sampleRateIn  = 1E4		#poll incoming signal every 10us, that's enough
 			self.sampleNoMaxOut = None		#compute via exposure time before starting measurement
 			self.sampleNoMaxIn  = 10*self.sampleRateIn	#for continuous acquisition
@@ -3663,8 +3663,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		self.width = 32*19
 		
 		#compute anaOut data
-		self.calcAnaOutDataLightSheet()  
+		# NIDAQ objects are created only the first time unlike previously where new objects were created each time under 'prepareMeasurementLightSheet'
+		if self.mp.initialIndex == 1:
+			self.calcAnaOutDataLightSheet()
 			
+		self.prepareNIDAQTasksLightSheetMode()	
 
 		if self.mp.record_BFP:
 #			self.mp.numFramesFlir = num_scan_y * self.mp.num_scan_x * len(self.measHoloCtrl.holograms) - 1 
@@ -3808,13 +3811,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #						self.mp.syncEventFlirInStack.clear()
 					counter = counter + 1
 					
-#					if self.mp.useBothLasers:
-#						if counter%2 == 1:
-#							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
-#						else:
-#							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
-#					else:
-#						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+					if self.mp.useBothLasers:
+						if counter%2 == 1:
+							self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+						else:
+							self.mp.anaOut.setData(self.mp.anaOutDataSted,autostart=False)
+					else:
+						self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
 
 #					if self.mp.laserModulation:
 #						self.setLightsheetAnalogDataToDAQ()
@@ -3925,7 +3928,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			M.getApp().info('Measurement info: All Flir frames acquired')
 #		stop polling, etc.
 		self.killNIDAQTasks()
-		
+#		self.killNIDAQInputTask()
+#		self.killNIDAQOutputTask()
 		#wait for stack acquicisition to be transmitted to RAM
 		M.getApp().info('Measurement info: Orca Frames are now stored. Be patient :-)!')
 		self.mp.syncEventStackAcquired.wait()
@@ -4988,8 +4992,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			M.getApp().warning('Measurement WARNING: Select a laser line. Abort now.')
 			return False
 		
-		#prepare NIDAQ Tasks
-		self.prepareNIDAQTasksLightSheetMode()
+#		#prepare NIDAQ Tasks
+#		self.prepareNIDAQTasksLightSheetMode()
 		
 		#wait for all preparations to be complete
 		self.mp.syncEventStageMovementDone.wait()
@@ -5291,11 +5295,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		channelRanges = N.array([[-10,10],[-10,10],[-10,10]])
 #		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0],self.camFlir.settings.channels[0], self.excLaser.channels[0]]
 #		channelRanges = N.array([[-10,10],[-10,10],[-10,10],[-10,10]])
-#		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
-#			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, self.mp.sampleNumberTotal, finite=True, scopeWindow = None)
-
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
-			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
+			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, self.mp.sampleNumberTotal, finite=True, scopeWindow = None)
+
+#		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
+#			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
 		#create input task for readout of ARM signal and start polling
 		channelRanges = N.array([[-10,10],[-10,10]])
@@ -5321,7 +5325,23 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				M.getApp().info('Measurement Info: Stop AnaOut Thread')
 				self.mp.anaOut.stop()
 				del self.mp.anaOut
-		
+
+	def killNIDAQInputTask(self):
+		#kill opened NIDAQ tasks -> unreserve tasks for controlling of stages by positioner objects
+		if hasattr(self.mp, 'anaIn'):
+			if self.mp.anaIn is not None:
+				M.getApp().info('Measurement Info: Stop AnaIn Thread')
+				self.stopAnaInPolling()
+				self.mp.pollThread.join()
+				self.mp.anaIn.stop()
+#				del self.mp.anaIn
+				
+	def killNIDAQOutputTask(self):
+		if hasattr(self.mp, 'anaOut'):
+			if self.mp.anaOut is not None:
+				M.getApp().info('Measurement Info: Stop AnaOut Thread')
+				self.mp.anaOut.stop()
+#				del self.mp.anaOut
 		
 		
 	def startAnaInPolling(self):
@@ -5677,11 +5697,19 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.timeTotal = self.mp.timeWait + self.mp.timeScan + self.mp.timeMoveBack + self.mp.timeWaitRestart
 		
 		info('time to scan = '+str(self.mp.timeScan))
-		self.mp.sampleNumberWait = int(N.round(self.mp.timeWait * self.mp.anaOut.getSampleRate()))
-		self.mp.sampleNumberScan = int(N.round(self.mp.timeScan * self.mp.anaOut.getSampleRate()))
+#===============================================================================
+#		self.mp.sampleNumberWait = int(N.round(self.mp.timeWait * self.mp.anaOut.getSampleRate()))
+#		self.mp.sampleNumberScan = int(N.round(self.mp.timeScan * self.mp.anaOut.getSampleRate()))
+# #		info(self.mp.sampleNumberScan)
+#		self.mp.sampleNumberMoveBack = int(N.round(self.mp.timeMoveBack * self.mp.anaOut.getSampleRate()))
+#		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate()))
+#===============================================================================
+		self.mp.sampleNumberWait = int(N.round(self.mp.timeWait * self.mp.sampleRateOut))
+		self.mp.sampleNumberScan = int(N.round(self.mp.timeScan * self.mp.sampleRateOut))
 #		info(self.mp.sampleNumberScan)
-		self.mp.sampleNumberMoveBack = int(N.round(self.mp.timeMoveBack * self.mp.anaOut.getSampleRate()))
-		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.anaOut.getSampleRate()))
+		self.mp.sampleNumberMoveBack = int(N.round(self.mp.timeMoveBack * self.mp.sampleRateOut))
+		self.mp.sampleNumberWaitRestart = int(N.round(self.mp.timeWaitRestart * self.mp.sampleRateOut))
+		
 		self.mp.sampleNumberTotal = self.mp.sampleNumberWait + self.mp.sampleNumberScan + self.mp.sampleNumberMoveBack + self.mp.sampleNumberWaitRestart
 		#=======================================================================
 		#=======================================================================
@@ -5717,7 +5745,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 			self.mp.timeFlirHigh = 0.5E-3 # 1 ms of trigger signal high
 			
-			self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
+#			self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
+			self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.sampleRateOut))
 			self.mp.sampleNumberFlirLow = self.mp.sampleNumberFlirScanPiece - self.mp.sampleNumberFlirHigh
 	
 			self.mp.flirHigh01 = N.ones((self.mp.sampleNumberFlirHigh,), dtype=int) # sampleNumberFlirHigh is same in all num_scan_x pieces
@@ -5762,8 +5791,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		self.mp.anaOutData = N.array([self.mp.waveGalvoPositionerVolt, self.mp.camTriggerVolt, self.mp.flirTriggerVolt, self.mp.laserTriggerOffVolt]).astype(float)
 		self.mp.anaOutDataExc = N.array([self.mp.waveGalvoPositionerVoltExc, self.mp.camTriggerVolt, self.mp.flirTriggerVolt]).astype(float)
 		self.mp.anaOutDataSted = N.array([self.mp.waveGalvoPositionerVoltSted, self.mp.camTriggerVolt, self.mp.flirTriggerVolt]).astype(float)
-
-		self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
+		
+#		self.mp.anaOut.setData(self.mp.anaOutDataExc,autostart=False)
 			
 	def setLightsheetAnalogDataToDAQ(self):
 		if self.mp.coboltState:

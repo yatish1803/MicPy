@@ -79,7 +79,7 @@ class NIDAQmxTask:
 			C.create_string_buffer(name), \
 			C.byref(self.handle)))
 		self.name = name
-		
+
 		self.started = False
 		
 		self.taskStartEvent = threading.Event()
@@ -765,6 +765,7 @@ class NIDAQmxInputTask(NIDAQmxTask):
 #		print(self.data.__array_interface__['data'][0])
 #		print('data size' + str(data.size))
 #		print('self.data size' + str(self.data.size))
+#		info('memory address of self.data input: '+str(self.data.__array_interface__['data'][0]))
 		data = self.data[:numberOfSamples, :]
 		return data.transpose()
 
@@ -944,7 +945,7 @@ class NIDAQmxInputTask(NIDAQmxTask):
 			temp[1] = 1.
 		return temp[1]
 
-class NIDAQmxOutputTask(NIDAQmxTask):
+class NIDAQmxOutputTask_old(NIDAQmxTask):
 	"""Data generation.
 	
 	This class can be used for generating analogue output with a
@@ -1016,7 +1017,7 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		# bufferSize.
 		data = ranges.mean(1).astype(N.float64)
 		data = data.repeat(numberOfSamples, 0).T.copy()
-		
+				
 		written = C.c_int64(0)
 		self.errCheck(self.dll.DAQmxWriteAnalogF64( \
 			self.handle, \
@@ -1136,6 +1137,341 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		    C.byref(written),
 		    None ))
 		
+		if autostart==True:
+			self.start()
+		
+		if self.scopeWindow:
+			self.scopeWindow.setYValues(self.data.astype(N.float32))
+			self.scopeWindow.render()
+	
+	def setTaskStartEventThreshold(self, minNumberOfSamples = 3):
+		self.taskStartEventMinNumberOfSamples = minNumberOfSamples
+	
+	def start(self):
+		"""Starts the task by calling DAQmxStartTask."""
+		NIDAQmxTask.start(self)
+		if self.data.shape[1] >= self.taskStartEventMinNumberOfSamples:
+			self.taskStartEvent.set()
+			self.taskStartEvent.clear()
+	
+	def synchronizeWithInput(self, device):
+		"""Set trigger to synchronize with the given input device.
+		
+		See L{NIDAQmxTask.synchronize}"""
+		NIDAQmxTask.synchronize(self, device, 'input')
+	
+	def triggerToDigitalInput(self, device, pfiLine):
+		"""Set trigger to synchronize with a rising edge of the given digital pfiLine.
+		
+		@param device: The number of the device to use.
+		@type device: integer
+		@param pfiLine: The number of the PFI Line to use.
+		@type pfiLine: integer
+		
+		This method will call DAQmxCfgDigEdgeStartTrig to set the PFI Line as the start
+		trigger for the output task. (Positive edge trigger.) 
+		"""
+		
+		self.stop()
+		
+		defs = Definitions.NIDAQ
+		
+		sourceName = defs.deviceIdentifierString + repr(device) + defs.pfiIdentifierString + repr(pfiLine)
+		
+		self.test=sourceName
+				
+		self.errCheck(self.dll.DAQmxCfgDigEdgeStartTrig( \
+			self.handle, \
+			C.create_string_buffer(sourceName), \
+			defs.DAQmx_Val_RisingSlope))
+	
+	def getNumberOfSamplesWritten(self):
+		"""Get the number of samples that were already written.
+		
+		Use this during continuous output to know, at which position
+		the output has arrived.
+		
+		@return: The number of samples that were already written.
+		@rtype: Integer"""
+		
+		data = C.c_uint64(0)
+		self.errCheck(self.dll.DAQmxGetWriteTotalSampPerChanGenerated( \
+			self.handle, C.byref(data)))
+		return data.value
+	
+	def getCurrentData(self):
+		"""Get the current voltage data that is active.
+		
+		This method uses self.getNumberOfSamplesWritten and checks in
+		self.data to get the current data. If no data was written yet,
+		an exception is raised.
+		
+		@return: The current data in volts
+		@rtype: Numpy array"""
+		
+		position = self.getNumberOfSamplesWritten()
+		if position == 0:
+			raise IndexError, "No data written yet"
+		return self.data[:, (position - 1) % self.data.shape[1]]
+	
+	def getRanges(self):
+		"""Get the current output ranges.
+		
+		When the output ranges are set with 
+		L{NIDAQmxInputTask.setRanges}, the actually active ranges can
+		be different because only a small number of possible gains
+		exist. Use this function to get the current active ranges.
+		
+		@return:	Each element of the list corresponds to one channel.
+		The first element of each element is the upper and the second
+		element the lower acquisition range in volts.
+		@rtype: Nested list of floats"""
+		ranges = []
+		
+		defs = Definitions.NIDAQ
+		
+		for i in range(len(self.channels)):
+			chName = defs.deviceIdentifierString + repr(self.device) + \
+			   defs.outputIdentifierString + repr(self.channels[i])
+			
+			high = C.c_double(0)
+			low = C.c_double(0)
+			
+			self.errCheck(self.dll. \
+				DAQmxGetAOMax( \
+				self.handle, \
+				C.create_string_buffer(chName), \
+				C.byref(high)))
+			
+			self.errCheck(self.dll. \
+				DAQmxGetAOMin( \
+				self.handle, \
+				C.create_string_buffer(chName), \
+				C.byref(low)))
+			
+			ranges.append((float(high.value), float(low.value)))
+		
+		return ranges
+	
+	def generateFunction(self, function, amplitude, \
+		frequency, phase):
+		"""Generates a periodic function.
+		
+		@param function: periodic NumPy function, e.g. NumPy.sin"""
+		t = N.arange(self.numberOfSamples) / self.sampleRate
+		out = amplitude * function(2 * N.pi * t / frequency - phase)
+		self.setData(N.repeat(out[N.newaxis], len(self.channels), 0))
+	
+	def _setTaskDoneEvent(self):
+		if self.data.shape[1] >= self.taskDoneMinNumberOfSamples:
+			self.taskDoneEvent.set()
+			#self.taskDoneEvent.clear()
+	
+	def registerTaskDoneEvent(self, enable, minNumberOfSamples = 3):
+		if enable:
+			self.taskDoneMinNumberOfSamples = minNumberOfSamples
+			self.registerTaskDoneFunc(self._setTaskDoneEvent)
+		else:
+			self.waitTaskDone()
+			self.registerTaskDoneFunc(None)
+			
+class NIDAQmxOutputTask(NIDAQmxTask):
+	"""Data generation.
+	This modification was performed to avoid polling errors due to large memory addresses
+	I kept the memory address same for everytime a data was set
+	This class can be used for generating analogue output with a
+	NIDAQ device. It is best suited for generation of waveforms. To
+	output single values use a L{NIDAQmxImmediateSingleOutputTask}."""
+	
+	def __init__(self, name, device, channels, ranges, \
+		sampleRate, numberOfSamples, data_size, finite, scopeWindow = None, clock=None):
+		"""
+		@param dll:	see L{NIDAQmxTask.__init__}
+		@param name:	see L{NIDAQmxTask.__init__}
+		
+		@param device: The number of the device to use.
+		@type device: Integer
+		
+		@param channels:	The hardware channels to use.
+		@type channels:	A list of Integers
+		
+		@param ranges: [[low0, high0], [low1, high1], ...]
+		@type ranges: Nested NUMPY(!)-list of Floats.
+		
+		@param sampleRate: see L{NIDAQmxOutputTask.setTiming}
+		
+		@param numberOfSamples: This will determine the length of the
+		output buffer in samples. Changing the length of the output
+		buffer after construction is not supported by this class.
+		@type numberOfSamples: Integer
+		
+		@param finite: see L{NIDAQmxOutputTask.setTiming}
+		
+		@param scopeWindow:	The scope window is used to display the
+		current output data. It must have the correct number of
+		channels.
+		@type scopeWindow:	A M.VTK1dWindow"""
+		NIDAQmxTask.__init__(self, name)
+		
+		defs = Definitions.NIDAQ
+		
+		self.scopeWindow = scopeWindow
+		self.device = device
+		self.channels = channels
+		self.clock=clock
+		
+		for i in range(len(channels)):
+			chName = defs.deviceIdentifierString + repr(device) + \
+			   defs.outputIdentifierString + repr(channels[i])
+			self.errCheck(self.dll. \
+				DAQmxCreateAOVoltageChan( \
+				self.handle, \
+				C.create_string_buffer(chName), \
+				0, \
+				C.c_double(ranges[i][0]), \
+				C.c_double(ranges[i][1]),
+				defs.DAQmx_Val_Volts,
+				0))
+			
+			# Seems to be unused on 2011-03-23
+#			if self.scopeWindow:
+#				self.scopeWindow.setYRange(i, \
+#					[-constants['outputRange'], constants['outputRange']])
+		
+#		numberOfSamples = int(numberOfSamples)
+		numberOfSamples = N.array([numberOfSamples], dtype=N.int32)[0]
+		self.setTiming(sampleRate, numberOfSamples, finite, self.clock)
+		
+		self.setTaskStartEventThreshold()
+		
+		# To set the buffersize, we need to write data of length
+		# bufferSize.
+		data = ranges.mean(1).astype(N.float64)
+		data = data.repeat(numberOfSamples, 0).T.copy()
+		
+		self.data = N.zeros((len(channels),int(data_size)), dtype=N.float64)
+		
+		info('self.data shape under NIDAQanaOut init: '+str(self.data.shape))
+				
+		written = C.c_int64(0)
+		self.errCheck(self.dll.DAQmxWriteAnalogF64( \
+			self.handle, \
+			numberOfSamples, \
+			# autostart:
+			True, \
+			C.c_double(10.0), \
+			defs.DAQmx_Val_GroupByChannel, \
+			data.__array_interface__['data'][0],
+			C.byref(written),
+			0))
+	
+	def __del__(self):
+		"""
+		Calls L{NIDAQmxTask.stop}, L{NIDAQmxTask.taskControl} with the
+		argument 'Unreserve', and L{NIDAQmxTask.__del__}."""
+		self.stop()
+		self.taskControl(Definitions.NIDAQ.DAQmx_Val_Task_Unreserve)
+		NIDAQmxTask.__del__(self)
+	
+	def setTiming(self, sampleRate, numberOfSamples, finite, clock=None):
+		"""Set the timing of the task and update scope window.
+		
+		This method will call L{NIDAQmxTask.setTiming} with the given
+		parameters and update the x axis of the associated scope window
+		if there is one.
+		
+		@param sampleRate:	see L{NIDAQmxTask.setTiming}
+		@param numberOfSamples:	see L{NIDAQmxTask.setTiming}
+		@param finite:	see L{NIDAQmxTask.setTiming}"""
+		
+		NIDAQmxTask.setTiming(self, sampleRate, numberOfSamples, finite, clock)
+		
+		if self.scopeWindow:
+			dt = 1.0 / sampleRate
+			tMax = numberOfSamples * dt
+			xValues = N.arange(0, tMax, dt)
+			
+			self.scopeWindow.setXValues(xValues)
+			self.scopeWindow.setXRange([0, tMax])
+			self.scopeWindow.render()
+	
+	def setRanges(self, ranges):
+		"""Set the ranges using DAQmxSetAOMax / Min.
+		
+		To obtain an optimal resolution, the
+		output range should be chosen as small as possible.
+		However, the NIDAQ device provides only a small number of
+		possible gain settings. The setting that is finally chosen can
+		be retrieved with L{NIDAQmxInputTask.getRanges}.
+		
+		@param ranges: [[low0, high0], [low1, high1], ...]
+		@type ranges: Nested list of Floats"""
+		if not self.finite:
+			self.stop()
+		
+		defs = Definitions.NIDAQ
+		
+		for i in range(len(self.channels)):
+			chName = defs.deviceIdentifierString + repr(self.device) + \
+			   defs.outputIdentifierString + repr(self.channels[i])
+			self.errCheck(self.dll. \
+				DAQmxSetAOMax(self.handle, \
+				C.create_string_buffer(chName), \
+				C.c_double(ranges[i][1])))
+			self.errCheck(self.dll. \
+				DAQmxSetAOMin(self.handle, \
+				C.create_string_buffer(chName), \
+				C.c_double(ranges[i][0])))
+		self.ranges = ranges
+		
+		if not self.finite:
+			self.start()
+	
+	def setData(self, data,autostart=True):
+		"""Writes data to output buffer.
+		
+		This method will call L{setTiming} with the given number of
+		samples and then use DAQmxWriteAnalogF64 to give the data to
+		the NIDAQ Hardware. The ScopeWindow will be used to display
+		the data.
+		
+		@param data:	The voltage values to be output. The length of
+		the first dimension has to match the number of channels
+		assigned to this output task.
+		@type data:	A 2D numpy array"""
+		
+		assert data.shape[0] == len(self.channels)
+		assert data.dtype == N.dtype(float)
+		
+		numberOfSamples = data.shape[1]
+		if (numberOfSamples < 500) and (not self.finite):
+			repeats = N.ceil(500.0 / numberOfSamples)
+			data = data.repeat(repeats, 0)
+			data = data.reshape(len(self.channels), -1)
+		else:
+			assert data.flags.contiguous
+		
+		self.data[:] = data
+		
+		self.stop()
+		
+		self.setTiming(self.sampleRate, \
+		    numberOfSamples = data.shape[1], finite = self.finite, clock=self.clock)
+		
+		written = C.c_int64(0)
+		
+		self.errCheck( \
+		    self.dll.DAQmxWriteAnalogF64( \
+		    self.handle, \
+		    self.data.shape[1], \
+		    False, \
+		    # timeout:
+		    C.c_double(10.0), \
+		    Definitions.NIDAQ.DAQmx_Val_GroupByChannel, \
+		    self.data.__array_interface__['data'][0],
+		    C.byref(written),
+		    None ))
+		info('memory address of self.data: '+str(self.data.__array_interface__['data'][0]))
 		if autostart==True:
 			self.start()
 		
