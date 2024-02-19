@@ -1009,6 +1009,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	def onChooseFluoPos(self, event):
 		try: 
 			self.mic.setMeasPar( 'fluoPos', int(self.tc_fluoPos.GetValue()))
+			self.mic.setWheelPos(int(self.tc_fluoPos.GetValue()))
 		except ValueError:
 			self.update('Measurement')
 			
