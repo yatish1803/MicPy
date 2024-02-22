@@ -2,6 +2,7 @@ import numpy as N
 import os
 import re
 import tables
+import warnings
 from MicroscopyPython.Core import info
 
 class _HDF5ImageStack(object):
@@ -160,11 +161,19 @@ class HDF5ImageStack(_HDF5ImageStack):
 		
 		self.name = name
 		self.file = tables.openFile(name+'.h5', mode = "w")
-		
-		# channel0 is used by the Ronneberger group
-		self.imageArray = self.file.createEArray('/', 'channel0', atom, shape, \
-			name, tables.Filters(complevel=complevel), expectedrows=self.expectedrows)
-		
+		warnings.filterwarnings("ignore", category=tables.NaturalNameWarning)
+		# Create the group if it doesn't exist
+		group = self.file.createGroup('/', 't00000')
+		group = self.file.createGroup('/t00000/', 's00')
+		group = self.file.createGroup('/t00000/s00/', '0')
+#		group = self.file.create_group('/t00000', 's00')
+#		group = self.file.create_group('/t00000/s00', '0')		
+#		# channel0 is used by the Ronneberger group
+#		self.imageArray = self.file.createEArray('/', 'channel0', atom, shape, \
+#			name, tables.Filters(complevel=complevel), expectedrows=self.expectedrows)
+		# change as /t00000/s00/0/cells
+		self.imageArray = self.file.createEArray('/t00000/s00/0/', 'cells', atom, shape, \
+			name, tables.Filters(complevel=complevel), expectedrows=self.expectedrows)		
 		self.timeArray = self.file.createEArray('/', 'time0', \
 			tables.Float32Atom(), (0,) , \
 			name, tables.Filters(complevel=complevel), \

@@ -1471,7 +1471,7 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		    self.data.__array_interface__['data'][0],
 		    C.byref(written),
 		    None ))
-		info('memory address of self.data: '+str(self.data.__array_interface__['data'][0]))
+#		info('memory address of self.data: '+str(self.data.__array_interface__['data'][0]))
 		if autostart==True:
 			self.start()
 		

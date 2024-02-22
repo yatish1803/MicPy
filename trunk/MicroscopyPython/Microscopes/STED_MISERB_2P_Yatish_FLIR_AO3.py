@@ -670,7 +670,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 									#supports addition of metadata as attributes of channel0
 			self.hdf5compLevel = 1
 			self.fileNameSupplement = ''
-			
+			self.hdf5FilePrefix = ''			
 			
 		def adaptNumSteps(self):
 			"""
@@ -3642,7 +3642,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#start storing fresh frames to RAM
 		self.mp.syncEventStackAcquired.clear()
 		self.storeFrameSeriesInRamAndDisk('LightSheet' + self.mp.fileNameSupplement)
-
 		#check whether to abort measurement
 		if self.mp.abortMeasurement:
 			self._abortMeasurement()
@@ -5560,7 +5559,53 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.getFrameThread = thr.Thread(target=self._storeFrameSeriesInRamAndDisk, args=(storeInfo,))
 		self.mp.getFrameThread.start()
 		
-	
+	def saveXMLfile(self, size_z, delta_y, mode):
+
+		xml_content = '<?xml version="1.0" encoding="utf-8" standalone="no"?>\n' + \
+		              '<SpimData version="0.2">\n' + \
+		              '  <BasePath type="relative">.</BasePath>\n' + \
+		              '  <SequenceDescription>\n' + \
+		              '\n' + \
+		              '    <ImageLoader format="bdv.hdf5">\n' + \
+		              '      <hdf5 type="relative">' + str(self.mp.hdf5FilePrefix) + str(mode) + '.h5</hdf5>\n' + \
+		              '    </ImageLoader>\n' + \
+		              '\n' + \
+		              '    <ViewSetups>\n' + \
+		              '\n' + \
+		              '      <ViewSetup>\n' + \
+		              '        <id>0</id>\n' + \
+		              '        <name>P='+str(self.excLaser.getLaserPower()*1E3)+'mW'+'_NA='+str(round(self.getBeamNAex(),2))+'_slitW='+str(int(self.mp.slitWidth))+'px_tExp='+str(round(self.mp.tExp*1E3,3))+'ms'+'</name>\n' + \
+		              '        <size>2048 2048 ' + str(size_z) + '</size>\n' + \
+		              '        <voxelSize>\n' + \
+		              '          <unit>micrometer</unit>\n' + \
+		              '          <size>0.1625 0.1625 ' + str(round(delta_y,3)) + '</size>\n' + \
+		              '        </voxelSize>\n' + \
+		              '        <attributes>\n' + \
+		              '          <channel>0</channel>\n' + \
+		              '        </attributes>\n' + \
+		              '      </ViewSetup>\n' + \
+		              '\n' + \
+		              '    </ViewSetups>\n' + \
+		              '\n' + \
+		              '    <Timepoints type="range">\n' + \
+		              '      <first>0</first>\n' + \
+		              '      <last>0</last>\n' + \
+		              '    </Timepoints>\n' + \
+		              '\n' + \
+		              '  </SequenceDescription>\n' + \
+		              '\n' + \
+		              '  <ViewRegistrations>\n' + \
+		              '    <ViewRegistration timepoint="0" setup="0">\n' + \
+		              '      <ViewTransform type="affine">\n' + \
+		              '        <affine>0.1625 0.0 0.0 0.0 0.0 0.1625 0.0 0.0 0.0 0.0 ' + str(round(delta_y,3)) + ' 0.0</affine>\n' + \
+		              '      </ViewTransform>\n' + \
+		              '    </ViewRegistration>\n' + \
+		              '  </ViewRegistrations>\n' + \
+		              '</SpimData>'
+		
+		with open(str(self.mp.hdf5FilePrefix) + str(mode) + '.xml', 'w') as f:
+			f.write(xml_content)
+
 	def _storeFrameSeriesInRamAndDisk(self, storeInfo=''):
 		"""
 		get all frames from the current frame series acquired by the camera
@@ -5575,13 +5620,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		frameShape = self.camFluo.frame.shape
 		
 		#preapre hdf5 file
-		hdf5FilePrefix = strftime('%Y-%m-%d %H-%M-%S ')
-		self.mp.hdf5Stack = HDF5ImageStack.HDF5ImageStack(hdf5FilePrefix + storeInfo, \
+		self.mp.hdf5FilePrefix = strftime('%Y-%m-%d %H-%M-%S ')
+		self.mp.hdf5Stack = HDF5ImageStack.HDF5ImageStack(self.mp.hdf5FilePrefix + storeInfo, \
 										frameShape, dtype = N.uint16, \
 										complevel = self.mp.hdf5compLevel,
 										expectedrows=self.mp.numFrames)
 		
-		
+		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, 'LightSheet')
 		# reset stacks
 #		self.mp.stack = N.zeros([self.mp.numFrames, frameShape[0], frameShape[1]], dtype=N.uint16)
 		self.mp.stack = N.zeros([self.mp.writeChunksFluo, frameShape[0], frameShape[1]], dtype=N.uint16)
