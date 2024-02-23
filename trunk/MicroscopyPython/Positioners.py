@@ -2344,7 +2344,8 @@ class PI_C863_GCS2_Controller(Positioner):
 					Core.info("Axis movement initiated. Duration (s): " + str(clock()-t_ax))
 				
 		if any(self._stageMoved) and self.waitForMov:
-			self.waitForMovementDone()
+#			self.waitForMovementDone()
+			pass
 			
 		self.syncEventMovementDone.set()
 	

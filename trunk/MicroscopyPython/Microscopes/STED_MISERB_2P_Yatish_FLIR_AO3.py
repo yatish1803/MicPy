@@ -624,7 +624,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.pollTimeOut = 1 # was 1 , changed to avoid pollin input error
 			self.pollSleepTime = 0
 			self.pollMaxSamples = int(0.5E-3*self.sampleRateIn)		# analyze only the last 0.5ms  
-			
+
 			#syncEvents
 			self.syncEventARMHigh = thr.Event()				# defined by AnaIn.channel[0] (ARM signal of Neo)
 			self.syncEventStackAcquired = thr.Event()		# set when all frames have been written to stack
@@ -3843,6 +3843,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #					timeShutterOpens = clock()
 					timeOrcaTriggered = clock()
 					self.mp.anaOut.start()
+#					self.moveStageOutsideForLoop()
 					#wait for exposure finished
 					self.mp.syncEventExposureFinished.wait() # Wait for Orca output trigger on FIRE port
 					M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ') in {:0.1f} ms'.format((clock()-timeOrcaTriggered)*1000))
@@ -3867,13 +3868,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					
 					#move stage (and/or change holo)
 					self.mp.syncEventStageMovementDone.clear()
+					startStageMovement = clock()
 					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
 					
-					
-					#wait for stage movement and readout to be finished			
+					#wait for stage movement and readout to be finished
 					self.mp.syncEventStageMovementDone.wait()
 					M.getApp().info('Measurement info: Stage movement finished')
-					
+					M.getApp().info('Measurement info: Stage moved in {:0.1f} ms'.format((clock()-startStageMovement)*1000))
 					
 					#check whether to abort measurement
 					if self.mp.abortMeasurement:
@@ -5308,7 +5309,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.sampleRateIn, self.mp.sampleNoMaxIn, finite=False, mode=None)
 		
 		self.startAnaInPolling()
-		
 	
 	def killNIDAQTasks(self):
 		#kill opened NIDAQ tasks -> unreserve tasks for controlling of stages by positioner objects
@@ -5402,7 +5402,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				else:
 					if not self.mp.syncEventExposureFinished.isSet():
 						self.mp.syncEventExposureFinished.set()
-					
 				sleep(self.mp.pollSleepTime)
 				
 			except:
@@ -5496,7 +5495,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 		stageMovThread = thr.Thread(target=self.stage.moveAbs, args=(pos,))
 		stageMovThread.start()
-	
 
 	def moveStageToStart(self):
 		"""
