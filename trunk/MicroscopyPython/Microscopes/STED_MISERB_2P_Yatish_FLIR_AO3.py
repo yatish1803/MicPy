@@ -3808,6 +3808,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				for stageIt in range(self.mp.numFramesPerHolo):
 #					if self.mp.record_BFP:
 #						self.mp.syncEventFlirInStack.clear()
+					timeLoopStarts = clock()
+					
 					counter = counter + 1
 					
 					if self.mp.useBothLasers:
@@ -3869,13 +3871,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					#move stage (and/or change holo)
 					self.mp.syncEventStageMovementDone.clear()
 					startStageMovement = clock()
-					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
+#					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
+					self.moveStageYaxisInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
 					
 					#wait for stage movement and readout to be finished
 					self.mp.syncEventStageMovementDone.wait()
 					M.getApp().info('Measurement info: Stage movement finished')
 					M.getApp().info('Measurement info: Stage moved in {:0.1f} ms'.format((clock()-startStageMovement)*1000))
-					
+					M.getApp().info('Measurement info: Frame closed after {:0.1f} ms'.format((clock()-timeLoopStarts)*1000))
 					#check whether to abort measurement
 					if self.mp.abortMeasurement:
 						self._abortMeasurement()	
@@ -5496,6 +5499,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		stageMovThread = thr.Thread(target=self.stage.moveAbs, args=(pos,))
 		stageMovThread.start()
 
+	def moveStageYaxisInThread(self, pos):
+		"""
+		call the moveAbs function of our stage in an extra thread,
+		snychronize with the self.syncEventStageMovementDone
+		"""
+		stageYaxisMovThread = thr.Thread(target=self.stage.moveAbsYaxis, args=(pos,))
+		stageYaxisMovThread.start()
+		
 	def moveStageToStart(self):
 		"""
 		moves the stage to the start position and checks from which side the motor is comming

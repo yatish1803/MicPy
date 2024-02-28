@@ -163,6 +163,47 @@ class Positioner:
 		if updateGUI:
 			self.updateControlWindow('moveAbs')
 
+	def moveAbsYaxis(self, position, updateGUI = True):
+		"""Moves the positioner to an absolute position.
+		
+		@param position: The position has to be three elements long and 
+		in	meters [x,y,z]. A range check according to self.dataRanges
+		is performed and a warning is given if ranges are exceeded.
+		@type position: built-in list with 3 elements
+		@param updateGUI: If updateGUI is True, the associated 
+		controlWindow will be updated.
+		@type updateGUI: Boolean"""
+		
+		position = N.asarray(position, dtype = N.float64)
+		if len(position) != self.numberOfAxes:
+			augmentedPosition = self.position.copy()
+			augmentedPosition[:len(position)] = position
+			position = augmentedPosition
+		
+		# The data sent to the driver is found by a matrix
+		# multiplication to map x, y, and z to channels 0, 1,
+		# (and 2, if there is one).
+		data = N.asarray(self.coordinateToChannelMapping * \
+		 (self.coordinateOffset + position)[:,N.newaxis],dtype=N.float64)[:, 0]
+		
+		lowMask = data < self.dataRanges[0]
+		highMask = data > self.dataRanges[1]
+		
+		if (lowMask.any() or highMask.any()):
+			Core.warning('Positioner: Warning, ' + \
+				'Range exceeded.')
+			return
+		
+		#else:
+		self.sendDataYaxis(data)
+		self.position = position
+		
+		if self.loggingPositions:
+			self._logPosition()
+		
+		if updateGUI:
+			self.updateControlWindow('moveAbs')
+
 	def moveRel(self, displacement, updateGUI = True):
 		"""Moves the stage relative to its current position.
 		
@@ -1990,6 +2031,7 @@ class PI_C863_GCS2_Controller(Positioner):
 		self._posRangeLimit	 = 0		# pos. travel limit
 		self._pos			   = 0		# actual position
 		self._stageMoved 		= 0		# bool array indicating if movement of a stage ha been initiated
+		self._stageMovedYaxis 		= 0
 		
 		self._velocity		= 0
 		self._startVelocity	= self.settings.velocity
@@ -2074,6 +2116,7 @@ class PI_C863_GCS2_Controller(Positioner):
 		self._pos			   = [C.c_double() for i in range(self.numberOfAxes)]
 		self._velocity			= [0 for i in range(self.numberOfAxes)]
 		self._stageMoved		= [False for i in range(self.numberOfAxes)]
+		self._stageMovedYaxis = False
 	
 		Positioner.open(self, updateGUI)
 		
@@ -2314,7 +2357,6 @@ class PI_C863_GCS2_Controller(Positioner):
 		self._velocity = [c_vel[i].value for i in range(self.numberOfAxes)]
 		return self._velocity
 
-
 	def sendData(self, data):
 	
 		if not all(self.referenced):
@@ -2327,6 +2369,7 @@ class PI_C863_GCS2_Controller(Positioner):
 			t_stage = clock()
 		
 		self._pos = [C.c_double(data[i]) for i in range(self.numberOfAxes)]
+#		info(self._pos)
 		for i in range(self.numberOfAxes):
 			if self.position[i] != data[i]*1E-3:
 				self._stageMoved[i] = True 
@@ -2344,8 +2387,8 @@ class PI_C863_GCS2_Controller(Positioner):
 					Core.info("Axis movement initiated. Duration (s): " + str(clock()-t_ax))
 				
 		if any(self._stageMoved) and self.waitForMov:
-#			self.waitForMovementDone()
-			pass
+			self.waitForMovementDone()
+#			pass
 			
 		self.syncEventMovementDone.set()
 	
@@ -2354,7 +2397,48 @@ class PI_C863_GCS2_Controller(Positioner):
 		
 		if self.measTime:
 			Core.info("Stage movement complete. Duration (s): " + str(clock()-t_stage))
+
+	def sendDataYaxis(self, data):
 	
+		if not all(self.referenced):
+			raise EnvironmentError, "Not all devices referenced."
+		
+		if self.waitForMov:
+			self.syncEventMovementDone.clear()
+		
+		if self.measTime:
+			t_stage = clock()
+		
+		self._pos = [C.c_double(data[i]) for i in range(self.numberOfAxes)]
+#		for i in range(self.numberOfAxes):
+		i=0
+		if self.position[i] != data[i]*1E-3:
+			self._stageMovedYaxis = True 
+			
+			if self.measTime:
+				t_ax = clock()
+			
+			if not self._dll.PI_MOV(self._devIDs[i], self._axisIDs[i], C.byref(self._pos[i])):
+				Core.info("PI_MOV failed for device " + str(self._devIDs[i]) + \
+					", axis" + str(self._axisIDs[i]) + ": " + str(self._returnError(self._devIDs[i])))
+				raise EnvironmentError, "PI_MOV failed for device " + \
+					str(self._devIDs[i]) + ", axis" + str(self._axisIDs[i])
+					
+			if self.measTime:
+				Core.info("Axis movement initiated. Duration (s): " + str(clock()-t_ax))
+				
+		if self._stageMovedYaxis and self.waitForMov:
+			self.waitForMovementDoneYaxis()
+#			pass
+			
+		self.syncEventMovementDone.set()
+	
+		#reses stageMoved flag
+		self._stageMovedYaxis = False
+		
+		if self.measTime:
+			Core.info("Stage movement complete. Duration (s): " + str(clock()-t_stage))
+
 	def getData(self):
 	
 		if not all(self.referenced):
@@ -2368,7 +2452,6 @@ class PI_C863_GCS2_Controller(Positioner):
 					str(self._devIDs[i]) + ", axis" + str(self._axisIDs[i])
 			
 		return [self._pos[i].value for i in range(self.numberOfAxes)]
-		
 
 	def isMoving(self):
 		""" takes ca. 33ms / axis for 38400 baud
@@ -2394,10 +2477,37 @@ class PI_C863_GCS2_Controller(Positioner):
 		
 		return any(self._stageMoved)
 
+	def isMovingYaxis(self):
+		""" takes ca. 33ms / axis for 38400 baud
+			takes ca. 25ms / axis for 115200 baud
+		"""	
+		
+		if self.measTime:
+			t_start = clock()
+		
+		bFlag = C.c_bool(False)
+		i = 0
+		if self._stageMovedYaxis:
+			if not self._dll.PI_IsMoving(self._devIDs[i],  C.byref(C.c_int(0)), C.byref(bFlag)):
+				Core.info("PI_IsMoving failed for device " + str(self._devIDs[i]) + \
+					": " + str(self._returnError(self._devIDs[i])))
+				raise EnvironmentError, "PI_IsMoving failed for device " + \
+					str(self._devIDs[i])
+			else:
+				self._stageMovedYaxis = bFlag.value
+			
+		if self.measTime:
+			Core.info("Check if Moving. Duration (s): " + str(clock() - t_start))
+		
+		return self._stageMovedYaxis
+
 	def waitForMovementDone(self, sleepTime=0.001):
 		while self.isMoving():
 			sleep(sleepTime)
 
+	def waitForMovementDoneYaxis(self, sleepTime=0.025):
+#		while self.isMovingYaxis():
+		sleep(sleepTime)
 
 class Dummy_PI_C863_GCS2_Controller(Positioner):
 	"""
