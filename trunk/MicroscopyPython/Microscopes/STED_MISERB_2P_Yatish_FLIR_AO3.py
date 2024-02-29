@@ -3808,7 +3808,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				for stageIt in range(self.mp.numFramesPerHolo):
 #					if self.mp.record_BFP:
 #						self.mp.syncEventFlirInStack.clear()
-					timeLoopStarts = clock()
+#					timeLoopStarts = clock()
 					
 					counter = counter + 1
 					
@@ -3848,8 +3848,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #					self.moveStageOutsideForLoop()
 					#wait for exposure finished
 					self.mp.syncEventExposureFinished.wait() # Wait for Orca output trigger on FIRE port
-					M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ') in {:0.1f} ms'.format((clock()-timeOrcaTriggered)*1000))
-					
+#					M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ') in {:0.1f} ms'.format((clock()-timeOrcaTriggered)*1000))
+					M.getApp().info('Measurement info: Exposure finished (Frame ' + str(counter) + ')' )					
 					"""# TODO: set block hologram here! else sample will be illuminated during stage movement (slow!!)
 					#block lasers
 					laserBlockThread = thr.Thread(target=self.setBlockLaserBySLM, args=(True,True))
@@ -3858,7 +3858,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					if stageIt == self.mp.numFramesPerHolo-1:	
 						break
 					
-					
+#					M.getApp().info('Measurement info: Time taken before stage has moved {:0.1f} ms'.format((clock()-timeLoopStarts)*1000))
 					self.mp.syncEventARMHigh.wait()  # Wait for ARM Signal i.e. ready for next frame
 #					if self.mp.record_BFP:
 #						self.mp.syncEventFlirInStack.wait()
@@ -3869,6 +3869,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					
 					
 					#move stage (and/or change holo)
+					
 					self.mp.syncEventStageMovementDone.clear()
 					startStageMovement = clock()
 #					self.moveStageInThread(N.asarray(self.mp.startPos) + (stageIt+1)*N.asarray(self.mp.deltaPos))
@@ -3877,8 +3878,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 					#wait for stage movement and readout to be finished
 					self.mp.syncEventStageMovementDone.wait()
 					M.getApp().info('Measurement info: Stage movement finished')
-					M.getApp().info('Measurement info: Stage moved in {:0.1f} ms'.format((clock()-startStageMovement)*1000))
-					M.getApp().info('Measurement info: Frame closed after {:0.1f} ms'.format((clock()-timeLoopStarts)*1000))
+#					M.getApp().info('Measurement info: Stage moved in {:0.1f} ms'.format((clock()-startStageMovement)*1000))
+#					M.getApp().info('Measurement info: Frame closed after {:0.1f} ms'.format((clock()-timeLoopStarts)*1000))
 					#check whether to abort measurement
 					if self.mp.abortMeasurement:
 						self._abortMeasurement()	

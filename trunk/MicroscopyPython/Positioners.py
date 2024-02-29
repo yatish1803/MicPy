@@ -2018,7 +2018,6 @@ class PI_C863_GCS2_Controller(Positioner):
 		
 		self._daisyChainID 	= C.c_int(-1) 	# Daisy Chain identifier
 		self._noOfDevDet 	= C.c_long(-1)	# Number of Devices Detected
-		
 		#self._szIDN			 = (C.c_char*1000)()		# controller identifiers as returned by IDN -> not needed so far...
 		
 		self._StagesNamesToSet  = self.settings.StagesNamesToSet	# stage names to be set by the CST command - not needed if alsways using the same stage type with a predefined controller (as we do!)
@@ -2048,7 +2047,8 @@ class PI_C863_GCS2_Controller(Positioner):
 		self.syncEventMovementDone = thr.Event()
 				
 		# start controller and stages
-		self.open()
+#		self.open()
+		self.openViaUSB()
 
 
 	def __del__(self):
@@ -2074,11 +2074,11 @@ class PI_C863_GCS2_Controller(Positioner):
 		szDevices = (C.c_char*2048)()
 	
 		Core.info("Opening PI Controller...")
-	
+		
 		# initialize Daisy Chain / OPen RS232 port
 		self._daisyChainID = self._dll.PI_OpenRS232DaisyChain(self._rs232Port, \
 			self._baud, C.byref(self._noOfDevDet), C.byref(szDevices), C.c_int(2048))
-		
+#		info('_daisyChainID: '+str(self._daisyChainID))		
 		if self._daisyChainID < 0:
 			Core.warning('Error in Initizalizing PI DaisyChain')
 			#raise EnvironmentError, 'Error in Initizalizing PI DaisyChain'
@@ -2123,6 +2123,66 @@ class PI_C863_GCS2_Controller(Positioner):
 		if not self.initalized:
 			self.initSequence()
 
+	def openViaUSB(self, updateGUI = True):
+
+		szDevices = (C.c_char*2048)()
+		szBuffer = (C.c_char * 255)()
+		
+		Core.info("Opening PI Controller...")
+		filter_string = b"C-863"  # Example filter string
+		filter_char_array = (C.c_char * (len(filter_string) + 1))()  # +1 for null terminator
+		filter_char_array.value = filter_string  # Copy the filter string to the character array
+		szFilter = filter_char_array  # Pass the character array directly
+		self._dll.PI_EnumerateUSB(C.byref(szBuffer), C.c_int(2048), C.byref(szFilter))
+
+		# initialize Daisy Chain / OPen RS232 port
+		self._daisyChainID = self._dll.PI_OpenUSBDaisyChain(C.byref(szBuffer), \
+								C.byref(self._noOfDevDet), C.byref(szDevices), C.c_int(2048))
+#		info('_daisyChainID: '+str(self._daisyChainID))			
+		if self._daisyChainID < 0:
+			Core.warning('Error in Initizalizing PI DaisyChain')
+			#raise EnvironmentError, 'Error in Initizalizing PI DaisyChain'
+			return
+	
+		#print "Debug print: szDevices=" + str(szDevices.value)
+		
+		if self._noOfDevDet.value != self.numberOfAxes:
+			Core.info("Number of detected devices (" + str(self._noOfDevDet) + \
+				") does not match number of expected devices (" + str(self.numberOfAxes) +")!")
+			self.numberOfAxes = self._noOfDevDet.value
+	
+		self._devIDs = [C.c_int() for i in range(self.numberOfAxes)]
+		self._axisIDs = [C.c_char() for i in range(self.numberOfAxes)]
+	
+		# initizalize controllers and get axis identifiers
+		cBuffer = (C.c_char*255)()
+		for i in range(self.numberOfAxes):
+			self._devIDs[i] = self._dll.PI_ConnectDaisyChainDevice(self._daisyChainID, i+1);
+			if self._devIDs[i] < 0:
+				raise EnvironmentError, 'Error in Connecting PI stage ' + str(i+1)
+			
+			if not self._dll.PI_qSAI_ALL(self._devIDs[i], cBuffer, 255):
+				Core.info("Could not read SAI? ALL for device " + str(self._devIDs[i]) + \
+					", axis" + str(self._axisIDs[i]) + ": " + str(self._returnError(self._devIDs[i])))
+				raise EnvironmentError, "Could not read SAI? ALL for device " + \
+					str(self._devIDs[i]) + ", axis" + str(self._axisIDs[i])
+			else:
+				self._axisIDs[i] = cBuffer.value[:-1]
+	
+
+		#initialize all other variables needed to the detected number of axis
+		self._negRangeLimit	 = [C.c_double() for i in range(self.numberOfAxes)]
+		self._posRangeLimit	 = [C.c_double() for i in range(self.numberOfAxes)]
+		self._pos			   = [C.c_double() for i in range(self.numberOfAxes)]
+		self._velocity			= [0 for i in range(self.numberOfAxes)]
+		self._stageMoved		= [False for i in range(self.numberOfAxes)]
+		self._stageMovedYaxis = False
+	
+		Positioner.open(self, updateGUI)
+		
+		if not self.initalized:
+			self.initSequence()
+			
 	def close(self, updateGUI = True):
 		
 		if self.opened:		
@@ -2428,7 +2488,8 @@ class PI_C863_GCS2_Controller(Positioner):
 				Core.info("Axis movement initiated. Duration (s): " + str(clock()-t_ax))
 				
 		if self._stageMovedYaxis and self.waitForMov:
-			self.waitForMovementDoneYaxis()
+#			self.waitForMovementDoneYaxis()
+			self.waitForMovementDone()
 #			pass
 			
 		self.syncEventMovementDone.set()
