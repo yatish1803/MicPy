@@ -1505,7 +1505,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		fgSizer29.SetFlexibleDirection( wx.BOTH )
 		fgSizer29.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
 		
-		self.r_measCustom = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Custom", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.r_measCustom = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Custom AreaMode", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer29.Add( self.r_measCustom, 0, wx.ALL, 5 )	
 			
 		self.r_measAreaMode = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Area Mode", wx.DefaultPosition, wx.DefaultSize, 0 )

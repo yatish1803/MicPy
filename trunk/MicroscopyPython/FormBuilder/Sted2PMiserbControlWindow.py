@@ -965,7 +965,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		self.mic.setMeasMode('lightsheetmode')
 	
 	def onMeasCustom(self, event):
-		self.mic.setMeasMode('custom')
+		self.mic.setMeasMode('customareamode')
 			
 	def onMeasStart(self, event):
 		self.mic.startMeasurement()

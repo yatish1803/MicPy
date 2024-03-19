@@ -3083,8 +3083,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.setMeasPar('measMode', 'lightSheetMode')
 		elif mode.lower() == 'areamode':					# New measurement mode for OrcaFlash. This will swich the camera to global shutter (area) mode
 			self.setMeasPar('measMode', 'areaMode')
-		elif mode.lower() == 'custom':					# New measurement mode for OrcaFlash. This will swich the camera to global shutter (area) mode
-			self.setMeasPar('measMode', 'custom')
+		elif mode.lower() == 'customareamode':					# New measurement mode for OrcaFlash. This will swich the camera to global shutter (area) mode
+			self.setMeasPar('measMode', 'customAreaMode')
 		else:
 			M.getApp().warning("Measurement mode '" + mode + "' not known")
 	
@@ -3325,8 +3325,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.finalizeMeasurement()
 			return
 		
-		#compute anaOut data
-		self.calcAnaOutDataAreaMode()
+#		#compute anaOut data
+#		self.calcAnaOutDataAreaMode()
 #		self.calcAnaOutDataAreaModeSlow(1)
 									
 		#---  start measurement ---
@@ -3334,8 +3334,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		#initialize camera acquisition first
 		self.mp.syncEventStackAcquired.clear()
 		
-		self.mp.numFramesPerHolo = int(self.mp.numSteps+1)
-		self.mp.numFrames = self.mp.numFramesPerHolo * self.mp.holoNum
+#		self.mp.numFramesPerHolo = int(self.mp.numSteps+1)
+#		self.mp.numFrames = self.mp.numFramesPerHolo * self.mp.holoNum
+		self.mp.numFrames = int((2*self.mp.num_squares+1)**2)
 		self.mp.currentFrame = 0
 		
 		# try starting the acquisition, if failing -> stop 
@@ -3371,7 +3372,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 		#start storing fresh frames to RAM
 		self.mp.syncEventStackAcquired.clear()
-		self.storeFrameSeriesInRamAndDisk('AreaMode' + self.mp.fileNameSupplement)
+		self.storeFrameSeriesInRamAndDisk(self.mp.measMode + self.mp.fileNameSupplement)
+		self.mp.hdf5FilePrefix = strftime('%Y-%m-%d %H-%M-%S ')
+		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, self.mp.measMode)
 		
 		#check whether to abort measurement
 		if self.mp.abortMeasurement:
@@ -3392,13 +3395,21 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.storeFlirCustomStackInThread()
 			
 		counter = 0
-
+		
+		#compute anaOut data
+		# NIDAQ objects are created only the first time unlike previously where new objects were created each time under 'prepareMeasurementLightSheet'
+		if self.mp.initialIndex == 1:
+			self.calcAnaOutDataAreaMode()
+			
+		self.prepareNIDAQTasksAreaMode()	
+		
 		#meaurement loop
 		M.getApp().info('Measurement info: Start measurement')
 		
 			
 		for loc in range(self.mp.numFramesFlir+1):
 			counter = counter + 1
+			self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)
 			self.mp.framePositions.append(N.asarray(self.mp.pos[loc,:]))
 			
 			#display hologram and wait till it's displayed
@@ -3515,7 +3526,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 #		self.mp.flirStack = N.empty((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
 		self.mp.flirStack = N.empty((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
-		
+#		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, 'CustomAreaMode')
 		###################
 		toWrite = 0
 #		info('self.mp.currentFlirFrame' + str(self.mp.currentFlirFrame))
@@ -3562,7 +3573,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		if self.mp.measMode.lower() == 'areamode':
 			self.startAreaMode()
 			
-		if self.mp.measMode.lower() == 'custom':
+		if self.mp.measMode.lower() == 'customareamode':
 			self.startCustomScan()
 	
 
@@ -3641,7 +3652,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 		#start storing fresh frames to RAM
 		self.mp.syncEventStackAcquired.clear()
-		self.storeFrameSeriesInRamAndDisk('LightSheet' + self.mp.fileNameSupplement)
+		self.storeFrameSeriesInRamAndDisk(self.mp.measMode + self.mp.fileNameSupplement)
+		self.mp.hdf5FilePrefix = strftime('%Y-%m-%d %H-%M-%S ')
+		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, self.mp.measMode)
 		#check whether to abort measurement
 		if self.mp.abortMeasurement:
 			self._abortMeasurement()
@@ -5075,8 +5088,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			M.getApp().warning('Measurement WARNING: Select a laser line. Abort now.')
 			return False
 		
-		#prepare NIDAQ Tasks
-		self.prepareNIDAQTasksAreaMode()
+#		#prepare NIDAQ Tasks
+#		self.prepareNIDAQTasksAreaMode()
 		
 		#wait for all preparations to be complete
 		self.mp.syncEventStageMovementDone.wait()
@@ -5200,6 +5213,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		if len(self.mp.flirStack):
 			self.mp.flirStack = []
 		
+		del self.mp.stack
+		
 		if self.mp.initialIndex<self.mp.numStack:
 			if self.mp.initialIndex == 1:
 				self.mp.tExpFluo=self.mp.tExp
@@ -5258,11 +5273,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		channels = [self.galvoPos.settings.channels[0], self.camFluo.settings.channels[0]]
 		channelRanges = N.array([[-10,10],[-10,10]])		
 		
-#		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
-#			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, self.mp.sampleNumberTotal, finite=True, scopeWindow = None)
-
 		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
-			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
+			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, self.mp.sampleNumberTotal, finite=True, scopeWindow = None)
+
+#		self.mp.anaOut = NIDAQmx.NIDAQmxOutputTask("anaOut", 1, channels, channelRanges, \
+#			self.mp.sampleRateOut,self.mp.sampleNoMaxOut, finite=True, scopeWindow = None)
 					
 		#create input task for readout of ARM signal and start polling
 		channelRanges = N.array([[-10,10],[-10,10]])
@@ -5622,21 +5637,27 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 		
 		oldDir = os.getcwd()
+
+		new_directory = os.path.join(oldDir, str(self.mp.hdf5FilePrefix) + str(self.mp.measMode))
+
+		# Create the file sub-directory
+		os.makedirs(new_directory)
 		
 		#create directory to write data to
-		#os.chdir(self.settings.fastMeasDir)	
-		self.mp.measDir = os.getcwd()
+		os.chdir(new_directory)	
+		
+#		self.mp.measDir = os.getcwd()
 		
 		frameShape = self.camFluo.frame.shape
 		
 		#preapre hdf5 file
-		self.mp.hdf5FilePrefix = strftime('%Y-%m-%d %H-%M-%S ')
+#		self.mp.hdf5FilePrefix = strftime('%Y-%m-%d %H-%M-%S ')
 		self.mp.hdf5Stack = HDF5ImageStack.HDF5ImageStack(self.mp.hdf5FilePrefix + storeInfo, \
 										frameShape, dtype = N.uint16, \
 										complevel = self.mp.hdf5compLevel,
 										expectedrows=self.mp.numFrames)
 		
-		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, 'LightSheet')
+#		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, 'LightSheet')
 		# reset stacks
 #		self.mp.stack = N.zeros([self.mp.numFrames, frameShape[0], frameShape[1]], dtype=N.uint16)
 		self.mp.stack = N.zeros([self.mp.writeChunksFluo, frameShape[0], frameShape[1]], dtype=N.uint16)
@@ -6074,7 +6095,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 		#send anaOut data 	
 		self.mp.anaOutData = N.array([gData,tData]).astype(float)
-		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)				
+#		self.mp.anaOut.setData(self.mp.anaOutData,autostart=False)				
 		
 				
 		
