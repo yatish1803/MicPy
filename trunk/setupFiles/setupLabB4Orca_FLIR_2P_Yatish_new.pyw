@@ -20,7 +20,7 @@ from MicroscopyPython.Cameras.FLIR import FLIRCam
 from MicroscopyPython.Devices.FilterWheel import FilterWheel
 
 # import dummy devices if needed 
-from MicroscopyPython.Cameras.DummyCamera import DummyCamera # just here for avoid Orca and UEye
+#from MicroscopyPython.Cameras.DummyCamera import DummyCamera # just here for avoid Orca and UEye
 from MicroscopyPython.Devices.LaserCobolt import CoboltRS232Dummy # just here until new RS232 adapters are here
 #from MicroscopyPython.Devices.LaserMPB import MPBRS232Dummy # just here until new RS232 adapters are here
 #from MicroscopyPython.Devices.LaserKATANA import KATANARS232Dummy
@@ -36,7 +36,7 @@ from MicroscopyPython.FormBuilder.rotatorControlWindow import RotatorControlWind
 from MicroscopyPython.FormBuilder.MiserbScanMirrorWindow import MiserbScanMirrorWindow
 from MicroscopyPython.FormBuilder.Sted2PMiserbControlWindow import Sted2PMiserbControlWindow
 
-from MicroscopyPython.Microscopes import STED_MISERB_2P_Yatish_FLIR_AO3
+from MicroscopyPython.Microscopes import Lightsheet_single_Laser, Lightsheet_double_Laser
 
 import MicroscopyPython as M
 import numpy as N #@UnusedImport
@@ -96,18 +96,18 @@ ccwOrca = CameraControlWindow(cmOrca, pos=(2100,400), title="CameraControl - Orc
 
 # ***** setup scatter cam *****
 #uEye = UEyeUI3881(Settings.Cameras.UEyeLabB4, 0.5e-3, region = [3088/2-1024, 3088/2+1024, 2076/2-1024, 2076/2+1024])
-uEye = DummyCamera()
-uEye.open()
+#uEye = DummyCamera()
+#uEye.open()
 
-cwuEye = VTK2dWindow(title='uEye UI3881', statusBar=True, pos = (800, 1), size=uEye.getFrameSize()*0.25)	
-cwuEye.setDynamicResize(True)	
-
-cmuEye = CameraManager(uEye, cwuEye, 'wx')
-cmuEye.setContinuousAutoscale(True)
-cmuEye.showCenterCross(show=True, color=(0, 1, 1, 0.2))
-if uEye.opened:
-	cmuEye.start()
-	
+#cwuEye = VTK2dWindow(title='uEye UI3881', statusBar=True, pos = (800, 1), size=uEye.getFrameSize()*0.5)	
+#cwuEye.setDynamicResize(True)	
+#
+#cmuEye = CameraManager(uEye, cwuEye, 'wx')
+#cmuEye.setContinuousAutoscale(True)
+#cmuEye.showCenterCross(show=True, color=(0, 1, 1, 0.2))
+#if uEye.opened:
+#	cmuEye.start()
+#	
 #ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
 #							title="CameraControl - uEye UI3881") 
 
@@ -175,14 +175,14 @@ app.atExit(coh.close)
 
 
 # ***** setup the Hamamatsu SLM *****
-smsHa = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_SLM_D2D(Settings.Devices.SLM.Hamamatsu_X10468_04.labB4)
+smsHa = Lightsheet_single_Laser.STED_MISERB_SLM_D2D(Settings.Devices.SLM.Hamamatsu_X10468_04.labB4)
 
 holoCtrlHa = HologramController(smsHa.slmWindow)
 holoCtrlHa.checkWindow = smsHa.checkWindow
 holoCtrlHa.checkWinUpdateByEvent = False
 
 # ***** setup the Holoeye SLM *****
-smsHo = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_SLM_2P(Settings.Devices.SLM.PLUTO.labB4)
+smsHo = Lightsheet_single_Laser.STED_MISERB_SLM_2P(Settings.Devices.SLM.PLUTO.labB4)
 
 holoCtrlHo = HologramController(smsHo.slmWindow)
 holoCtrlHo.checkWindow = smsHo.checkWindow
@@ -201,7 +201,7 @@ holoCtrlHo.checkWinUpdateByEvent = False
 #				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 #sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, stage,\
 #				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
-sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, flir, stage,\
+sm = Lightsheet_single_Laser.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, flir, stage,\
 				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 
 smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(int(2650/1.5), int(1180/1.5)))

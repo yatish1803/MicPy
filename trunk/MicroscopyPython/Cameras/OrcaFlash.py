@@ -6,7 +6,7 @@ from time import sleep, clock
 from MicroscopyPython import Definitions
 from MicroscopyPython.Cameras import Camera
 from MicroscopyPython.Core import info, warning
-
+from collections import deque
 
 class OrcaFlash(Camera):
     """Class that represents an Orca Flash camera
@@ -1016,8 +1016,9 @@ class OrcaFlash(Camera):
         if frameNo >= self.currentBuffer:
             return None 
                    
-        return self.frameBuffer[frameNo].copy()
-
+#        return self.frameBuffer[frameNo].copy()
+#        return deque(self.frameBuffer).popleft()
+        return self.frameBuffer.pop(0)
                 
 class WaitForAcquisitionThread(threading.Thread):
     def __init__(self, camera, timeout = 10000):

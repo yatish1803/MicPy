@@ -1346,24 +1346,28 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		
 		# To set the buffersize, we need to write data of length
 		# bufferSize.
-		data = ranges.mean(1).astype(N.float64)
-		data = data.repeat(numberOfSamples, 0).T.copy()
+#		data = ranges.mean(1).astype(N.float64)
+#		data = data.repeat(numberOfSamples, 0).T.copy()
 		
-		self.data = N.zeros((len(channels),int(data_size)), dtype=N.float64)
-		
-		info('self.data shape under NIDAQanaOut init: '+str(self.data.shape))
-				
+#		self.data = N.zeros((len(channels),int(data_size)), dtype=N.float64)
+#		info('initial memory address of self.data: '+str(self.data.__array_interface__['data'][0]))
+#		
+#		while not int(self.data.__array_interface__['data'][0])<1e9:
+#			self.data = N.zeros((len(channels),int(data_size)), dtype=N.float64)
+#			info('new memory address of self.data: '+str(self.data.__array_interface__['data'][0]))
+			
 		written = C.c_int64(0)
-		self.errCheck(self.dll.DAQmxWriteAnalogF64( \
-			self.handle, \
-			numberOfSamples, \
-			# autostart:
-			True, \
-			C.c_double(10.0), \
-			defs.DAQmx_Val_GroupByChannel, \
-			data.__array_interface__['data'][0],
-			C.byref(written),
-			0))
+		
+#		self.errCheck(self.dll.DAQmxWriteAnalogF64( \
+#			self.handle, \
+#			numberOfSamples, \
+#			# autostart:
+#			True, \
+#			C.c_double(10.0), \
+#			defs.DAQmx_Val_GroupByChannel, \
+#			data.__array_interface__['data'][0],
+#			C.byref(written),
+#			0))
 	
 	def __del__(self):
 		"""
@@ -1451,8 +1455,9 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		else:
 			assert data.flags.contiguous
 		
-		self.data[:] = data
-		
+		self.data = data
+#		data_copy = data # maybe self.data without colon can also be used
+		info('memory address of data: '+str(self.data.__array_interface__['data'][0]))
 		self.stop()
 		
 		self.setTiming(self.sampleRate, \
@@ -1460,6 +1465,7 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		
 		written = C.c_int64(0)
 		
+
 		self.errCheck( \
 		    self.dll.DAQmxWriteAnalogF64( \
 		    self.handle, \
@@ -1471,7 +1477,7 @@ class NIDAQmxOutputTask(NIDAQmxTask):
 		    self.data.__array_interface__['data'][0],
 		    C.byref(written),
 		    None ))
-#		info('memory address of self.data: '+str(self.data.__array_interface__['data'][0]))
+		
 		if autostart==True:
 			self.start()
 		

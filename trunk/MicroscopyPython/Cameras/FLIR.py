@@ -18,6 +18,7 @@ import os
 from MicroscopyPython import Definitions, Settings
 from MicroscopyPython.Core import info, warning
 from MicroscopyPython.Cameras import Camera
+from collections import deque
 
 
 class FLIRCam(Camera):
@@ -43,8 +44,8 @@ class FLIRCam(Camera):
         self.mode = settings.mode        
         self.camIndex = settings.index        
         self.expTime = expTime
-        self.height = int(32*20)
-        self.width = int(32*20)
+        self.height = int(32*37) # was 20 instead of 37
+        self.width = int(32*37)
         self.offsetY = int(1200/2 - self.height/2)
         self.offsetX = int(1920/2 - self.width/2)
         self.region = N.array([self.offsetY, self.offsetY + self.height - 1, self.offsetX, self.offsetX + self.width - 1])
@@ -969,8 +970,8 @@ class FLIRCam(Camera):
             
             self.flirFrameBuffer.append(self._getData(timeout))
             self.currentFlirBuffer += 1
-            
-            self.acquisitionReadyEvent.set()
+#            if self.currentFlirBuffer == self.numFlirBuffers:
+#            self.acquisitionReadyEvent.set()
             
             
     def getDataFromSeries(self, frameNo):
@@ -987,7 +988,9 @@ class FLIRCam(Camera):
 #            info(frameNo, self.currentFlirBuffer)
             return None 
                    
-        return self.flirFrameBuffer[frameNo] # .copy()
+#        return self.flirFrameBuffer[frameNo] # .copy()
+#        return deque(self.flirFrameBuffer).popleft()
+        return self.flirFrameBuffer.pop(0)
             
             
 class WaitForAcquisitionSeriesThread(threading.Thread):

@@ -28,20 +28,20 @@ cob = Cobolt06MLD(Settings.Devices.Laser.LabB4_Cobolt06MLD, logWindow)
 cob.open()
 cob.setLaserPower(2e-3, timeout=1)
 ## ***** setup scatter cam *****
-#uEye = UEyeUI3881(Settings.Cameras.UEyeLabB4, 0.5e-3, region = [3088/2-1024, 3088/2+1024, 2076/2-1024, 2076/2+1024])
-#uEye.open()
-#
-#cwuEye = VTK2dWindow(title='uEye UI3881', statusBar=True, pos = (800, 1), size=uEye.getFrameSize()*1)	
-#cwuEye.setDynamicResize(True)	
-#
-#cmuEye = CameraManager(uEye, cwuEye, 'wx')
-#cmuEye.setContinuousAutoscale(True)
-#cmuEye.showCenterCross(show=True, color=(0, 1, 1, 0.2))
-#if uEye.opened:
-#	cmuEye.start()
-#	
-#ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
-#							title="CameraControl - uEye UI3881") 
+uEye = UEyeUI3881(Settings.Cameras.UEyeLabB4, 0.5e-3, region = [3088/2-1024, 3088/2+1024, 2076/2-1024, 2076/2+1024])
+uEye.open()
+
+cwuEye = VTK2dWindow(title='uEye UI3881', statusBar=True, pos = (800, 1), size=uEye.getFrameSize()*0.5)	
+cwuEye.setDynamicResize(True)	
+
+cmuEye = CameraManager(uEye, cwuEye, 'wx')
+cmuEye.setContinuousAutoscale(True)
+cmuEye.showCenterCross(show=True, color=(0, 1, 1, 0.2))
+if uEye.opened:
+	cmuEye.start()
+	
+ccwuEye = CameraControlWindow(cmuEye, pos=(2100,0), \
+							title="CameraControl - uEye UI3881") 
 #
 ##M.Utilities.generateWorkingDirectoryByDate('C://Programming//MicPy_Data_Yatish//')
 #M.Utilities.generateWorkingDirectoryByDate('E://Yatish//MicPy_Data_Yatish//')
