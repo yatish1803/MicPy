@@ -574,6 +574,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 										# measured on 06.02.
 			# sample chamber cleaning parameters
 			self.cleanThread = None
+			self.ringSavingThread = None
+			self.ringAlignmentThread = None
 			self.numCycles = 0
 			
 			#laser parameters
@@ -645,6 +647,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.currentFlirFrame = 0
 			self.acqStackSleepTime = 5E-3
 			
+			# for saving aligned ring
+
+			self.ellipseFitX = None
+			self.ellipseFitY = None
+			self.alignedRing = []
+			self.alignedRingCenter = None
 			# for scanning in spiral fashion
 			self.num_squares = 3
 			self.pos = []
@@ -875,7 +883,18 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 								"figIt":0,\
 								"thrPool":None,\
 								"asyncRes":None	}
-
+		
+		self.autoAlignRingPar = {"ringAvgFrames":20,\
+								"ringThreshold":0.3,\
+								"figList1":[],\
+								"figIt1":0,\
+								"thrPool1":None,\
+								"asyncRes1":None,\
+								"figList2":[],\
+								"figIt2":0,\
+								"thrPool2":None,\
+								"asyncRes2":None}		
+		
 		self.autoAlignYZPar = {	"avgFrames":3, \
 								"avgForMapping":1, \
 								"maxIterations":10, \
@@ -1197,6 +1216,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			else:
 				M.application.info("AutoAlignment for '" + plane.upper() + \
 						"'-plane: parameter '" + par + "' not known")
+		elif plane.lower() == "bfp":
+			if self.autoAlignRingPar.has_key(par): 
+				self.autoAlignRingPar[par] = value
+			else:
+				M.application.info("AutoAlignment for '" + plane.upper() + \
+						"'-ring: parameter '" + par + "' not known")
 		else:
 			M.application.info("AutoAlignment: plane '" + plane.upper() + "' not known.")
 	
@@ -1222,8 +1247,165 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.autoAlignXZPar["thrPool"] = pool = ThreadPool(processes=1)
 		self.autoAlignXZPar["asyncRes"] = pool.apply_async(self._autoAlignXZTilt, \
 							(laser, showPlots), callback=self._cbAutoAlignXZDone) # run function and don't wait for return
+
+	def saveAlignedRing(self):
+		"""
+		wrapper calling the _saveAlignedRing in an own thread and preparing the
+		plotting of the results
+		""" 
 		
+		#it's important to create the figures we will plot to in the main thread if they
+		#are to survive the worker thread.
+			
+		self.autoAlignRingPar["figList1"] = []
+		self.autoAlignRingPar["figIt1"] = 0
+		self.autoAlignRingPar["figList1"].append(plt.figure())
+				
+		self.autoAlignRingPar["thrPool1"] = pool = ThreadPool(processes=1)
+		self.autoAlignRingPar["asyncRes1"] = pool.apply_async(self._saveAlignedRing, callback=self._cbSaveAlignedRingDone) # run function and don't wait for return		
 	
+	def _saveAlignedRing(self):
+		'''
+		To save the initial ring which is well aligned at the beginning of an experiment
+		Also, fits an ellipse to that ring and finds out the centre coordinates
+		'''
+
+		self.camFlir.setTriggerMode('software')
+		self.camPtr=self.camFlir.getCamPointer()
+		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()	
+		images = []
+		for _ in range(self.autoAlignRingPar["ringAvgFrames"]):
+			self.node_softwaretrigger_cmd.Execute()
+			frame = self.camPtr.GetNextImage(1000)
+			# get current frame
+			images.append(frame.GetNDArray())
+			frame.Release()
+		
+		self.mp.alignedRing = N.asarray(images).mean(0)
+		
+		frameMask = self.mp.alignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(self.mp.alignedRing)
+		ptList = N.where(frameMask != 0)
+		
+		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear')
+		
+		self.mp.ellipseFitX,self.mp.ellipseFitY = fitEllipse.calcEllipse(z,a,b,alpha,Nb=50)
+		
+		self.mp.alignedRingCenter = z
+		
+#		if showPlots:
+		currFig = self.autoAlignRingPar["figList1"][self.autoAlignRingPar["figIt1"]]
+		currFig.set_label('Aligned Ring')
+		self.autoAlignRingPar["figIt1"] =self.autoAlignRingPar["figIt1"] + 1 
+		
+		plt.figure(currFig.number)
+		plt.imshow(frameMask)
+		plt.plot(self.mp.ellipseFitY, self.mp.ellipseFitX, 'y')
+		plt.xlim(0,self.mp.alignedRing.shape[0])
+		plt.ylim(0,self.mp.alignedRing.shape[1])
+		plt.title('z = ' + str("%0.2f" %z[0])+ ', ' + str("%0.2f" %z[1]))
+		plt.xlabel('k_y (px)'); plt.ylabel('k_x (px)')
+		plt.draw()
+
+#		plt.figure(currFig.number)
+#		currFig.set_size_inches(8,6,forward=True)
+#		ax = currFig.add_subplot(111)
+#		ax.imshow(frameMask)
+#		info('frameMask shape: ' + str(frameMask.shape()))
+#		ax.plot(self.mp.ellipseFitY, self.mp.ellipseFitX, 'y')
+#		ax.set_title('z = ' + str("%0.2f" %z[0])+ ', ' + str("%0.2f" %z[1]))
+#		plt.xlim(0,self.mp.alignedRing.shape[0])
+#		plt.ylim(0,self.mp.alignedRing.shape[1])
+#		plt.xlabel('k_y (px)'); plt.ylabel('k_x (px)')
+#		plt.draw()
+			
+	def _cbSaveAlignedRingDone(self,results):
+		pass
+	
+	def alignRing(self):
+		"""
+		wrapper calling the _saveAlignedRing in an own thread and preparing the
+		plotting of the results
+		""" 
+		
+		#it's important to create the figures we will plot to in the main thread if they
+		#are to survive the worker thread.
+			
+		self.autoAlignRingPar["figList2"] = []
+		self.autoAlignRingPar["figIt2"] = 0
+		for _ in range(2):
+			self.autoAlignRingPar["figList2"].append(plt.figure())
+				
+		self.autoAlignRingPar["thrPool2"] = pool = ThreadPool(processes=1)
+		self.autoAlignRingPar["asyncRes2"] = pool.apply_async(self._alignRing, callback=self._cb_alignRingDone) # run function and don't wait for return		
+	
+	def _alignRing(self):
+		'''
+		To capture unaligned ring during experiment and then compare the center coordinates with the initial aligned ring
+		'''
+		
+		self.camFlir.setTriggerMode('software')
+		self.camPtr=self.camFlir.getCamPointer()
+		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
+			
+		images = []
+		for _ in range(self.autoAlignRingPar["ringAvgFrames"]):
+			self.node_softwaretrigger_cmd.Execute()
+			frame = self.camPtr.GetNextImage(1000)
+			# get current frame
+			images.append(frame.GetNDArray())
+			frame.Release()
+		
+		unalignedRing = N.asarray(images).mean(0)
+				
+		frameMask = unalignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(unalignedRing)
+		ptList = N.where(frameMask != 0)
+		
+		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear')
+		
+		X,Y = fitEllipse.calcEllipse(z,a,b,alpha,Nb=50)		
+
+		currFig = self.autoAlignRingPar["figList2"][self.autoAlignRingPar["figIt2"]]
+		currFig.set_label('Displaced Ring')
+		self.autoAlignRingPar["figIt2"] =self.autoAlignRingPar["figIt2"] + 1 
+		
+		plt.figure(currFig.number)
+		plt.imshow(unalignedRing, cmap='hot')
+		plt.plot(Y, X, 'w')
+		plt.xlim(0,unalignedRing.shape[0])
+		plt.ylim(0,unalignedRing.shape[1])
+		plt.title('z = ' + str("%0.2f" %z[0])+ ', ' + str("%0.2f" %z[1]))
+		plt.xlabel('k_y (px)'); plt.ylabel('k_x (px)')
+		plt.draw()
+		
+		currFig = self.autoAlignRingPar["figList2"][self.autoAlignRingPar["figIt2"]]
+		currFig.set_label('Aligned Ring')
+		self.autoAlignRingPar["figIt2"] =self.autoAlignRingPar["figIt2"] + 1 
+		
+		plt.figure(currFig.number)
+		plt.imshow(frameMask)
+		plt.plot(self.mp.ellipseFitY, self.mp.ellipseFitX, 'wo-')
+		plt.plot(Y, X, 'r')
+		plt.xlim(0,unalignedRing.shape[0])
+		plt.ylim(0,unalignedRing.shape[1])
+		plt.title('$\delta z = $' + str("%0.3f" %(z[0]-self.mp.alignedRingCenter[0])) + ', ' + str("%0.3f" %(z[1]-self.mp.alignedRingCenter[1])))
+		plt.xlabel('k_y (px)'); plt.ylabel('k_x (px)')
+		plt.draw()
+
+#		plt.figure(currFig.number)
+#		currFig.set_size_inches(8,6,forward=True)
+#		ax = currFig.add_subplot(111)
+#		ax.imshow(frameMask)
+#		info('frameMask shape: ' + str(frameMask.shape()))
+#		ax.plot(self.mp.ellipseFitY, self.mp.ellipseFitX, 'y')
+#		ax.set_title('z = ' + str("%0.2f" %z[0])+ ', ' + str("%0.2f" %z[1]))
+#		plt.xlim(0,self.mp.alignedRing.shape[0])
+#		plt.ylim(0,self.mp.alignedRing.shape[1])
+#		plt.xlabel('k_y (px)'); plt.ylabel('k_x (px)')
+#		plt.draw()
+			
+	def _cb_alignRingDone(self,results):
+		pass
+		
 	def _cbAutoAlignXZDone(self,results):
 		self.autoAlignXZPar["alignmentRunning"] = False
 		self.autoAlignXZPar["getTCRunning"] = False
@@ -3261,6 +3443,41 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.NIDAQSwitchArray.switchOn(relay2Pin, False)
 		self.NIDAQSwitchArray.switchOn(relay1Pin, False)	
 
+#	def saveAlignedRing(self):
+#		self.mp.ringSavingThread = thr.Thread(target=self._saveAlignedRing)
+#		self.mp.ringSavingThread.start()
+		
+#	def _saveAlignedRing(self):
+#		'''
+#		To save the initial ring which is well aligned at the beginning of an experiment
+#		Also, fits an ellipse to that ring and finds out the centre coordinates
+#		'''
+#		self.camFlir.setTriggerMode('software')
+#		self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()	
+#		self.node_softwaretrigger_cmd.Execute()
+#		self.camPtr=self.camFlir.getCamPointer()
+#		frame = self.camPtr.GetNextImage(1000)
+#		self.mp.alignedRing = frame.GetNDArray().astype('uint16')
+#		frame.Release()
+##		info('here')
+#		frameMask = self.mp.alignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(self.mp.alignedRing)
+#		ptList = N.where(frameMask != 0)
+#		
+#		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear')
+#		
+#		self.mp.ellipseFitX,self.mp.ellipseFitY = fitEllipse.calcEllipse(z,a,b,alpha,Nb=50)
+#		
+#		self.mp.alignedRingCenter = z
+#		
+##		plt.ioff()
+#		plt.figure(1)
+#		plt.imshow(frameMask)
+#		plt.plot(self.mp.ellipseFitY, self.mp.ellipseFitX, 'y')
+#		plt.xlim(0,self.mp.alignedRing.shape[0])
+#		plt.ylim(0,self.mp.alignedRing.shape[1])
+#		plt.title('z = ' + str("%0.2f" %z[0])+ ', ' + str("%0.2f" %z[1]))
+#		plt.draw()
+		
 	def genSpiralScanPoints(self):
 		[y, z, x] = N.asarray(self.mp.startPos)
 		[dy, dz, dx] = N.asarray(self.mp.deltaPos)
@@ -5757,11 +5974,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.mp.hdf5Stack.close()
 		M.getApp().info("Measurement info: HDF5 stack closed!")
 		
-		self.mp.flirhdf5Stack.append( self.mp.flirStack )
-		self.mp.syncEventFlirStackAcquired.set()
-		self.mp.flirhdf5Stack.close()
+		if self.mp.record_BFP:
+			self.mp.flirhdf5Stack.append( self.mp.flirStack )
+			self.mp.syncEventFlirStackAcquired.set()
+			self.mp.flirhdf5Stack.close()
 		
-		M.getApp().info("Measurement info: FLIR HDF5 stack closed!")
+			M.getApp().info("Measurement info: FLIR HDF5 stack closed!")
 		os.chdir(oldDir)
 
 	def calcAnaOutDataLightSheet(self):
@@ -6354,10 +6572,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.galvoInitPos = self.sm.galvoPos.position
 			
 			#set galvo offset variable according to XZ-alignment
-			self.sm.setGalvoOffset()
+			self.sm.setGalvoOffsetExc()
 			
 			#prepare NIDAQ Tasks
-			self.sm.prepareNIDAQTasks()
+			self.sm.prepareNIDAQTasksLightSheetMode()
 			return True
 		
 		

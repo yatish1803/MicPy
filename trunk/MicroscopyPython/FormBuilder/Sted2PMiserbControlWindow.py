@@ -716,7 +716,25 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	def onAlAbort(self, event):
 		self.mic.stopAutoAlign = True
 			
+	def onSaveAlignedRing(self, event):
+		self.mic.saveAlignedRing()
+		
+	def onAlignRing(self, event):
+		self.mic.alignRing()
+
+	def onSetRingAvgFrames(self, event):
+		try: 
+			self.mic.setAutoAlignPar('bfp', 'ringAvgFrames', \
+									int(self.tc_ringAvgFrames.GetValue()))
+		except ValueError:
+			self.update('AutoAlign')		
 			
+	def onSetRingThreshold(self, event):
+		try: 
+			self.mic.setAutoAlignPar('bfp', 'ringThreshold', \
+									float(self.tc_ringThreshold.GetValue()))
+		except ValueError:
+			self.update('AutoAlign')		
 	#----------------- CamScat -----------------#
 	
 	def onCsBFPFitThresh(self, event):
@@ -915,6 +933,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			
 	def onStartCleaning(self, event):
 		self.mic.startCleaning()
+		
 			
 	def onMeasUseExc(self, event):
 		try: 
@@ -1165,7 +1184,8 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			else:
 				self.tc_smAlYZSlope2P.SetValue(str(None))
 				
-				
+			self.tc_ringThreshold.SetValue(str(self.mic.autoAlignRingPar["ringThreshold"]))	
+			self.tc_ringAvgFrames.SetValue(str(self.mic.autoAlignRingPar["ringAvgFrames"]))	
 #		if 'CamScat' in args or args==():
 #			#BFP.
 #			self.cb_csBFPShowEll.SetValue(bool(self.mic.csBFP.showEll))

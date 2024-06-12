@@ -968,7 +968,44 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.b_smAlYZAutoAl2P = wx.Button( self.smAlignmentPanel, wx.ID_ANY, u"Auto Align", wx.DefaultPosition, wx.Size( 60,-1 ), 0 )
 		fgSizer62.Add( self.b_smAlYZAutoAl2P, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
+	##########	
+		fgSizer5.Add( fgSizer62, 1, wx.EXPAND, 5 )
 		
+		self.m_staticline2111 = wx.StaticLine( self.smAlignmentPanel, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.LI_HORIZONTAL )
+		fgSizer5.Add( self.m_staticline2111, 0, wx.BOTTOM|wx.EXPAND|wx.TOP, 5 )
+		
+		self.m_staticText1421 = wx.StaticText( self.smAlignmentPanel, wx.ID_ANY, u"BFP-Ring", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText1421.Wrap( -1 )
+		self.m_staticText1421.SetFont( wx.Font( wx.NORMAL_FONT.GetPointSize(), 70, 90, 92, False, wx.EmptyString ) )
+		
+		fgSizer5.Add( self.m_staticText1421, 0, wx.ALL, 5 )
+		
+		fgSizer62 = wx.FlexGridSizer( 2, 8, 0, 0 )
+		fgSizer62.SetFlexibleDirection( wx.BOTH )
+		fgSizer62.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
+		
+		
+		self.m_staticText422 = wx.StaticText( self.smAlignmentPanel, wx.ID_ANY, u"Avg. Ring Frames", wx.DefaultPosition, wx.Size( 70,-1 ), wx.ALIGN_RIGHT )
+		self.m_staticText422.Wrap( -1 )
+		fgSizer62.Add( self.m_staticText422, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALIGN_RIGHT|wx.ALL, 5 )
+		
+		self.tc_ringAvgFrames = wx.TextCtrl( self.smAlignmentPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer62.Add( self.tc_ringAvgFrames, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		
+		self.m_staticText421 = wx.StaticText( self.smAlignmentPanel, wx.ID_ANY, u"Int. Threshold", wx.DefaultPosition, wx.Size( 70,-1 ), wx.ALIGN_RIGHT )
+		self.m_staticText421.Wrap( -1 )
+		fgSizer62.Add( self.m_staticText421, 0, wx.ALIGN_CENTER_VERTICAL|wx.ALIGN_RIGHT|wx.ALL, 5 )
+		
+		self.tc_ringThreshold = wx.TextCtrl( self.smAlignmentPanel, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer62.Add( self.tc_ringThreshold, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+
+		self.b_smSaveAlignedRing = wx.Button( self.smAlignmentPanel, wx.ID_ANY, u"Get Aligned Ring", wx.DefaultPosition, wx.Size( 120,-1 ), 0 )
+		fgSizer62.Add( self.b_smSaveAlignedRing, 0, wx.ALIGN_CENTER|wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
+		
+		self.b_smAlignRing = wx.Button( self.smAlignmentPanel, wx.ID_ANY, u"Start Ring Alignment", wx.DefaultPosition, wx.Size( 120,-1 ), 0 )
+		fgSizer62.Add( self.b_smAlignRing, 0, wx.ALIGN_CENTER|wx.ALIGN_CENTER_VERTICAL|wx.ALL, 0 )
+				
+	#############
 		fgSizer5.Add( fgSizer62, 1, wx.EXPAND, 5 )
 		
 		self.m_staticline2111 = wx.StaticLine( self.smAlignmentPanel, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.LI_HORIZONTAL )
@@ -1789,6 +1826,11 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_smAlXZAutoAl2P.Bind( wx.EVT_BUTTON, self.onAlXZAutoAl2P )
 		self.tc_smAlYZAvgFrames.Bind( wx.EVT_KILL_FOCUS, self.onAlYZAvgFrames )
 		self.tc_smAlYZAvgFrames.Bind( wx.EVT_TEXT_ENTER, self.onAlYZAvgFrames )
+		###
+		self.tc_ringThreshold.Bind( wx.EVT_KILL_FOCUS, self.onSetRingThreshold )
+		self.tc_ringThreshold.Bind( wx.EVT_TEXT_ENTER, self.onSetRingThreshold )
+		self.tc_ringAvgFrames.Bind( wx.EVT_TEXT_ENTER, self.onSetRingAvgFrames )
+		####
 		self.tc_smAlYZAvgMapping.Bind( wx.EVT_KILL_FOCUS, self.onAlYZAvgMapping )
 		self.tc_smAlYZAvgMapping.Bind( wx.EVT_TEXT_ENTER, self.onAlYZAvgMapping )
 		self.tc_smAlYZIterations.Bind( wx.EVT_KILL_FOCUS, self.onAlYZIterations )
@@ -1807,6 +1849,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_smAlYZGetCMSted.Bind( wx.EVT_BUTTON, self.onAlYZGetCMSted )
 		self.b_smAlYZAutoAlSted.Bind( wx.EVT_BUTTON, self.onAlYZAutoAlSted )
 		self.b_smAlYZGetCM2P.Bind( wx.EVT_BUTTON, self.onAlYZGetCM2P )
+		####
+		self.b_smSaveAlignedRing.Bind( wx.EVT_BUTTON, self.onSaveAlignedRing )
+		self.b_smAlignRing.Bind( wx.EVT_BUTTON, self.onAlignRing )
+		######
 		self.b_smAlYZAutoAl2P.Bind( wx.EVT_BUTTON, self.onAlYZAutoAlSted )
 		self.b_smAlAbort.Bind( wx.EVT_BUTTON, self.onAlAbort )
 		self.cb_csBFPShowEll.Bind( wx.EVT_CHECKBOX, self.onCsBFPShowEll )
@@ -2177,7 +2223,18 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	def onAlYZAvgFrames( self, event ):
 		event.Skip()
 	
+	def onSetRingThreshold(self, event):
+		event.Skip()
 	
+	def onSetRingAvgFrames(self, event):
+		event.Skip()
+		
+	def onSaveAlignedRing(self, event):
+		event.Skip()
+		
+	def onAlignRing(self, event):
+		event.Skip()
+		
 	def onAlYZAvgMapping( self, event ):
 		event.Skip()
 	
