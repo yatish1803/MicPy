@@ -1829,6 +1829,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		###
 		self.tc_ringThreshold.Bind( wx.EVT_KILL_FOCUS, self.onSetRingThreshold )
 		self.tc_ringThreshold.Bind( wx.EVT_TEXT_ENTER, self.onSetRingThreshold )
+		self.tc_ringAvgFrames.Bind( wx.EVT_KILL_FOCUS, self.onSetRingAvgFrames )
 		self.tc_ringAvgFrames.Bind( wx.EVT_TEXT_ENTER, self.onSetRingAvgFrames )
 		####
 		self.tc_smAlYZAvgMapping.Bind( wx.EVT_KILL_FOCUS, self.onAlYZAvgMapping )
