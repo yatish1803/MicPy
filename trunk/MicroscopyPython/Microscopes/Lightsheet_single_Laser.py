@@ -3764,13 +3764,16 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' put in Flir Stack!!')
 				self.mp.currentFlirFrame += 1
 				toWrite += 1
-
-		self.mp.flirhdf5Stack.append( self.mp.flirStack )
-			
-		
-		self.mp.flirhdf5Stack.close()
-		self.mp.syncEventFlirStackAcquired.set()
-		M.getApp().info("Measurement info: FLIR HDF5 stack closed!")
+				
+			if self.mp.currentFlirFrame == self.mp.numFramesFlir:
+				info('it is set')
+				self.camFlir.acquisitionReadyEvent.set()	
+#		self.mp.flirhdf5Stack.append( self.mp.flirStack )
+#			
+#		
+#		self.mp.flirhdf5Stack.close()
+#		self.mp.syncEventFlirStackAcquired.set()
+#		M.getApp().info("Measurement info: FLIR HDF5 stack closed!")
 			
 	def startMeasurement(self):
 		
