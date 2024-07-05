@@ -3272,6 +3272,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	
 	def setWheelPos(self,pos):
 		self.wheel.setPosition(pos)
+		info(str(self.mp.deltaPos[0]*1E6))
+		info(str(int(round(50.0/(self.mp.deltaPos[0]*1E6)))))
 		
 	def addMeasHoloStack(self):
 		"""
@@ -4218,13 +4220,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 										complevel = self.mp.hdf5compLevel,
 										expectedrows=self.mp.numFramesFlir)
 		
+#		num_gap_steps = int(round(50/self.mp.deltaPos[0]*10**6)) # 50 micron gap is required before next BFP-rings are recorded
+		num_gap_steps=int(round(50/(N.abs(self.mp.deltaPos[0])*1E6)))
 #		self.mp.flirStack = N.zeros((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
 #		self.mp.flirStack = N.empty((self.mp.writeChunksFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
-		self.mp.flirStack = N.zeros((self.mp.num_scan_x *5*int(self.mp.numFramesPerHolo//50 + 1) , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		self.mp.flirStack = N.zeros((self.mp.num_scan_x *5*int(self.mp.numFramesPerHolo//num_gap_steps + 1) , self.camFlir.height, self.camFlir.width), dtype='uint16')
 		
 		###################
 		toWrite = 0
-		lw = 0			# array position last written
 		i = 0
 #		info('self.mp.currentFlirFrame' + str(self.mp.currentFlirFrame))
 #		info('self.camFlir.currentFlirBuffer' + str(self.camFlir.currentFlirBuffer))
@@ -4242,7 +4245,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' was found!!')
 #				self.mp.flirStack[self.mp.currentFlirFrame, :, :]=frame2D
 
-				if self.mp.num_scan_x *50 * i <= self.mp.currentFlirFrame <= self.mp.num_scan_x *50 * i + self.mp.num_scan_x *5 - 1: 
+				if self.mp.num_scan_x *num_gap_steps * i <= self.mp.currentFlirFrame <= self.mp.num_scan_x *num_gap_steps * i + self.mp.num_scan_x *5 - 1: 
 					self.mp.flirStack[toWrite, :, :]=frame2D
 					info('Ring # '+str(toWrite + 1)+' put in Flir Stack!!')
 					
@@ -4251,7 +4254,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.mp.currentFlirFrame += 1	
 				
 #				self.camFlir.flirFrameBuffer.pop(0)
-				if self.mp.currentFlirFrame == self.mp.num_scan_x *50 * i + self.mp.num_scan_x *5:
+				if self.mp.currentFlirFrame == self.mp.num_scan_x *num_gap_steps * i + self.mp.num_scan_x *5:
 					i+=1
 			
 			if self.mp.currentFlirFrame == self.mp.numFramesFlir-1:
