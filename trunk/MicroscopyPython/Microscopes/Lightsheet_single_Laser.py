@@ -3272,8 +3272,6 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 	
 	def setWheelPos(self,pos):
 		self.wheel.setPosition(pos)
-		info(str(self.mp.deltaPos[0]*1E6))
-		info(str(int(round(50.0/(self.mp.deltaPos[0]*1E6)))))
 		
 	def addMeasHoloStack(self):
 		"""
@@ -3904,14 +3902,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		self.prepareNIDAQTasksLightSheetMode()	
 
 		if self.mp.record_BFP:
-#			self.mp.numFramesFlir = num_scan_y * self.mp.num_scan_x * len(self.measHoloCtrl.holograms) - 1 
-#			self.camFlir.currentFlirBuffer = 0
-#			self.mp.currentFlirFrame = 0
-#			self.camFlir.flirFrameBuffer = []
-#			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
 			self.mp.syncEventFlirStackAcquired.clear()
 			self.storeFlirStackInThread()
-#		self.camFlir.setTriggerOn()
+
 		counter = 0
 		
 		#meaurement loop
@@ -5838,7 +5831,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		              '        <size>2048 2048 ' + str(size_z) + '</size>\n' + \
 		              '        <voxelSize>\n' + \
 		              '          <unit>micrometer</unit>\n' + \
-		              '          <size>0.1625 0.1625 ' + str(round(delta_y,3)) + '</size>\n' + \
+		              '          <size>0.1625 0.1625 ' + str(round(N.abs(delta_y),3)) + '</size>\n' + \
 		              '        </voxelSize>\n' + \
 		              '        <attributes>\n' + \
 		              '          <channel>0</channel>\n' + \
@@ -5857,7 +5850,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		              '  <ViewRegistrations>\n' + \
 		              '    <ViewRegistration timepoint="0" setup="0">\n' + \
 		              '      <ViewTransform type="affine">\n' + \
-		              '        <affine>0.1625 0.0 0.0 0.0 0.0 0.1625 0.0 0.0 0.0 0.0 ' + str(round(delta_y,3)) + ' 0.0</affine>\n' + \
+		              '        <affine>0.1625 0.0 0.0 0.0 0.0 0.1625 0.0 0.0 0.0 0.0 ' + str(round(N.abs(delta_y),3)) + ' 0.0</affine>\n' + \
 		              '      </ViewTransform>\n' + \
 		              '    </ViewRegistration>\n' + \
 		              '  </ViewRegistrations>\n' + \
@@ -5894,8 +5887,8 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		
 #		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, 'LightSheet')
 		# reset stacks
-#		self.mp.stack = N.zeros([self.mp.numFrames, frameShape[0], frameShape[1]], dtype=N.uint16)
-		self.mp.stack = N.zeros([self.mp.writeChunksFluo, frameShape[0], frameShape[1]], dtype=N.uint16)
+		self.mp.stack = N.zeros([self.mp.numFrames, frameShape[0], frameShape[1]], dtype=N.uint16)
+#		self.mp.stack = N.zeros([self.mp.writeChunksFluo, frameShape[0], frameShape[1]], dtype=N.uint16)
 #		self.mp.frameAcquisitionTimes = N.zeros([self.mp.numFrames])
 		
 		toWrite = 0
@@ -5920,19 +5913,21 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 				self.mp.currentFrame += 1
 				toWrite += 1
 			
-			if toWrite == self.mp.writeChunksFluo:
-#				self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
-#				self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
-				self.mp.hdf5Stack.append( self.mp.stack )
-				lw = lw+toWrite
-				toWrite = 0	
-				lw=0
-				info('a chunk of ' + str(self.mp.writeChunksFluo) + ' Orca images is saved!' )
-					
-		if toWrite > 0:
-#			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
-#			self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
-			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:] )
+#			if toWrite == self.mp.writeChunksFluo:
+##				self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+##				self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+#				self.mp.hdf5Stack.append( self.mp.stack )
+#				lw = lw+toWrite
+#				toWrite = 0	
+#				lw=0
+#				info('a chunk of ' + str(self.mp.writeChunksFluo) + ' Orca images is saved!' )
+#					
+#		if toWrite > 0:
+##			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:], self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+##			self.mp.hdf5Stack.append( self.mp.stack, self.mp.frameAcquisitionTimes[lw:lw+toWrite:] )
+#			self.mp.hdf5Stack.append( self.mp.stack[lw:lw+toWrite,:,:] )
+		
+		self.mp.hdf5Stack.append( self.mp.stack )
 								
 		#write metadata to hdf5 file and close file
 		self.mp.hdf5Stack.setMetaData('storeInfo', storeInfo)
