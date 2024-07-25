@@ -916,6 +916,11 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 	def onUseFlir(self, event):
 		self.mic.useFlir(self.cb_useFlir.GetValue())
 		
+	def onRecordFlirAvg(self, event):
+		self.mic.recordI_kr(self.cb_recordFlirAvg.GetValue())
+		
+	def onRecordBeadsFlirStack(self, event):
+		self.mic.recordBeadsFlirStack(self.cb_recordBeadsFlirStack.GetValue())
 	##edit 16.11.23
 	def onNumStacks(self, event):
 		try: 

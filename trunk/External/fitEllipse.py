@@ -17,6 +17,7 @@ import numpy as N
 from math import *
 from numpy import *
 import pylab 
+from MicroscopyPython.Core import info, warning
 
 def ascol( arr ):
     '''
@@ -134,7 +135,11 @@ def fitellipse( x, opt = 'nonlinear', **kwargs ):
     elif kwargs['constraint'] == 'trace':
         ## 'trace' constraint, lambda1 + lambda2 = trace(A) = 1
         z, a, b, alpha = fitggk(x)
-    
+
+    elif kwargs['constraint'] == 'circle':
+        ## Bookstein constraint : lambda_1^2 + lambda_2^2 = 1
+        z, a, b, alpha = fitcircle(x)
+            
     ## Minimise geometric error using nonlinear least squares if required
     if kwargs['fNonlinear']:
         ## Initial conditions
@@ -183,7 +188,6 @@ def fitbookstein(x):
     %FITBOOKSTEIN   Linear ellipse fit using bookstein constraint
     %   lambda_1^2 + lambda_2^2 = 1, where lambda_i are the eigenvalues of A
     '''
-    
     ## Convenience variables
     m  = x.shape[1]
     x1 = x[0, :].reshape((1,m)).T
@@ -219,6 +223,44 @@ def fitbookstein(x):
     
     ## Find the parameters
     z, a, b, alpha = conic2parametric(A, bv, c)
+#    info(z)
+    return z, a, b, alpha
+
+def fitcircle(x):
+    '''
+    function [z, a, b, alpha] = fitcircle(x)
+    %FITBOOKSTEIN   Linear ellipse fit using bookstein constraint
+    %   lambda_1^2 + lambda_2^2 = 1, where lambda_i are the eigenvalues of A
+    '''
+    
+    ## Convenience variables
+    m  = x.shape[1]
+    x1 = x[0, :].reshape((1,m)).T
+    x2 = x[1, :].reshape((1,m)).T
+
+    ## Define the coefficient matrix B, such that we solve the system
+    ## B *[v; w] = 0, with the constraint norm(w) == 1
+    B = hstack([ x1, x2, ones((m, 1)) ])
+ 
+    b_ = -(x1**2 + x2**2);
+
+    ## To enforce the constraint, we need to take the QR decomposition
+    _, R = linalg.qr(B, mode='reduced')
+
+    y = linalg.solve(R.T, dot(B.T, b_))  # Solves R' * y = B' * b_
+
+    v = linalg.solve(R, y)
+
+    
+    A = v[0] # Coefficient for x
+    B = v[1] # Coefficient for y
+    C = v[2] # Constant term
+
+    z = [-A[0] / 2, -B[0] / 2]
+#    info(z)
+    a = sqrt((A**2 + B**2) / 4 - C)
+    b=a
+    alpha=0
     
     return z, a, b, alpha
 

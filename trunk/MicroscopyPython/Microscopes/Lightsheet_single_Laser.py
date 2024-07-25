@@ -35,7 +35,7 @@ from numpy.core.numeric import dtype
 
 import Theory
 from MicroscopyPython.Core import info, warning
-
+from MicroscopyPython.ImageProcessing import flatfieldCorrection
 #import sys, traceback
 
 class HoloPar:
@@ -521,9 +521,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.tExp = 0.001			# Exposure Time of a single line in seconds min. 0.001 (~500ms full frame at slitWidth = 4)
 			self.tExpFluo = self.tExp
 			self.tExpScat = 0.0001
-			self.tExpFlir = 0.08*1e+3 # in micro-seconds
+			self.tExpFlir = 0.03*1e+3 # in micro-seconds
 			self.repeatFlirFlag = True
 			self.record_BFP = False
+			self.recordFlirAvgStack = False
 			self.measFanSpeed = "Off"   # Andor Neo Only
 			self.oldFanSpeed = "On"		# Andor Neo Only
 			self.fanAdaptTime = 2		# wait for fanSpeed to settle. Andor Neo Only
@@ -644,7 +645,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.numFrames = None
 			self.numFramesFlir = None
 			self.currentFrame = 0
-			self.currentFlirFrame = 0
+			self.currentFlirFrame = 1
 			self.acqStackSleepTime = 5E-3
 			
 			# for saving aligned ring
@@ -659,6 +660,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 			self.measThread = None
 			self.storeFlirStackThread = None
+			self.storeBeadsFlirStackInThread = None
+			self.storeI_krStackThread = None
+			self.storeAveragedFlirStackInThread = None
 			self.saveFlirStackThread = None
 			self.pollThread = None 	# thread used for polling anaIn
 			
@@ -672,7 +676,15 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.flirTimeOut = 5000 # in ms
 			self.flirFrameBuffer = []
 			self.flirStack = []
+			self.I_krStack = []
+			self.flirStackAvg = []
+			self.flirStackBeads = []
+			self.flirStackForCenter = []
+			self.BFPcenterArray = []
+			self.BFPradiusArray = []
+			self.distance_from_center = []
 			self.flirhdf5Stack = None
+			self.I_krhdf5Stack = None
 			self.stack = []
 			self.hdf5Stack = None	#object used to write stack to HDF5 file
 									#supports addition of metadata as attributes of channel0
@@ -885,7 +897,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 								"asyncRes":None	}
 		
 		self.autoAlignRingPar = {"ringAvgFrames":20,\
-								"ringThreshold":0.3,\
+								"ringThreshold":0.2,\
 								"figList1":[],\
 								"figIt1":0,\
 								"thrPool1":None,\
@@ -1282,11 +1294,12 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			frame.Release()
 		
 		self.mp.alignedRing = N.asarray(images).mean(0)
-		
-		frameMask = self.mp.alignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(self.mp.alignedRing)
+		flatfieldCorrected_alignedRing = flatfieldCorrection(self.mp.alignedRing, 80)
+		frameMask = flatfieldCorrected_alignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(flatfieldCorrected_alignedRing)
 		ptList = N.where(frameMask != 0)
 		
-		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear')
+		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear', constraint = 'circle')
+#		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear')
 		
 		self.mp.ellipseFitX,self.mp.ellipseFitY = fitEllipse.calcEllipse(z,a,b,alpha,Nb=50)
 		
@@ -1356,11 +1369,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			frame.Release()
 		
 		unalignedRing = N.asarray(images).mean(0)
-				
-		frameMask = unalignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(unalignedRing)
+		flatfieldCorrected_unalignedRing = flatfieldCorrection(unalignedRing, 80)
+		frameMask = flatfieldCorrected_unalignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(flatfieldCorrected_unalignedRing)
 		ptList = N.where(frameMask != 0)
 		
-		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear')
+		[z, a, b, alpha] = fitEllipse.fitellipse(ptList, 'linear', constraint = 'circle')
 		
 		X,Y = fitEllipse.calcEllipse(z,a,b,alpha,Nb=50)		
 
@@ -1369,7 +1382,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		self.autoAlignRingPar["figIt2"] =self.autoAlignRingPar["figIt2"] + 1 
 		
 		plt.figure(currFig.number)
-		plt.imshow(unalignedRing, cmap='hot')
+		plt.imshow(flatfieldCorrected_unalignedRing, cmap='hot')
 		plt.plot(Y, X, 'w')
 		plt.xlim(0,unalignedRing.shape[0])
 		plt.ylim(0,unalignedRing.shape[1])
@@ -3154,7 +3167,23 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		else:
 			self.mp.record_BFP = False
 			info('FLIR is idle now!')
-		
+
+	def recordI_kr(self, state):
+		if state:
+			self.mp.recordFlirAvgStack = True
+			info('FLIR Avg stack will be recorded!')
+		else:
+			self.mp.recordFlirAvgStack = False
+			info('FLIR frames will be recorded!')
+	
+	def recordBeadsFlirStack(self, state):
+		if state:
+			self.mp.recordBeadsFlirStack = True
+			info('FLIR stack for beads will be recorded!')
+		else:
+			self.mp.recordBeadsFlirStack = False
+			info('FLIR frames will be recorded!')			
+					
 	def setSlitWidth(self, slitWidth):  
 		'''Sets the slit width in pixel'''
 		if slitWidth < 1:
@@ -3854,16 +3883,16 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #			self.camFlir.waitForAcquisitionSeries(timeout = int(self.mp.flirTimeOut))
 
 		info('subsequent flir stack measurement starts now')	
-		self.mp.num_scan_x = 40 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
+		self.mp.num_scan_x = 64 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
 		
 		num_scan_y = int(self.mp.numFramesPerHolo)		
 		
 		if self.mp.record_BFP:
 			self.setFlirTriggerMode()
 			self.node_softwaretrigger_cmd = self.camFlir.grabImageOnTrigger()
-			self.mp.numFramesFlir = num_scan_y * (self.mp.num_scan_x) * len(self.measHoloCtrl.holograms)-1
+			self.mp.numFramesFlir = num_scan_y * (self.mp.num_scan_x) * len(self.measHoloCtrl.holograms)
 			self.camFlir.currentFlirBuffer = 0
-			self.mp.currentFlirFrame = 0
+			self.mp.currentFlirFrame = 1
 			self.camFlir.flirFrameBuffer = []
 			self.camFlir.numFlirBuffers = self.mp.numFramesFlir
 
@@ -3872,8 +3901,9 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 		#start storing fresh frames to RAM
 		self.mp.syncEventStackAcquired.clear()
-		self.storeFrameSeriesInRamAndDisk(self.mp.measMode + self.mp.fileNameSupplement)
 		self.mp.hdf5FilePrefix = strftime('%Y-%m-%d %H-%M-%S ')
+		self.storeFrameSeriesInRamAndDisk(self.mp.measMode + self.mp.fileNameSupplement)
+		
 		self.saveXMLfile(self.mp.numFrames, self.mp.deltaPos[0]*1E6, self.mp.measMode)
 		#check whether to abort measurement
 		if self.mp.abortMeasurement:
@@ -3903,7 +3933,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 		if self.mp.record_BFP:
 			self.mp.syncEventFlirStackAcquired.clear()
-			self.storeFlirStackInThread()
+			if self.mp.recordFlirAvgStack:
+				self.storeAveragedFlirStackInThread()
+#				self.storeI_krStackInThread()
+			elif self.mp.recordBeadsFlirStack:
+				self.storeBeadsFlirStackInThread()
+			else:
+				self.storeFlirStackInThread()
 
 		counter = 0
 		
@@ -4198,29 +4234,35 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 
 			
 		
-	def storeFlirStackInThread(self):
-		self.mp.storeFlirStackThread = thr.Thread(target=self._storeFlirStack)
-		self.mp.storeFlirStackThread.start()		
+	def storeBeadsFlirStackInThread(self):
+		self.mp.storeBeadsFlirStackInThread = thr.Thread(target=self._storeBeadsFlirStack)
+		self.mp.storeBeadsFlirStackInThread.start()		
 		
-	def _storeFlirStack(self):		
-		flirFrameShape = (self.camFlir.height, self.camFlir.width)
-		
-		current_time = strftime("%H-%M-%S", localtime())
-		filename = "Flir_stack_" + current_time
-				#prepare hdf5 file
-		self.mp.flirhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
-										flirFrameShape, dtype = N.uint16, \
-										complevel = self.mp.hdf5compLevel,
-										expectedrows=self.mp.numFramesFlir)
+#===============================================================================
+	def _storeBeadsFlirStack(self):		
+		"""
+		was used for bead experiments
+		"""
+		#=======================================================================
+		# flirFrameShape = (self.camFlir.height, self.camFlir.width)
+		# 
+		# current_time = strftime("%H-%M-%S", localtime())
+		# filename = "Flir_stack_" + current_time
+		#		#prepare hdf5 file
+		# self.mp.flirhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+		#								flirFrameShape, dtype = N.uint16, \
+		#								complevel = self.mp.hdf5compLevel,
+		#								expectedrows=self.mp.numFramesFlir)
+		#=======================================================================
 		
 #		num_gap_steps = int(round(50/self.mp.deltaPos[0]*10**6)) # 50 micron gap is required before next BFP-rings are recorded
 		num_gap_steps=int(round(50/(N.abs(self.mp.deltaPos[0])*1E6)))
 #		self.mp.flirStack = N.zeros((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
 #		self.mp.flirStack = N.empty((self.mp.writeChunksFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
-		self.mp.flirStack = N.zeros((self.mp.num_scan_x *5*int(self.mp.numFramesPerHolo//num_gap_steps + 1) , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		self.mp.flirStackBeads = N.zeros((self.mp.num_scan_x *5*int(self.mp.numFramesPerHolo//num_gap_steps + 1) , self.camFlir.height, self.camFlir.width), dtype='uint16')
 		
 		###################
-		toWrite = 0
+		toWrite = 1
 		i = 0
 #		info('self.mp.currentFlirFrame' + str(self.mp.currentFlirFrame))
 #		info('self.camFlir.currentFlirBuffer' + str(self.camFlir.currentFlirBuffer))
@@ -4239,7 +4281,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #				self.mp.flirStack[self.mp.currentFlirFrame, :, :]=frame2D
 
 				if self.mp.num_scan_x *num_gap_steps * i <= self.mp.currentFlirFrame <= self.mp.num_scan_x *num_gap_steps * i + self.mp.num_scan_x *5 - 1: 
-					self.mp.flirStack[toWrite, :, :]=frame2D
+					self.mp.flirStackBeads[toWrite, :, :]=frame2D
 					info('Ring # '+str(toWrite + 1)+' put in Flir Stack!!')
 					
 					toWrite += 1
@@ -4252,7 +4294,10 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			
 			if self.mp.currentFlirFrame == self.mp.numFramesFlir-1:
 				info('it is set')
+				self.mp.syncEventFlirInStack.set()
 				self.camFlir.acquisitionReadyEvent.set()	
+#===============================================================================
+				################################# ends here
 #				info('self.mp.currentFlirFrame1: ' +str(self.mp.currentFlirFrame))
 #===============================================================================
 #				if toWrite == self.mp.writeChunksFlir:
@@ -4294,7 +4339,252 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #		self.mp.flirhdf5Stack.append( self.mp.flirStack )
 #		self.mp.flirhdf5Stack.close()
 #		M.getApp().info("Measurement info: FLIR HDF5 stack closed!")
+
+	def storeFlirStackInThread(self):
+		self.mp.storeFlirStackThread = thr.Thread(target=self._storeFlirStack)
+		self.mp.storeFlirStackThread.start()		
+		
+	def _storeFlirStack(self):		
+		"""
+		generally used for organoid experiments
+		"""
+		#=======================================================================
+		# flirFrameShape = (self.camFlir.height, self.camFlir.width)
+		# 
+		# current_time = strftime("%H-%M-%S", localtime())
+		# filename = "Flir_stack_" + current_time
+		#		#prepare hdf5 file
+		# self.mp.flirhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+		#								flirFrameShape, dtype = N.uint16, \
+		#								complevel = self.mp.hdf5compLevel,
+		#								expectedrows=self.mp.numFramesFlir)
+		#=======================================================================
+		
+		self.mp.flirStack = N.zeros((self.mp.numFramesFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+#		self.mp.flirStack = N.empty((self.mp.writeChunksFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		###################
+#		info('self.mp.currentFlirFrame' + str(self.mp.currentFlirFrame))
+#		info('self.camFlir.currentFlirBuffer' + str(self.camFlir.currentFlirBuffer))
+		info('total no. of flir frames: '+ str(self.mp.numFramesFlir))
+		while self.mp.currentFlirFrame < self.mp.numFramesFlir - 1:
+			#sleep(self.camFluo.getReadoutTime()) # wait for the frame to be recorded before string to HDD
+#			info(self.mp.currentFlirFrame)
+			if self.mp.abortMeasurement:
+				break # if the flag was set no further frames are captured
+			
+			frame2D = self.camFlir.getDataFromSeries(self.mp.currentFlirFrame)
+			
+			if frame2D is not None:
+				self.mp.flirStack[self.mp.currentFlirFrame, :, :]=frame2D
+				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' put in Flir Stack!!')
+					
+				self.mp.currentFlirFrame += 1	
+				
+			if self.mp.currentFlirFrame == self.mp.numFramesFlir - 1:
+				info('it is set')
+				self.mp.syncEventFlirInStack.set()
+				self.camFlir.acquisitionReadyEvent.set()	
+
+	def storeAveragedFlirStackInThread(self):
+		self.mp.storeAveragedFlirStackThread = thr.Thread(target=self._storeAveragedFlirStack)
+		self.mp.storeAveragedFlirStackThread.start()
+		
+	def _storeAveragedFlirStack(self):		
+		"""
+		generally used for organoid experiments
+		"""
+
+		maxflirFrames = (self.mp.numFrames//self.mp.num_scan_x)*self.mp.num_scan_x*self.mp.num_scan_x
+		self.mp.flirStackAvg = N.zeros((self.mp.num_scan_x*self.mp.num_scan_x , self.camFlir.height, self.camFlir.width), dtype='uint32')
+		while True:
+			if self.mp.abortMeasurement:
+				break
+			
+			frame2D = self.camFlir.getDataFromSeries(self.mp.currentFlirFrame)
+			index = self.mp.currentFlirFrame%(self.mp.num_scan_x*self.mp.num_scan_x)
+
+			if frame2D is None:
+				continue
+				
+			if self.mp.currentFlirFrame < maxflirFrames:
+				self.mp.flirStackAvg[index, :, :] += frame2D
+				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' put in Flir Stack!!')
+			
+			self.mp.currentFlirFrame += 1
+				
+			if self.mp.currentFlirFrame == self.mp.numFramesFlir - 1:
+				info('it is set')
+				self.mp.syncEventFlirInStack.set()
+				self.camFlir.acquisitionReadyEvent.set()
+				break
+			
+	def calcBFP_ringCenter(self):
+		'''calculates center array of shape [self.mp.num_scan_x,2]
+		'''
+		self.mp.BFPcenterArray = N.zeros((self.mp.num_scan_x , 2))
+		self.mp.BFPradiusArray = N.zeros(self.mp.num_scan_x)
+		self.mp.distance_from_center = N.zeros((self.mp.num_scan_x, self.camFlir.height, self.camFlir.width))
+		x, y = N.indices((self.camFlir.height, self.camFlir.width))
+		
+		for ring in range(self.mp.num_scan_x):
+			image = self.mp.flirStackForCenter[ring,:,:]
+			flatfieldCorrected_alignedRing = flatfieldCorrection(image, 80)
+			frameMask = flatfieldCorrected_alignedRing > self.autoAlignRingPar["ringThreshold"] * N.max(flatfieldCorrected_alignedRing)
+			ptList = N.where(frameMask != 0)
+			
+			[z, a, _, _] = fitEllipse.fitellipse(ptList, 'linear', constraint = 'circle')
+			info(z)
+			self.mp.BFPcenterArray[ring,:] = z
+			self.mp.BFPradiusArray[ring] = a
+			self.mp.distance_from_center[ring,:] = N.sqrt((x - z[0]) ** 2 + (y - z[1]) ** 2)
+			
+	def storeI_krStackInThread(self):
+		''' currently unused but could be used to directly record I_kr without recording bulky ring images
+		'''
+		self.mp.storeI_krStackThread = thr.Thread(target=self._storeI_krStack)
+		self.mp.storeI_krStackThread.start()	
+						
+	def _storeI_krStack(self):
+		"""
+		generally used for organoid experiments where it's impossible to store over 200GB data in ram
+		"""
+
+		#=======================================================================
+		# flirFrameShape = (self.camFlir.height, self.camFlir.width)
+		# 
+		# current_time = strftime("%H-%M-%S", localtime())
+		# filename = "Flir_stack_" + current_time
+		#	#prepare hdf5 file
+		# self.mp.I_krhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+		#							flirFrameShape, dtype = N.uint16, \
+		#							complevel = self.mp.hdf5compLevel,
+		#							expectedrows=self.mp.numFramesFlir)
+		#=======================================================================
+
+		radii = N.arange(1, self.camFlir.width // 2 - 30)
+		self.mp.I_krStack = N.zeros((1, self.mp.numFramesFlir , len(radii)), dtype='uint16')
+		
+#		self.mp.flirStack = N.empty((self.mp.writeChunksFlir , self.camFlir.height, self.camFlir.width), dtype='uint16')
+		###################
+#		info('self.mp.currentFlirFrame' + str(self.mp.currentFlirFrame))
+#		info('self.camFlir.currentFlirBuffer' + str(self.camFlir.currentFlirBuffer))
+		info('total no. of flir frames: '+ str(self.mp.numFramesFlir))
+		while self.mp.currentFlirFrame < self.mp.numFramesFlir - 1:
+			#sleep(self.camFluo.getReadoutTime()) # wait for the frame to be recorded before string to HDD
+#			info(self.mp.currentFlirFrame)
+			if self.mp.abortMeasurement:
+				break # if the flag was set no further frames are captured
+			
+			frame2D = self.camFlir.getDataFromSeries(self.mp.currentFlirFrame)
 	
+			if frame2D is not None:
+				distance_from_center = self.mp.distance_from_center[self.mp.currentFlirFrame%self.mp.num_scan_x,...]
+				I_kr_mask = (distance_from_center[..., None] >= radii - 0.5) & (distance_from_center[..., None] < radii + 0.5)
+				circle_sums = N.einsum('ij,ijr->r', frame2D, I_kr_mask)
+				
+				self.mp.I_krStack[0, self.mp.currentFlirFrame, :] = circle_sums
+				info('Ring # '+str(self.mp.currentFlirFrame + 1)+' put in Flir Stack!!')
+					
+				self.mp.currentFlirFrame += 1	
+				
+			if self.mp.currentFlirFrame == self.mp.numFramesFlir - 1:
+				info('it is set')
+				self.mp.syncEventFlirInStack.set()
+				self.camFlir.acquisitionReadyEvent.set()	
+				
+#===============================================================================
+#	def saveFlirHdf5Stack(self):
+#		'''
+#		for saving flirStack in chunks; number of chunks = self.mp.num_scan_x
+#		each chunk will have self.mp.num_scan_y + 1 images
+#		'''
+#		flirFrameShape = (self.camFlir.height, self.camFlir.width)
+#		numFrameChunksFlir = int(self.mp.numFramesFlir/self.mp.num_scan_x)
+#		for row in range(self.mp.num_scan_x):
+#			info('wait! saving hdf5 file for row #'+str(row+1))
+#			current_time = strftime("%H-%M-%S", localtime())
+#			filename = "Flir_stack_" +str(row+1)+"_"+ current_time
+#					#prepare hdf5 file
+#			self.mp.flirhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+#											flirFrameShape, dtype = N.uint16, \
+#											complevel = self.mp.hdf5compLevel,
+#											expectedrows=numFrameChunksFlir)
+#		
+#			slices = range(row, self.mp.flirStack.shape[0], 64)
+# #			new_image_stack = self.mp.flirStack[:, :, slices]
+#			self.mp.flirhdf5Stack.append(N.array(self.mp.flirStack[slices, :, :]))
+#			
+#			self.mp.flirhdf5Stack.close()
+#			
+#			if row == self.mp.num_scan_x - 1:
+#				self.mp.syncEventFlirStackAcquired.set()
+#===============================================================================
+
+	def saveFlirHdf5Stack(self):
+		
+		current_time = strftime("%H-%M-%S", localtime())
+		
+		if self.mp.recordFlirAvgStack:
+#			flirFrameShape = (self.mp.numFramesFlir, self.camFlir.width // 2 - 31)
+#			info('wait! saving I_kr hdf5 file')
+#			filename = "I_kr_stack_" + current_time
+#			#prepare hdf5 file
+#			self.mp.I_krhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+#											flirFrameShape, dtype = N.uint16, \
+#											complevel = self.mp.hdf5compLevel,
+#											expectedrows=1)
+#		
+#			self.mp.I_krhdf5Stack.append(self.mp.I_krStack)
+#			
+#			self.mp.I_krhdf5Stack.close()
+			flirFrameShape = (self.camFlir.height, self.camFlir.width)
+			info('wait! saving Avg Flir hdf5 file')
+			filename = "Avg_Flir_stack_" + current_time
+			#prepare hdf5 file
+			self.mp.I_krhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+											flirFrameShape, dtype = N.uint16, \
+											complevel = self.mp.hdf5compLevel,
+											expectedrows=self.mp.num_scan_x*self.mp.num_scan_x)
+		
+			self.mp.I_krhdf5Stack.append(self.mp.flirStackAvg)
+			
+			self.mp.I_krhdf5Stack.close()
+		
+		elif self.mp.recordBeadsFlirStack:
+			flirFrameShape = (self.camFlir.height, self.camFlir.width)
+			info('wait! saving beads flir hdf5 file')
+			filename = "Beads_Flir_stack_" + current_time
+#			# for center detection slice a few frames from flirStack
+#			self.mp.flirStackForCenter = self.mp.flirStack[self.mp.num_scan_x:2*self.mp.num_scan_x, :, :] 
+			#prepare hdf5 file
+			self.mp.beadsFlirhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+											flirFrameShape, dtype = N.uint16, \
+											complevel = self.mp.hdf5compLevel,
+											expectedrows=self.mp.numFramesFlir)
+		
+			self.mp.beadsFlirhdf5Stack.append(self.mp.flirStackBeads)
+			
+			self.mp.beadsFlirhdf5Stack.close()			
+		else:
+			flirFrameShape = (self.camFlir.height, self.camFlir.width)
+			info('wait! saving ring hdf5 file')
+			filename = "Flir_stack_" + current_time
+#			# for center detection slice a few frames from flirStack
+#			self.mp.flirStackForCenter = self.mp.flirStack[self.mp.num_scan_x:2*self.mp.num_scan_x, :, :] 
+			#prepare hdf5 file
+			self.mp.flirhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
+											flirFrameShape, dtype = N.uint16, \
+											complevel = self.mp.hdf5compLevel,
+											expectedrows=self.mp.numFramesFlir)
+		
+			self.mp.flirhdf5Stack.append(self.mp.flirStack)
+			
+			self.mp.flirhdf5Stack.close()
+			
+#			self.calcBFP_ringCenter()
+							
+		self.mp.syncEventFlirStackAcquired.set()
+						
 	def startAreaMode(self):
 		self.mp.measThread = thr.Thread(target=self._startAreaMode)
 		self.mp.measThread.start()
@@ -5976,11 +6266,15 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		M.getApp().info("Measurement info: HDF5 stack closed!")
 		
 		if self.mp.record_BFP:
-			self.mp.flirhdf5Stack.append( self.mp.flirStack )
-			self.mp.syncEventFlirStackAcquired.set()
-			self.mp.flirhdf5Stack.close()
+			self.mp.syncEventFlirInStack.wait()
+#			self.mp.flirhdf5Stack.append( self.mp.flirStack )
+			self.saveFlirHdf5Stack()
+#			self.mp.syncEventFlirStackAcquired.set()
+#			self.mp.flirhdf5Stack.close()
+			self.mp.syncEventFlirInStack.clear()
 		
 			M.getApp().info("Measurement info: FLIR HDF5 stack closed!")
+			
 		os.chdir(oldDir)
 
 	def calcAnaOutDataLightSheet(self):

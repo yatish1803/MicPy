@@ -1514,6 +1514,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.tc_flirCamExp = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_flirCamExp, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+		
+		self.cb_recordFlirAvg = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Record flir_avg", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer61211.Add( self.cb_recordFlirAvg, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+		self.cb_recordBeadsFlirStack = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Record for beads", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer61211.Add( self.cb_recordBeadsFlirStack, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		########
 		#edit on 16.11.23
 		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
@@ -1919,6 +1925,8 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 #		self.tc_flirCamExp.Bind( wx.EVT_KILL_FOCUS, self.onFlirCamExp )
 		self.tc_flirCamExp.Bind( wx.EVT_TEXT_ENTER, self.onFlirCamExp )
 		self.cb_useFlir.Bind( wx.EVT_CHECKBOX, self.onUseFlir )
+		self.cb_recordFlirAvg.Bind( wx.EVT_CHECKBOX, self.onRecordFlirAvg )
+		self.cb_recordBeadsFlirStack.Bind( wx.EVT_CHECKBOX, self.onRecordBeadsFlirStack )
 		self.rb_FlirTrigger.Bind( wx.EVT_RADIOBOX, self.onReadFlirTrigger )
 #		self.r_flirSwTrigger.Bind( wx.EVT_RADIOBUTTON, self.onReadSwTrigger )
 #		self.r_flirHwTrigger.Bind( wx.EVT_RADIOBUTTON, self.onReadHwTrigger )
@@ -2415,6 +2423,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		event.Skip()
 		
 	def onUseFlir(self, event):
+		event.Skip()
+		
+	def onRecordFlirAvg(self, event):
+		event.Skip()
+		
+	def onRecordBeadsFlirStack(self, event):
 		event.Skip()
 	#edited 16.11.23
 	def onNumStacks( self, event ):

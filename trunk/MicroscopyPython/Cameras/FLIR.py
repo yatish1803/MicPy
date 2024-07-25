@@ -159,6 +159,7 @@ class FLIRCam(Camera):
         self.defineCamera()
         self.open()
         self.setExposureTime(self.expTime)
+        self.setBitDepth('Mono8')
         self.setBitDepth()
         self.setBufferHandling()
         self.setAOI(self.region)
@@ -966,7 +967,7 @@ class FLIRCam(Camera):
         info('in checkAcquisitionSeriesReady')
         info(N.shape(self._getData(timeout)))
         info(self.currentFlirBuffer , self.numFlirBuffers)
-        while self.currentFlirBuffer < self.numFlirBuffers:
+        while self.currentFlirBuffer < self.numFlirBuffers - 1:
             
             self.flirFrameBuffer.append(self._getData(timeout))
             self.currentFlirBuffer += 1
@@ -987,10 +988,13 @@ class FLIRCam(Camera):
         if frameNo >= self.currentFlirBuffer:
 #            info(frameNo, self.currentFlirBuffer)
             return None 
-                   
-#        return self.flirFrameBuffer[frameNo] # .copy()
-#        return deque(self.flirFrameBuffer).popleft()
-        return self.flirFrameBuffer.pop(0)
+        try:
+            item = self.flirFrameBuffer.pop(0)
+            # Process the item
+        except IndexError:
+            # Handle the exception, e.g., log the error or take alternative action
+            print("flirFrameBuffer is empty. No item to pop.")
+        return item
             
             
 class WaitForAcquisitionSeriesThread(threading.Thread):

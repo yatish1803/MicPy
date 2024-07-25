@@ -44,6 +44,16 @@ def removeOutliers(image, size, threshold, mode = 'hot'):
 		print 'unknown mode'
 	return finalImage
 
+def flatfieldCorrection(A, sigma):
+	# Calculate shading using Gaussian filter
+	shading = ndimage.gaussian_filter(A, sigma=sigma, mode='nearest')
+	
+	# Calculate mean value ignoring NaNs	
+	# Perform flatfield correction
+	B = A * N.nanmean(A) / shading
+	
+	return B
+
 def getContrast(image):
 	"""Calculates the contrast of an image. More precise but slower than 
 	'getContrastFast'
