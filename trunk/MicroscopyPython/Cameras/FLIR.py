@@ -159,7 +159,7 @@ class FLIRCam(Camera):
         self.defineCamera()
         self.open()
         self.setExposureTime(self.expTime)
-        self.setBitDepth('Mono8')
+#        self.setBitDepth('Mono8')
         self.setBitDepth()
         self.setBufferHandling()
         self.setAOI(self.region)
@@ -353,7 +353,7 @@ class FLIRCam(Camera):
         self.setAOI(region)
         self.startAcquisition()
     
-    def setBitDepth(self, depth='Mono12'):
+    def setBitDepth(self, depth='Mono16'):
         """
         Changes pixel depth. 
         Pixel depth between 6 and 16 possible (default 12). 

@@ -525,6 +525,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.repeatFlirFlag = True
 			self.record_BFP = False
 			self.recordFlirAvgStack = False
+			self.recordBeadsFlirStack = False
 			self.measFanSpeed = "Off"   # Andor Neo Only
 			self.oldFanSpeed = "On"		# Andor Neo Only
 			self.fanAdaptTime = 2		# wait for fanSpeed to settle. Andor Neo Only
@@ -4395,13 +4396,14 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 
 		maxflirFrames = (self.mp.numFrames//self.mp.num_scan_x)*self.mp.num_scan_x*self.mp.num_scan_x
+		factor = (self.mp.numFrames//self.mp.num_scan_x)*self.mp.num_scan_x # number of frames per column of 64x64
 		self.mp.flirStackAvg = N.zeros((self.mp.num_scan_x*self.mp.num_scan_x , self.camFlir.height, self.camFlir.width), dtype='uint32')
 		while True:
 			if self.mp.abortMeasurement:
 				break
 			
 			frame2D = self.camFlir.getDataFromSeries(self.mp.currentFlirFrame)
-			index = self.mp.currentFlirFrame%(self.mp.num_scan_x*self.mp.num_scan_x)
+			index = self.mp.num_scan_x*(self.mp.currentFlirFrame//factor) + (self.mp.currentFlirFrame%self.mp.num_scan_x)
 
 			if frame2D is None:
 				continue
@@ -4537,12 +4539,13 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #			self.mp.I_krhdf5Stack.append(self.mp.I_krStack)
 #			
 #			self.mp.I_krhdf5Stack.close()
+#			num_avg_frames = N.float16(self.mp.numFrames//self.mp.num_scan_x)
 			flirFrameShape = (self.camFlir.height, self.camFlir.width)
 			info('wait! saving Avg Flir hdf5 file')
 			filename = "Avg_Flir_stack_" + current_time
 			#prepare hdf5 file
 			self.mp.I_krhdf5Stack = HDF5ImageStack.HDF5ImageStack(filename, \
-											flirFrameShape, dtype = N.uint16, \
+											flirFrameShape, dtype = N.uint32, \
 											complevel = self.mp.hdf5compLevel,
 											expectedrows=self.mp.num_scan_x*self.mp.num_scan_x)
 		
