@@ -3454,6 +3454,11 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.NIDAQSwitchArray.switchOn(relay2Pin, False)
 			self.NIDAQSwitchArray.switchOn(relay1Pin, True)
 			sleep(35)
+		elif self.mp.numCycles == -1:
+			info('Filling sample chamber. Wait!')
+			self.NIDAQSwitchArray.switchOn(relay2Pin, True)
+			self.NIDAQSwitchArray.switchOn(relay1Pin, False)
+			sleep(28)
 		else:
 			for _ in range(self.mp.numCycles):
 				info('Cleaning cycle # : '+ str(_+1)+'/'+str(self.mp.numCycles))
@@ -3884,7 +3889,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 #			self.camFlir.waitForAcquisitionSeries(timeout = int(self.mp.flirTimeOut))
 
 		info('subsequent flir stack measurement starts now')	
-		self.mp.num_scan_x = 64 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
+		self.mp.num_scan_x = 128 #int(self.camFluo.chipSize[0]/self.mp.slitWidth) # due to 390rings/6planes=65
 		
 		num_scan_y = int(self.mp.numFramesPerHolo)		
 		
@@ -4394,16 +4399,20 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 		"""
 		generally used for organoid experiments
 		"""
-
-		maxflirFrames = (self.mp.numFrames//self.mp.num_scan_x)*self.mp.num_scan_x*self.mp.num_scan_x
-		factor = (self.mp.numFrames//self.mp.num_scan_x)*self.mp.num_scan_x # number of frames per column of 64x64
-		self.mp.flirStackAvg = N.zeros((self.mp.num_scan_x*self.mp.num_scan_x , self.camFlir.height, self.camFlir.width), dtype='uint32')
+		map_pixels_x = 64
+		map_pixels_y = 64
+		maxflirFrames = (self.mp.numFrames//map_pixels_y)*self.mp.num_scan_x*map_pixels_y
+		factor = (self.mp.numFrames//map_pixels_y)*self.mp.num_scan_x # number of frames per column of 64x64
+		info('factor = '+str(factor))
+		grouping_factor_x = self.mp.num_scan_x//map_pixels_x
+		info('grouping_factor_x = '+str(grouping_factor_x))
+		self.mp.flirStackAvg = N.zeros((map_pixels_x*map_pixels_y , self.camFlir.height, self.camFlir.width), dtype='uint32')
 		while True:
 			if self.mp.abortMeasurement:
 				break
 			
 			frame2D = self.camFlir.getDataFromSeries(self.mp.currentFlirFrame)
-			index = self.mp.num_scan_x*(self.mp.currentFlirFrame//factor) + (self.mp.currentFlirFrame%self.mp.num_scan_x)
+			index = map_pixels_x*(self.mp.currentFlirFrame//factor) + (self.mp.currentFlirFrame%self.mp.num_scan_x)//grouping_factor_x
 
 			if frame2D is None:
 				continue
@@ -6352,7 +6361,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			self.mp.sampleNumberFlirScanPiece = int(self.mp.sampleNumberScan // self.mp.num_scan_x)
 			self.mp.sampleNumberFlirRemaining = int(self.mp.sampleNumberScan % self.mp.num_scan_x)
 			
-			self.mp.timeFlirHigh = 0.5E-3 # 1 ms of trigger signal high
+			self.mp.timeFlirHigh = 0.2E-3 # 1 ms of trigger signal high
 			
 #			self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.anaOut.getSampleRate()))
 			self.mp.sampleNumberFlirHigh = int(N.round(self.mp.timeFlirHigh * self.mp.sampleRateOut))
