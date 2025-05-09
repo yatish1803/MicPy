@@ -16,7 +16,7 @@ import wx
 class _Sted2PMiserbControlWindow ( wx.Frame ):
 	
 	def __init__( self, parent ):
-		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"STED-MISERB Control Window", pos = wx.DefaultPosition, size = wx.Size( 700,600 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
+		wx.Frame.__init__ ( self, parent, id = wx.ID_ANY, title = u"LSFM Control Window", pos = wx.DefaultPosition, size = wx.Size( 700,600 ), style = wx.CAPTION|wx.MINIMIZE_BOX|wx.SYSTEM_MENU|wx.TAB_TRAVERSAL )
 		
 		self.SetSizeHintsSz( wx.Size( 780,580 ), wx.Size( 780,-1 ) )
 		
@@ -1272,7 +1272,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.m_staticline2123 = wx.StaticLine( self.smMeasCtrl, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.LI_HORIZONTAL )
 		fgSizer18.Add( self.m_staticline2123, 0, wx.BOTTOM|wx.EXPAND|wx.TOP, 5 )
 		
-		self.m_staticText144 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Stage Control", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText144 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Translation Stage Control", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText144.Wrap( -1 )
 		self.m_staticText144.SetFont( wx.Font( wx.NORMAL_FONT.GetPointSize(), 70, 90, 92, False, wx.EmptyString ) )
 		
@@ -1366,81 +1366,81 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.m_staticline21231 = wx.StaticLine( self.smMeasCtrl, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.LI_HORIZONTAL )
 		fgSizer18.Add( self.m_staticline21231, 0, wx.BOTTOM|wx.EXPAND|wx.TOP, 5 )
 		
-		self.m_staticText1441 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Galvo Control", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText1441.Wrap( -1 )
-		self.m_staticText1441.SetFont( wx.Font( wx.NORMAL_FONT.GetPointSize(), 70, 90, 92, False, wx.EmptyString ) )
-		
-		fgSizer18.Add( self.m_staticText1441, 0, wx.ALL, 5 )
-		
+#		self.m_staticText1441 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Galvo Control", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText1441.Wrap( -1 )
+#		self.m_staticText1441.SetFont( wx.Font( wx.NORMAL_FONT.GetPointSize(), 70, 90, 92, False, wx.EmptyString ) )
+#		
+#		fgSizer18.Add( self.m_staticText1441, 0, wx.ALL, 5 )
+#		
 		fgSizer6121 = wx.FlexGridSizer( 2, 6, 0, 0 )
 		fgSizer6121.SetFlexibleDirection( wx.BOTH )
 		fgSizer6121.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
-		
-		self.m_staticText1041 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Start (µm)", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
-		self.m_staticText1041.Wrap( -1 )
-		fgSizer6121.Add( self.m_staticText1041, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
-		
-		self.tc_galvoStart = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
-		fgSizer6121.Add( self.tc_galvoStart, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
-		
-		self.b_galvoTakeStart = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Start", wx.DefaultPosition, wx.DefaultSize, 0 )
-		fgSizer6121.Add( self.b_galvoTakeStart, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
-		
-		self.m_staticText85 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Step Width (µm)", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText85.Wrap( -1 )
-		fgSizer6121.Add( self.m_staticText85, 0, wx.ALL, 5 )
-		
-		self.tc_galvoDeltaSteps = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_PROCESS_ENTER )
-		fgSizer6121.Add( self.tc_galvoDeltaSteps, 0, wx.ALL, 0 )
-		
-		
-		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
-		
-		self.m_staticText1051 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Stop (µm)", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
-		self.m_staticText1051.Wrap( -1 )
-		fgSizer6121.Add( self.m_staticText1051, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
-		
-		self.tc_galvoStop = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
-		fgSizer6121.Add( self.tc_galvoStop, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
-		
-		self.b_galvoTakeStop = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Stop", wx.DefaultPosition, wx.DefaultSize, 0 )
-		fgSizer6121.Add( self.b_galvoTakeStop, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
-		
-		self.m_staticText126 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Beams / Image", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText126.Wrap( -1 )
-		fgSizer6121.Add( self.m_staticText126, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
-		
-		self.tc_galvoBPI = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_PROCESS_ENTER )
-		fgSizer6121.Add( self.tc_galvoBPI, 0, wx.ALL, 0 )
-		
-		
-		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
-		
-		
-		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
-		
-		self.m_staticText86 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Images / Plane", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText86.Wrap( -1 )
-		fgSizer6121.Add( self.m_staticText86, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
-		
-		self.tc_galvoIPP = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_READONLY )
-		self.tc_galvoIPP.SetBackgroundColour( wx.SystemSettings.GetColour( wx.SYS_COLOUR_ACTIVEBORDER ) )
-		
-		fgSizer6121.Add( self.tc_galvoIPP, 0, wx.ALIGN_CENTER|wx.BOTTOM|wx.TOP, 5 )
-		
-		self.m_staticText87 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Beam Gap (µm)", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText87.Wrap( -1 )
-		fgSizer6121.Add( self.m_staticText87, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
-		
-		self.tc_galvoDeltaBeams = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_READONLY )
-		self.tc_galvoDeltaBeams.SetBackgroundColour( wx.SystemSettings.GetColour( wx.SYS_COLOUR_ACTIVEBORDER ) )
-		
-		fgSizer6121.Add( self.tc_galvoDeltaBeams, 0, wx.BOTTOM|wx.TOP, 5 )
-		
-		fgSizer18.Add( fgSizer6121, 1, wx.EXPAND, 5 )
-		
-		self.m_staticline21232 = wx.StaticLine( self.smMeasCtrl, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.LI_HORIZONTAL )
-		fgSizer18.Add( self.m_staticline21232, 0, wx.BOTTOM|wx.EXPAND|wx.TOP, 5 )
+#		
+#		self.m_staticText1041 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Start (µm)", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
+#		self.m_staticText1041.Wrap( -1 )
+#		fgSizer6121.Add( self.m_staticText1041, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
+#		
+#		self.tc_galvoStart = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
+#		fgSizer6121.Add( self.tc_galvoStart, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+#		
+#		self.b_galvoTakeStart = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Start", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		fgSizer6121.Add( self.b_galvoTakeStart, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
+#		
+#		self.m_staticText85 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Step Width (µm)", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText85.Wrap( -1 )
+#		fgSizer6121.Add( self.m_staticText85, 0, wx.ALL, 5 )
+#		
+#		self.tc_galvoDeltaSteps = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_PROCESS_ENTER )
+#		fgSizer6121.Add( self.tc_galvoDeltaSteps, 0, wx.ALL, 0 )
+#		
+#		
+#		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
+#		
+#		self.m_staticText1051 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Stop (µm)", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
+#		self.m_staticText1051.Wrap( -1 )
+#		fgSizer6121.Add( self.m_staticText1051, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
+#		
+#		self.tc_galvoStop = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
+#		fgSizer6121.Add( self.tc_galvoStop, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+#		
+#		self.b_galvoTakeStop = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Stop", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		fgSizer6121.Add( self.b_galvoTakeStop, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
+#		
+#		self.m_staticText126 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Beams / Image", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText126.Wrap( -1 )
+#		fgSizer6121.Add( self.m_staticText126, 0, wx.ALIGN_CENTER|wx.LEFT|wx.RIGHT, 5 )
+#		
+#		self.tc_galvoBPI = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_PROCESS_ENTER )
+#		fgSizer6121.Add( self.tc_galvoBPI, 0, wx.ALL, 0 )
+#		
+#		
+#		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
+#		
+#		
+#		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
+#		
+#		self.m_staticText86 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Images / Plane", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText86.Wrap( -1 )
+#		fgSizer6121.Add( self.m_staticText86, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+#		
+#		self.tc_galvoIPP = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_READONLY )
+#		self.tc_galvoIPP.SetBackgroundColour( wx.SystemSettings.GetColour( wx.SYS_COLOUR_ACTIVEBORDER ) )
+#		
+#		fgSizer6121.Add( self.tc_galvoIPP, 0, wx.ALIGN_CENTER|wx.BOTTOM|wx.TOP, 5 )
+#		
+#		self.m_staticText87 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Beam Gap (µm)", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText87.Wrap( -1 )
+#		fgSizer6121.Add( self.m_staticText87, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+#		
+#		self.tc_galvoDeltaBeams = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 60,-1 ), wx.TE_READONLY )
+#		self.tc_galvoDeltaBeams.SetBackgroundColour( wx.SystemSettings.GetColour( wx.SYS_COLOUR_ACTIVEBORDER ) )
+#		
+#		fgSizer6121.Add( self.tc_galvoDeltaBeams, 0, wx.BOTTOM|wx.TOP, 5 )
+#		
+#		fgSizer18.Add( fgSizer6121, 1, wx.EXPAND, 5 )
+#		
+#		self.m_staticline21232 = wx.StaticLine( self.smMeasCtrl, wx.ID_ANY, wx.DefaultPosition, wx.DefaultSize, wx.LI_HORIZONTAL )
+#		fgSizer18.Add( self.m_staticline21232, 0, wx.BOTTOM|wx.EXPAND|wx.TOP, 5 )
 		
 		self.m_staticText14411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Camera and Laser Control", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText14411.Wrap( -1 )
@@ -1448,28 +1448,47 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		fgSizer18.Add( self.m_staticText14411, 0, wx.ALL, 5 )
 		
-		fgSizer61211 = wx.FlexGridSizer( 4, 5, 0, 0 )
+		fgSizer61211 = wx.FlexGridSizer( 4, 4, 0, 0 )
 		fgSizer61211.SetFlexibleDirection( wx.BOTH )
 		fgSizer61211.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
 		
-		self.m_staticText10411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_expF (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText10411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_Exp-488nm (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText10411.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText10411, 0, wx.ALL, 5 )
 		
 		self.tc_fluoCamExpF = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_fluoCamExpF, 0, wx.ALL, 0 )
 		
-		self.m_staticText104111 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_expS (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText104111 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_Exp-592nm (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText104111.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText104111, 0, wx.ALL, 5 )
 		
 		self.tc_fluoCamExpS = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_fluoCamExpS, 0, wx.ALL, 0 )
 		
-		self.cb_measUseExc = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Exc.", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText15411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Slit-width (px)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText15411.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText15411, 0, wx.ALL, 5 )
+
+		self.tc_slitWidth = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer61211.Add( self.tc_slitWidth, 0, wx.ALL, 5 )
+		
+		self.m_staticText15411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
+		self.m_staticText15411.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText15411, 0, wx.ALL, 5 )
+
+		self.m_staticText15411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
+		self.m_staticText15411.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText15411, 0, wx.ALL, 5 )
+		
+#		self.m_staticText104111 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText104111.Wrap( -1 )
+#		fgSizer61211.Add( self.m_staticText104111, 0, wx.ALL, 5 )
+		
+		self.cb_measUseExc = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use 488nm Laser", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_measUseExc, 0, wx.ALL, 5 )
 		
-		self.m_staticText138 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"P (mW)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText138 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Power-488nm (mW)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText138.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText138, 0, wx.ALL, 5 )
 		
@@ -1479,21 +1498,16 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_excTakePower = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Power", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.b_excTakePower, 0, wx.LEFT|wx.RIGHT, 5 )
 		
-		self.m_staticText15411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"slit width", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
-		self.m_staticText15411.Wrap( -1 )
-		fgSizer61211.Add( self.m_staticText15411, 0, wx.ALL, 5 )
+
 		
-		self.tc_slitWidth = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
-		fgSizer61211.Add( self.tc_slitWidth, 0, wx.ALL, 5 )
+#		self.m_staticText1391 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"For 592nm laser:", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText1391.Wrap( -1 )
+#		fgSizer61211.Add( self.m_staticText1391, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
 		
-		self.m_staticText1391 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"For second laser:", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText1391.Wrap( -1 )
-		fgSizer61211.Add( self.m_staticText1391, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
-		
-		self.cb_measUseSTED = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use STED", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.cb_measUseSTED = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use 592nm Laser", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_measUseSTED, 0, wx.ALL, 5 )
 		
-		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"P (mW)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Power-592nm (mW)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText139.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
 		
@@ -1503,9 +1517,12 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.b_stedTakePower = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Take Power", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.b_stedTakePower, 0, wx.LEFT|wx.RIGHT, 5 )
 		#edit on 19.04.23
-		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
+#		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
-		self.cb_useFlir = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
+		fgSizer61211.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+		self.cb_useFlir = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_Exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_useFlir, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 #		self.m_staticText10412 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
@@ -1514,17 +1531,34 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.tc_flirCamExp = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_flirCamExp, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+
+		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText139.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
+
+#		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		self.m_staticText139.Wrap( -1 )
+#		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
 		
-		self.cb_recordFlirAvg = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Record flir_avg", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Choose experiment:", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText139.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
+		
+		self.cb_recordFlirAvg = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR-64x64", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_recordFlirAvg, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
-		self.cb_recordBeadsFlirStack = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Record for beads", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.cb_recordBeadsFlirStack = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR-12-Pos", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_recordBeadsFlirStack, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText139.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
+		
 		########
 		#edit on 16.11.23
 		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
-		self.m_staticText1042 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Stacks#", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText1042 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Number of Time-stacks", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText1042.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText1042, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
@@ -1534,8 +1568,8 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.cb_CoboltAnaMod = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Laser Analog Mod", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_CoboltAnaMod, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
-		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
-		fgSizer61211.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+#		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
+#		fgSizer61211.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
 		fgSizer61211.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
@@ -1557,7 +1591,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.r_measLightSheet = wx.RadioButton( self.smMeasCtrl, wx.ID_ANY, u"Light Sheet", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.r_measLightSheet.SetValue( True ) 
 		fgSizer29.Add( self.r_measLightSheet, 0, wx.ALL, 5 )
-				
+		
 		self.b_measStart = wx.Button( self.smMeasCtrl, wx.ID_ANY, u"Start", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer29.Add( self.b_measStart, 0, wx.LEFT|wx.RIGHT, 5 )
 		
@@ -1906,16 +1940,16 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_stageDeltaZ.Bind( wx.EVT_TEXT_ENTER, self.onStageDelta )
 		self.tc_stageSteps.Bind( wx.EVT_KILL_FOCUS, self.onStageSteps )
 		self.tc_stageSteps.Bind( wx.EVT_TEXT_ENTER, self.onStageSteps )
-		self.tc_galvoStart.Bind( wx.EVT_KILL_FOCUS, self.onGalvoStart )
-		self.tc_galvoStart.Bind( wx.EVT_TEXT_ENTER, self.onGalvoStart )
-		self.b_galvoTakeStart.Bind( wx.EVT_BUTTON, self.onGalvoTakeStart )
-		self.tc_galvoDeltaSteps.Bind( wx.EVT_KILL_FOCUS, self.onGalvoDeltaSteps )
-		self.tc_galvoDeltaSteps.Bind( wx.EVT_TEXT_ENTER, self.onGalvoDeltaSteps )
-		self.tc_galvoStop.Bind( wx.EVT_KILL_FOCUS, self.onGalvoStop )
-		self.tc_galvoStop.Bind( wx.EVT_TEXT_ENTER, self.onGalvoStop )
-		self.b_galvoTakeStop.Bind( wx.EVT_BUTTON, self.onGalvoTakeStop )
-		self.tc_galvoBPI.Bind( wx.EVT_KILL_FOCUS, self.onGalvoBPI )
-		self.tc_galvoBPI.Bind( wx.EVT_TEXT_ENTER, self.onGalvoBPI )
+#		self.tc_galvoStart.Bind( wx.EVT_KILL_FOCUS, self.onGalvoStart )
+#		self.tc_galvoStart.Bind( wx.EVT_TEXT_ENTER, self.onGalvoStart )
+#		self.b_galvoTakeStart.Bind( wx.EVT_BUTTON, self.onGalvoTakeStart )
+#		self.tc_galvoDeltaSteps.Bind( wx.EVT_KILL_FOCUS, self.onGalvoDeltaSteps )
+#		self.tc_galvoDeltaSteps.Bind( wx.EVT_TEXT_ENTER, self.onGalvoDeltaSteps )
+#		self.tc_galvoStop.Bind( wx.EVT_KILL_FOCUS, self.onGalvoStop )
+#		self.tc_galvoStop.Bind( wx.EVT_TEXT_ENTER, self.onGalvoStop )
+#		self.b_galvoTakeStop.Bind( wx.EVT_BUTTON, self.onGalvoTakeStop )
+#		self.tc_galvoBPI.Bind( wx.EVT_KILL_FOCUS, self.onGalvoBPI )
+#		self.tc_galvoBPI.Bind( wx.EVT_TEXT_ENTER, self.onGalvoBPI )
 		self.tc_fluoCamExpF.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExpF )
 		self.tc_fluoCamExpF.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExpF )
 		

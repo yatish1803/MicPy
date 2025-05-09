@@ -856,35 +856,35 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		self.mic.getMeasStagePos('stop')
 		
 		
-	def onGalvoStart(self, event):
-		try: 
-			self.mic.setMeasPar( 'galvoStart', [float(self.tc_galvoStart.GetValue())*1E-6] )
-		except ValueError:
-			self.update('Measurement')
-			
-	def onGalvoStop(self, event):
-		try: 
-			self.mic.setMeasPar( 'galvoStop', [float(self.tc_galvoStop.GetValue())*1E-6] )
-		except ValueError:
-			self.update('Measurement')
-	
-	def onGalvoTakeStart(self, event):
-		self.mic.getMeasGalvoPos('start')
-		
-	def onGalvoTakeStop(self, event):
-		self.mic.getMeasGalvoPos('stop')
-		
-	def onGalvoDeltaSteps(self, event):
-		try: 
-			self.mic.setMeasPar( 'galvoDeltaSteps', [float(self.tc_galvoDeltaSteps.GetValue())*1E-6] )
-		except ValueError:
-			self.update('Measurement')
-			
-	def onGalvoBPI(self, event):
-		try: 
-			self.mic.setMeasPar( 'galvoBPI', int(self.tc_galvoBPI.GetValue()))
-		except ValueError:
-			self.update('Measurement')		
+#	def onGalvoStart(self, event):
+#		try: 
+#			self.mic.setMeasPar( 'galvoStart', [float(self.tc_galvoStart.GetValue())*1E-6] )
+#		except ValueError:
+#			self.update('Measurement')
+#			
+#	def onGalvoStop(self, event):
+#		try: 
+#			self.mic.setMeasPar( 'galvoStop', [float(self.tc_galvoStop.GetValue())*1E-6] )
+#		except ValueError:
+#			self.update('Measurement')
+#	
+#	def onGalvoTakeStart(self, event):
+#		self.mic.getMeasGalvoPos('start')
+#		
+#	def onGalvoTakeStop(self, event):
+#		self.mic.getMeasGalvoPos('stop')
+#		
+#	def onGalvoDeltaSteps(self, event):
+#		try: 
+#			self.mic.setMeasPar( 'galvoDeltaSteps', [float(self.tc_galvoDeltaSteps.GetValue())*1E-6] )
+#		except ValueError:
+#			self.update('Measurement')
+#			
+#	def onGalvoBPI(self, event):
+#		try: 
+#			self.mic.setMeasPar( 'galvoBPI', int(self.tc_galvoBPI.GetValue()))
+#		except ValueError:
+#			self.update('Measurement')		
 		
 	def onFluoCamExpF(self, event):
 		try: 
@@ -917,7 +917,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 		self.mic.useFlir(self.cb_useFlir.GetValue())
 		
 	def onRecordFlirAvg(self, event):
-		self.mic.recordI_kr(self.cb_recordFlirAvg.GetValue())
+		self.mic.recordFlirAvgStack(self.cb_recordFlirAvg.GetValue())
 		
 	def onRecordBeadsFlirStack(self, event):
 		self.mic.recordBeadsFlirStack(self.cb_recordBeadsFlirStack.GetValue())
@@ -1339,12 +1339,12 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.tc_stageDeltaZ.SetValue(str(self.mic.mp.deltaPos[2]*1E6))
 			self.tc_stageSteps.SetValue(str(self.mic.mp.numSteps))
 			
-			self.tc_galvoStart.SetValue(str(self.mic.mp.galvoStart[0]*1E6))
-			self.tc_galvoStop.SetValue(str(self.mic.mp.galvoStop[0]*1E6))
-			self.tc_galvoDeltaSteps.SetValue(str(self.mic.mp.galvoDeltaSteps[0]*1E6))
-			self.tc_galvoDeltaBeams.SetValue(str(self.mic.mp.galvoDeltaBeams[0]*1E6))
-			self.tc_galvoIPP.SetValue(str(self.mic.mp.galvoIPP))
-			self.tc_galvoBPI.SetValue(str(self.mic.mp.galvoBPI))
+#			self.tc_galvoStart.SetValue(str(self.mic.mp.galvoStart[0]*1E6))
+#			self.tc_galvoStop.SetValue(str(self.mic.mp.galvoStop[0]*1E6))
+#			self.tc_galvoDeltaSteps.SetValue(str(self.mic.mp.galvoDeltaSteps[0]*1E6))
+#			self.tc_galvoDeltaBeams.SetValue(str(self.mic.mp.galvoDeltaBeams[0]*1E6))
+#			self.tc_galvoIPP.SetValue(str(self.mic.mp.galvoIPP))
+#			self.tc_galvoBPI.SetValue(str(self.mic.mp.galvoBPI))
 			
 			self.tc_fluoCamExpF.SetValue(str(self.mic.mp.tExp*1E3))
 			self.tc_fluoCamExpS.SetValue(str(self.mic.mp.tExpScat*1E3))

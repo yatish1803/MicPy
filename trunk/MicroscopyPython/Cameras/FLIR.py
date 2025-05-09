@@ -44,8 +44,10 @@ class FLIRCam(Camera):
         self.mode = settings.mode        
         self.camIndex = settings.index        
         self.expTime = expTime
-        self.height = int(32*37) # was 20 instead of 37
-        self.width = int(32*37)
+#        self.height = int(32*37) # was 20 instead of 37
+#        self.width = int(32*37)
+        self.height = int(1200) # was changed for binning with 2 pixels along both axes
+        self.width = int(1216)
         self.offsetY = int(1200/2 - self.height/2)
         self.offsetX = int(1920/2 - self.width/2)
         self.region = N.array([self.offsetY, self.offsetY + self.height - 1, self.offsetX, self.offsetX + self.width - 1])
@@ -158,14 +160,17 @@ class FLIRCam(Camera):
     def initFlirAcquisition(self):
         self.defineCamera()
         self.open()
+#        self.setBinningMode()
         self.setExposureTime(self.expTime)
 #        self.setBitDepth('Mono8')
         self.setBitDepth()
         self.setBufferHandling()
         self.setAOI(self.region)
+        self.setBinningValues()
+        
         
     def prepareFlirAcquisition(self):
-        self.setAOI(self.region)
+#        self.setAOI(self.region)
         self.setTriggerOn()
         self.cam.BeginAcquisition()
         self.camState = 1
@@ -304,17 +309,50 @@ class FLIRCam(Camera):
         else:
             info('Offset Y not available...')
             
-    def setBinning(self, binning):
+    def setBinningValues(self):
         """
-        NOT USED BY THE GRASSHOPPER3
-        
-        Sets the binning.
-        
-        @param binning: Binning factor.
-        @type binning: Int"""
-        info('Set Binning is not implemented for this camera type')
-        return
+        Sets the binning values for the camera.
+        """
+        try:    
+            # Get binning horizontal node
+            node_binning_h = PySpin.CIntegerPtr(self.nodemap.GetNode('BinningHorizontal'))
+            if PySpin.IsAvailable(node_binning_h) and PySpin.IsWritable(node_binning_h):
+                node_binning_h.SetValue(self.binning[0])
+                info('Binning Horizontal set to %i...' % node_binning_h.GetValue())
+            else:
+                info('Binning Horizontal not available...')
     
+            # Get binning vertical node
+            node_binning_v = PySpin.CIntegerPtr(self.nodemap.GetNode('BinningVertical'))
+            if PySpin.IsAvailable(node_binning_v) and PySpin.IsWritable(node_binning_v):
+                node_binning_v.SetValue(self.binning[1])
+                info('Binning Vertical set to %i...' % node_binning_v.GetValue())
+            else:
+                info('Binning Vertical not available...')
+    
+        except PySpin.SpinnakerException as ex:
+            info("Error: ", ex)
+            
+    def setBinningMode(self):
+        """
+        Configures the camera to use Average binning or Sum binning.
+        Not possible to select with flir grasshopper3
+        """
+        try:
+            node_binning_mode = PySpin.CEnumerationPtr(self.nodemap.GetNode('BinningControl'))
+            
+            for entry in node_binning_mode.GetEntries():
+                entry_name = PySpin.CEnumEntryPtr(entry).GetSymbolic()
+                info('Available binning mode:' + str(entry_name))
+                    
+            binning_mode_entry = PySpin.CEnumEntryPtr(node_binning_mode.GetEntryByName('Additive'))
+
+            node_binning_mode.SetIntValue(binning_mode_entry.GetValue())
+#            info('Binning mode set to Average')
+    
+        except PySpin.SpinnakerException as ex:
+            info("Error:", ex)
+        
     def getBinning(self):
         """
         NOT USED BY THE GRASSHOPPER3
@@ -349,7 +387,7 @@ class FLIRCam(Camera):
             self.cam.EndAcquisition()
         self.setMode(acquisitionMode=1)
         self.setExposureTime(expTime)
-        self.setBinning(binning)
+        self.setBinning()
         self.setAOI(region)
         self.startAcquisition()
     
@@ -944,6 +982,22 @@ class FLIRCam(Camera):
 
         os.chdir(self.fullPath)
 
+    def software_binning_average(self, image, bin_size=2):
+        """
+        Performs average binning on a grayscale image after capturing.
+        Reason: Average binning is not possible in FLIR grasshopper3
+        :param image: NumPy array of the image (H x W)
+        :param bin_size: Binning factor (2 = 2x2, 4 = 4x4, etc.)
+        :return: Binned image (smaller size, averaged pixels)
+        """
+        H, W = image.shape  # Get original dimensions
+        new_H, new_W = H // bin_size, W // bin_size  # Compute new size
+    
+        # Reshape and compute mean over bin_size x bin_size blocks
+        binned_image = image[:new_H * bin_size, :new_W * bin_size].reshape(new_H, bin_size, new_W, bin_size).mean(axis=(1, 3))
+    
+        return binned_image
+
         
     def _getData(self, timeout):
         """Gets the data from the latest acquired image and returns
@@ -953,9 +1007,7 @@ class FLIRCam(Camera):
         self.frame=self.cam.GetNextImage(timeout)
         frame_copy = self.frame.GetNDArray().astype('uint16') # .copy()
         self.frame.Release()
-        
         return frame_copy
-    
         
     def checkAcquisitionSeriesReady(self, timeout = 3000):
         """ Waits till frame is acquired and stores in self.frameBuffer

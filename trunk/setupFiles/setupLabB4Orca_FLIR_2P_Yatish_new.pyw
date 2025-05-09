@@ -43,7 +43,7 @@ import numpy as N #@UnusedImport
 import pylab as P #@UnusedImport
 from MicroscopyPython.DataStructures import Wave #@UnusedImport
 from MicroscopyPython.Displays.Autoplot import autoPlot #@UnusedImport
-
+#from tifffile import imsave
 ##### remove camera #######
 #cam=flir.getCamPointer()
 #flir.image.Release()
@@ -213,7 +213,7 @@ mpb.controlWindow = smCtrlWin
 
 # ***** Some configuration stuff before starting the program *****
 #M.Utilities.generateWorkingDirectoryByDate('C://Programming//MicPy_Data_Yatish//')
-M.Utilities.generateWorkingDirectoryByDate('E://Yatish//MicPy_Data_Yatish//')
+M.Utilities.generateWorkingDirectoryByDate('F://Yatish//MicPy_Data_Yatish//')
 
 # ***** start the GUI *****
 app.mainLoop(False)

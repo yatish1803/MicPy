@@ -78,3 +78,15 @@ def waveToTIFFStack(wave, select, filename):
 			data = wave.data[select, :, :, i]
 			writer.addFrame(data.astype(N.uint16))
 	writer.close()
+	
+def frameToTIFF(frame, filename):
+	writer = TIFFStackWriter(filename, frame.shape[:2], 0, N.uint16)
+	writer.addFrame(frame.astype(N.uint16))
+	writer.close()
+
+def frameToTIFFStack(frame, num_frames, filename):
+	writer = TIFFStackWriter(filename, frame.shape[:2], 0, N.uint16)
+	for i in range(num_frames):
+#		data = wave.data[select, :, :, i]
+		writer.addFrame(data.astype(N.uint16))
+	writer.close()
