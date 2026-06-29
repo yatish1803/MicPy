@@ -36,7 +36,7 @@ from MicroscopyPython.FormBuilder.rotatorControlWindow import RotatorControlWind
 from MicroscopyPython.FormBuilder.MiserbScanMirrorWindow import MiserbScanMirrorWindow
 from MicroscopyPython.FormBuilder.Sted2PMiserbControlWindow import Sted2PMiserbControlWindow
 
-from MicroscopyPython.Microscopes import Lightsheet_single_Laser, Lightsheet_double_Laser
+from MicroscopyPython.Microscopes import Lightsheet_single_Laser, Lightsheet_double_Laser, Lightsheet_single_Laser_sparse_flir_frames
 
 import MicroscopyPython as M
 import numpy as N #@UnusedImport
@@ -175,14 +175,14 @@ app.atExit(coh.close)
 
 
 # ***** setup the Hamamatsu SLM *****
-smsHa = Lightsheet_single_Laser.STED_MISERB_SLM_D2D(Settings.Devices.SLM.Hamamatsu_X10468_04.labB4)
+smsHa = Lightsheet_single_Laser_sparse_flir_frames.STED_MISERB_SLM_D2D(Settings.Devices.SLM.Hamamatsu_X10468_04.labB4)
 
 holoCtrlHa = HologramController(smsHa.slmWindow)
 holoCtrlHa.checkWindow = smsHa.checkWindow
 holoCtrlHa.checkWinUpdateByEvent = False
 
 # ***** setup the Holoeye SLM *****
-smsHo = Lightsheet_single_Laser.STED_MISERB_SLM_2P(Settings.Devices.SLM.PLUTO.labB4)
+smsHo = Lightsheet_single_Laser_sparse_flir_frames.STED_MISERB_SLM_2P(Settings.Devices.SLM.PLUTO.labB4)
 
 holoCtrlHo = HologramController(smsHo.slmWindow)
 holoCtrlHo.checkWindow = smsHo.checkWindow
@@ -201,7 +201,7 @@ holoCtrlHo.checkWinUpdateByEvent = False
 #				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 #sm = STED_MISERB_2P_Yatish_FLIR_AO3.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, cmuEye, stage,\
 #				rotator, galvoPos, cob, mpb, coh, sht, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
-sm = Lightsheet_single_Laser.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, flir, stage,\
+sm = Lightsheet_single_Laser_sparse_flir_frames.STED_MISERB_2P_LineConfocal(Settings.Microscopes.STED_MISERB, cmOrca, flir, stage,\
 				rotator, wheel, galvoPos, cob, mpb, coh, smsHa, holoCtrlHa, smsHo, holoCtrlHo) 
 
 smCtrlWin = Sted2PMiserbControlWindow(app.shellWindow, sm, pos=(int(2650/1.5), int(1180/1.5)))

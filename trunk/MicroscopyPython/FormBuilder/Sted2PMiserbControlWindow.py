@@ -906,7 +906,13 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.update('Measurement')
 	
 	#####
-	
+	##edit 4.11.25
+	def onFluoCamExpF_slow(self, event):
+		try: 
+			self.mic.setMeasPar( 'tExp_slow', float(self.tc_fluoCamExpF_slow.GetValue())*1E-3)
+		except ValueError:
+			self.update('Measurement')	
+
 	def onReadSwTrigger(self, event):
 		self.mic.readFlirTriggerMode('software')
 
@@ -927,7 +933,12 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.mic.setMeasPar( 'numStack', int(self.tc_numStacks.GetValue()))
 		except ValueError:
 			self.update('Measurement')
-	
+
+	def ondtStacks(self, event):
+		try: 
+			self.mic.setMeasPar( 'dtStacks', int(self.tc_dtStacks.GetValue()))
+		except ValueError:
+			self.update('Measurement')	
 	#####
 	
 	def onNumCycles(self, event):
@@ -1071,6 +1082,7 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			self.cb_smLaserStedOn.Enable(self.mic.stedLaser.serOpen)
 			self.sl_smLaserStedPower.Enable(bool(self.mic.stedLaser.state))
 			self.tc_smLaserStedPower.Enable(bool(self.mic.stedLaser.state))
+			self.cb_CoboltAnaMod.SetValue(self.mic.mp.laserModulation)
 			
 		if 'HoloPars' in args or args==(): 
 			self.cb_smHpExBlockbySLM.SetValue(self.mic.hpExSlmBlocked)
@@ -1351,9 +1363,12 @@ class Sted2PMiserbControlWindow(_Sted2PMiserbControlWindow):
 			#edit 19.04
 			self.tc_flirCamExp.SetValue(str(self.mic.mp.tExpFlir*1E-3))
 			###
+			self.tc_fluoCamExpF_slow.SetValue(str(self.mic.mp.tExp_slow*1E3))
 			self.cb_measUseExc.SetValue(bool(self.mic.mp.useExc))
 			self.tc_powerExc.SetValue(str(self.mic.mp.powerExc*1E3))
 			self.tc_slitWidth.SetValue(str(self.mic.mp.slitWidth))			
+			self.tc_dtStacks.SetValue(str(self.mic.mp.dtStacks))			
+			self.tc_numStacks.SetValue(str(self.mic.mp.numStack))			
 			self.cb_measUseSTED.SetValue(bool(self.mic.mp.useSTED))
 			self.tc_powerSTED.SetValue(str(self.mic.mp.powerSTED*1E3))
 			

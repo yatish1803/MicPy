@@ -1448,7 +1448,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		fgSizer18.Add( self.m_staticText14411, 0, wx.ALL, 5 )
 		
-		fgSizer61211 = wx.FlexGridSizer( 4, 4, 0, 0 )
+		fgSizer61211 = wx.FlexGridSizer( 6, 5, 0, 0 )
 		fgSizer61211.SetFlexibleDirection( wx.BOTH )
 		fgSizer61211.SetNonFlexibleGrowMode( wx.FLEX_GROWMODE_SPECIFIED )
 		
@@ -1458,6 +1458,9 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.tc_fluoCamExpF = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_fluoCamExpF, 0, wx.ALL, 0 )
+		
+		self.tc_fluoCamExpF_slow = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer61211.Add( self.tc_fluoCamExpF_slow, 0, wx.ALL, 0 )
 		
 		self.m_staticText104111 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"t_Exp-592nm (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText104111.Wrap( -1 )
@@ -1472,7 +1475,11 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 
 		self.tc_slitWidth = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_slitWidth, 0, wx.ALL, 5 )
-		
+
+		self.m_staticText15411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
+		self.m_staticText15411.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText15411, 0, wx.ALL, 5 )
+				
 		self.m_staticText15411 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.Size( 55,-1 ), wx.ALIGN_RIGHT )
 		self.m_staticText15411.Wrap( -1 )
 		fgSizer61211.Add( self.m_staticText15411, 0, wx.ALL, 5 )
@@ -1521,6 +1528,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.cb_useBothLasers = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Use Both lasers", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_useBothLasers, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+
+		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText139.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
 		
 		self.cb_useFlir = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR-t_Exp (ms)", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_useFlir, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
@@ -1532,9 +1543,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.tc_flirCamExp = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 80,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_flirCamExp, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
 
-		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText139.Wrap( -1 )
-		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
+
 
 #		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
 #		self.m_staticText139.Wrap( -1 )
@@ -1550,13 +1559,11 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		self.cb_recordBeadsFlirStack = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"FLIR-12-Pos", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_recordBeadsFlirStack, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
 		
-		self.m_staticText139 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u" ", wx.DefaultPosition, wx.DefaultSize, 0 )
-		self.m_staticText139.Wrap( -1 )
-		fgSizer61211.Add( self.m_staticText139, 0, wx.ALL|wx.LEFT|wx.RIGHT, 5 )
+
 		
 		########
 		#edit on 16.11.23
-		fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
+		#fgSizer6121.AddSpacer( ( 0, 0), 1, wx.EXPAND, 5 )
 		
 		self.m_staticText1042 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Number of Time-stacks", wx.DefaultPosition, wx.DefaultSize, 0 )
 		self.m_staticText1042.Wrap( -1 )
@@ -1564,6 +1571,13 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		
 		self.tc_numStacks = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
 		fgSizer61211.Add( self.tc_numStacks, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
+
+		self.m_staticText1049 = wx.StaticText( self.smMeasCtrl, wx.ID_ANY, u"Wait time", wx.DefaultPosition, wx.DefaultSize, 0 )
+		self.m_staticText1049.Wrap( -1 )
+		fgSizer61211.Add( self.m_staticText1049, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
+		
+		self.tc_dtStacks = wx.TextCtrl( self.smMeasCtrl, wx.ID_ANY, wx.EmptyString, wx.DefaultPosition, wx.Size( 40,-1 ), wx.TE_PROCESS_ENTER )
+		fgSizer61211.Add( self.tc_dtStacks, 0, wx.ALIGN_CENTER|wx.ALL, 0 )
 		########
 		self.cb_CoboltAnaMod = wx.CheckBox( self.smMeasCtrl, wx.ID_ANY, u"Laser Analog Mod", wx.DefaultPosition, wx.DefaultSize, 0 )
 		fgSizer61211.Add( self.cb_CoboltAnaMod, 0, wx.ALIGN_CENTER|wx.ALL, 5 )
@@ -1952,6 +1966,8 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 #		self.tc_galvoBPI.Bind( wx.EVT_TEXT_ENTER, self.onGalvoBPI )
 		self.tc_fluoCamExpF.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExpF )
 		self.tc_fluoCamExpF.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExpF )
+		self.tc_fluoCamExpF_slow.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExpF_slow )
+		self.tc_fluoCamExpF_slow.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExpF_slow )
 		
 		self.tc_fluoCamExpS.Bind( wx.EVT_KILL_FOCUS, self.onFluoCamExpS )
 		self.tc_fluoCamExpS.Bind( wx.EVT_TEXT_ENTER, self.onFluoCamExpS )
@@ -1967,6 +1983,7 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 		####
 		#edited 16.11.23
 		self.tc_numStacks.Bind( wx.EVT_TEXT_ENTER, self.onNumStacks )
+		self.tc_dtStacks.Bind( wx.EVT_TEXT_ENTER, self.ondtStacks )
 		self.cb_CoboltAnaMod.Bind( wx.EVT_CHECKBOX, self.onSetAnaMod )
 		self.cb_useBothLasers.Bind( wx.EVT_CHECKBOX, self.onUseBothLasers )
 		####
@@ -2442,6 +2459,9 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	
 	def onFluoCamExpF( self, event ):
 		event.Skip()
+		
+	def onFluoCamExpF_slow( self, event ):
+		event.Skip()
 
 	def onFluoCamExpS( self, event ):
 		event.Skip()
@@ -2468,7 +2488,10 @@ class _Sted2PMiserbControlWindow ( wx.Frame ):
 	def onNumStacks( self, event ):
 		event.Skip()
 	#######
-	
+
+	def ondtStacks( self, event ):
+		event.Skip()
+			
 	def onNumCycles( self, event ):
 		event.Skip()
 		

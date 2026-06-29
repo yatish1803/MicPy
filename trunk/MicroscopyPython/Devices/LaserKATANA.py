@@ -30,7 +30,7 @@ class KATANARS232(object):
 		self.ser 		= 0 # serial object
 		self.serOpen 	= False # set to True after open() 
 		
-		self.state 		= None 	# laser on/off? 0=off, 1=on
+		self.state 		= False 	# laser on/off? 0=off, 1=on
 		self.mode		= None 	# laser operation mode: 0=ACC, 1=APC
 								#(only APC supported so far)
 		self.currentSet		= 0 
@@ -65,6 +65,7 @@ class KATANARS232(object):
 			self.setOperationModeACC()
 			self.getLaserCurrentSet()
 			self.getLaserCurrent()
+			self.writeAndReadAnswer('lx_freq=80000000')
 		
 			# optional: check fault and alarm state
 			
@@ -88,9 +89,11 @@ class KATANARS232(object):
 		
 	def setLaserOn(self):
 		self.writeAndReadAnswer('le=1')
+		self.state = True
 
 	def setLaserOff(self):
 		self.writeAndReadAnswer('le=0')
+		self.state = False
 		
 #	def setLaserOnWaitForCurrent(self):
 #		"""

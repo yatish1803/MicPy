@@ -520,6 +520,7 @@ class STED_MISERB_2P_LineConfocal(Microscope):
 			#cam Settings (Fluo only so far)
 			#considering 32 rows,and each row maximum readout time is 1 ms. So, 0.032 seconds
 			self.tExp = 0.001			# Exposure Time of a single line in seconds min. 0.001 (~500ms full frame at slitWidth = 4)
+			self.tExp_slow = 0.001
 			self.tExpFluo = self.tExp
 			self.tExpScat = 0.0001
 			self.tExpFlir = 0.03*1e+3 # in micro-seconds

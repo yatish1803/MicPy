@@ -155,6 +155,7 @@ class Positioner:
 		
 		#else:
 		self.sendData(data)
+#		info(data)
 		self.position = position
 		
 		if self.loggingPositions:

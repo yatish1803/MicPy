@@ -2582,7 +2582,8 @@ class Positioners:
 				lateralCenterPosition = N.array([0])
 				sliderInversion = [True]
 				
-				coordinateToChannelMapping = N.matrix([[5.804523456689695e+04]])/2.5 # M_TS=2
+				coordinateToChannelMapping = N.matrix([[5.804523456689695e+04]])/5.0 # M_TS=2
+#				coordinateToChannelMapping = N.matrix([[2.0454545454545e+03]]) # M_TS=2
 				#coordinateToChannelMapping = N.matrix([[5.804523456689695e+04]]) #M_TS=5, determined on 30.01.
 				# equivalent to the inverse of the slope of the lateral 
 				# beam position vs. the voltage
