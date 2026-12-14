@@ -1,0 +1,23 @@
+# Python bytecode
+*.pyc
+*.pyo
+__pycache__/
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor backups / swap files
+*~
+*.swp
+*.bak
+
+# Legacy SVN metadata
+.svn/
+
+# Measurement data (keep data out of the repo)
+*.h5
+*.hdf5
+*.tif
+*.tiff
