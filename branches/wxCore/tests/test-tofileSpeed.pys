@@ -1,8 +1,0 @@
-#~ a = N.random.rand(1000000)
-
-myFile = file('test.bin', 'wb', 10000000)
-
-for i in range(10):
-	a.tofile(myFile)
-
-myFile.close()

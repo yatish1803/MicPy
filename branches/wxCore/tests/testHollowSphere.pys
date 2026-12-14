@@ -1,5 +1,0 @@
-radius = 101e-9
-dx = 2e-9
-
-sphere = M.generateHollowSphere(radius, dx)
-M.waveScalarCut(sphere, 'value')

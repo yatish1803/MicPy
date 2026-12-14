@@ -1,9 +1,0 @@
-from MicroscopyPython import DataStructures, Utilities
-
-data = N.array([[1,2,3]], dtype = N.int16)
-
-wave = DataStructures.Wave(data, ['test1d'], [3], [0.1], ['t'])
-
-filename = 'test1d'
-
-Utilities.waveToIgorText(wave, filename)

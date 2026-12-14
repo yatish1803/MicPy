@@ -1,3 +1,0 @@
-outTask = M.NIDAQmxOutputTask(daq, 'output', 1, [0, 1], [[-10,10],[-10, 10]], 10000, 10000, False, gui)
-scopeManager.insertTodoItem('output', 0, lambda: None)
-scopeManager.insertTodoItem('save', 4, lambda: None)
